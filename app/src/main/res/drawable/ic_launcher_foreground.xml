@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 4 tuiles de verre -->
+    <path android:fillColor="#E6FFFFFF" android:pathData="M36,34h14a4,4 0,0 1,4 4v14a4,4 0,0 1,-4 4h-14a4,4 0,0 1,-4 -4v-14a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#80FFFFFF" android:pathData="M58,34h14a4,4 0,0 1,4 4v14a4,4 0,0 1,-4 4h-14a4,4 0,0 1,-4 -4v-14a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#B3FFFFFF" android:pathData="M36,58h36a4,4 0,0 1,4 4v6a4,4 0,0 1,-4 4h-36a4,4 0,0 1,-4 -4v-6a4,4 0,0 1,4 -4z" />
+</vector>

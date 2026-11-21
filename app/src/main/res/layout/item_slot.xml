@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="14dp"
+    android:orientation="vertical">
+
+    <!-- Barre visible seulement en mode « Modifier » -->
+    <LinearLayout
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="2dp">
+
+        <TextView android:id="@+id/btnUp" style="@style/ToolBtn" android:text="▲" />
+        <TextView android:id="@+id/btnDown" style="@style/ToolBtn" android:text="▼" />
+        <TextView android:id="@+id/btnSmaller" style="@style/ToolBtn" android:text="−" android:textSize="20sp" />
+        <TextView android:id="@+id/btnBigger" style="@style/ToolBtn" android:text="+" android:textSize="20sp" />
+        <TextView android:id="@+id/btnStack" style="@style/ToolBtn" android:layout_weight="1.6" android:text="@string/stack" />
+        <TextView android:id="@+id/btnDelete" style="@style/ToolBtn" android:text="✕" android:textColor="#FF8A80" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <FrameLayout
+            android:id="@+id/card"
+            android:layout_width="match_parent"
+            android:layout_height="180dp">
+
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/pager"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+
+        <!-- Points de la pile -->
+        <LinearLayout
+            android:id="@+id/dots"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="7dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

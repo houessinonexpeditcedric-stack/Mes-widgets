@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Mes Widgets</string>
+    <string name="edit">Modifier</string>
+    <string name="done">Terminé</string>
+    <string name="add_widget">Ajouter un widget</string>
+    <string name="add_to_stack">Ajouter à la pile</string>
+    <string name="empty_hint">Aucun widget pour l\'instant.\nTouche « Ajouter un widget » pour commencer.</string>
+    <string name="widget_unavailable">Widget indisponible</string>
+    <string name="delete">Supprimer</string>
+    <string name="cancel">Annuler</string>
+    <string name="delete_title">Supprimer ce widget ?</string>
+    <string name="delete_msg">Le widget sera retiré de l\'écran.</string>
+    <string name="delete_msg_stack">Le widget affiché sera retiré de la pile.</string>
+    <string name="settings">Réglages</string>
+    <string name="change_wallpaper">Changer le fond d\'écran</string>
+    <string name="delete_all">Tout supprimer</string>
+    <string name="delete_all_confirm">Supprimer tous les widgets ?</string>
+    <string name="stack">Empiler</string>
+</resources>
