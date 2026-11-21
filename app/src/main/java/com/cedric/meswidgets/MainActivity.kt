@@ -10,6 +10,7 @@ import android.graphics.Outline
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -59,6 +60,9 @@ class MainActivity : AppCompatActivity() {
     private var blurListener: Consumer<Boolean>? = null
 
     private val density get() = resources.displayMetrics.density
+    private val widgetContext by lazy {
+        ContextThemeWrapper(applicationContext, android.R.style.Theme_DeviceDefault)
+    }
     private fun dp(v: Int) = (v * density).roundToInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -156,7 +160,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateDate() {
         val now = LocalDate.now()
-        val loc = Locale.getDefault()
+        val loc = Locale.FRENCH
         tvDay.text = now.format(DateTimeFormatter.ofPattern("EEEE", loc)).uppercase(loc)
         tvDate.text = now.format(DateTimeFormatter.ofPattern("d MMMM", loc))
     }
@@ -260,7 +264,8 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(0xCCFFFFFF.toInt())
                 gravity = Gravity.CENTER
             }
-        val hv: AppWidgetHostView = host.createView(this, appWidgetId, info)
+        // Contexte neutre (sans AppCompat) : sinon Android refuse d'afficher le widget
+        val hv: AppWidgetHostView = host.createView(widgetContext, appWidgetId, info)
         hv.setPadding(0, 0, 0, 0)
         val widthDp = (resources.displayMetrics.widthPixels / density).roundToInt() - SIDE_MARGIN_DP * 2
         if (Build.VERSION.SDK_INT >= 31) {
