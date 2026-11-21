@@ -16,4 +16,8 @@
     <string name="delete_all">Tout supprimer</string>
     <string name="delete_all_confirm">Supprimer tous les widgets ?</string>
     <string name="stack">Empiler</string>
+    <string name="set_home">Définir comme écran d\'accueil</string>
+    <string name="all_apps">Toutes les applis</string>
+    <string name="search_apps">Rechercher une appli</string>
+    <string name="app_info">Infos sur l\'appli</string>
 </resources>
