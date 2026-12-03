@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Évalia — Gestion des notes</title>
+<title>Notia — Gestion des notes</title>
 <style>
 :root{--p:#176e6a;--p2:#0f5753;--pl:#e2f3f2;--teal:#39aaa6;--or:#fe9d2a;--gold:#f2b400;--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#667085;--bd:#dde3ee;--g:#157f3b;--o:#c76a00;--r:#c62828;--gb:#e3f4e9;--ob:#fdeed9;--rb:#fbe4e4}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -125,7 +125,7 @@ footer{text-align:center;color:var(--mu);padding:1.5rem;font-size:.85rem}
 <script>
 'use strict';
 /* ========== Utilitaires ========== */
-const KEY='evalia_db3', SKEY='evalia_session';
+const KEY='notia_db3', SKEY='notia_session';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n==null||isNaN(n)?'—':(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -223,12 +223,12 @@ async function render(){
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'adm-utilisateurs':pgUsers,'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-parametres':pgSettings};
   const body=pages[route](u);
-  app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>Évalia</span></div>
+  app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>Notia</span></div>
    <nav>${NAV[u.role].map(n=>`<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
    <div class="who"><span class="av">${esc(u.nom.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase())}</span><b>${esc(u.nom)}</b><br><span class="muted" style="color:#a8dcd9">${{admin:'Administrateur',formateur:'Formateur',apprenant:'Apprenant'}[u.role]}</span>
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
-   <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>Évalia</div><div class="page">${body}</div></div></div>`;
+   <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>Notia</div><div class="page">${body}</div></div></div>`;
 }
 window.addEventListener('hashchange',()=>{ui.open=false;ui.msg=ui.err='';render()});
 
@@ -288,10 +288,10 @@ function pgHome(u){
    <footer class="foot" id="contact"><div class="fin"><div><div class="brand">${logo()}<span>${esc(s.nom)}</span></div><p style="opacity:.8">${esc(s.slogan||'')}</p></div>
    <div><h3>Coordonnées</h3><p><span class="fi">${ico('pin',16)}</span>${esc(s.adresse)}</p><p><span class="fi">${ico('phone',16)}</span>${esc(s.tel)}</p><p><span class="fi">${ico('mail',16)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div>
    <div><h3>Accès</h3><p><a href="#connexion">Se connecter</a></p><p><a href="#inscription">Créer un compte</a></p></div></div>
-   <div class="copy">© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par Évalia</div></footer>`;
+   <div class="copy">© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par Notia</div></footer>`;
 }
 function pgLogin(){
-  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
+  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Notia</span></a></div>
   <div class="auth"><div class="card"><h1>Connexion</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <form data-form="login"><label>E-mail</label><input name="email" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
   <label>Mot de passe</label><input name="pwd" type="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off">
@@ -303,7 +303,7 @@ function pgLogin(){
   <button type="button" class="btn sec sm" data-act="demo" data-e="awa@exemple.fr" data-p="demo1234">Apprenant</button></div></div></div>`;
 }
 function pgSignup(){
-  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
+  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Notia</span></a></div>
   <div class="auth"><div class="card"><h1>Créer un compte</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <p class="muted">Votre compte restera « en attente » jusqu'à son activation par l'administrateur.</p>
   <form data-form="signup"><label>Nom complet</label><input name="nom" required>
