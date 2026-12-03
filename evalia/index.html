@@ -87,7 +87,7 @@ footer{text-align:center;color:var(--mu);padding:1.5rem;font-size:.85rem}
 <script>
 'use strict';
 /* ========== Utilitaires ========== */
-const KEY='evalia_db', SKEY='evalia_session';
+const KEY='evalia_db2', SKEY='evalia_session';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n==null||isNaN(n)?'—':(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -110,16 +110,16 @@ function closeModal(){$('#modal').classList.remove('open')}
 let db;
 async function seed(){
   const d={users:[],modules:[],evals:[],settings:{
-    nom:'Institut Horizon Formation',
-    description:"Institut Horizon Formation accompagne les apprenants vers l'emploi grâce à des formations courtes, concrètes et animées par des professionnels du métier.",
-    formations:['Développeur web','Assistant de gestion','Marketing digital'],
-    adresse:'12 avenue de la République, 75011 Paris',tel:'01 23 45 67 89',email:'contact@horizon-formation.fr',logo:''}};
+    nom:'Excellentia Formation',
+    description:"Excellentia Formation, une porte ouverte sur votre avenir. Acteur de la formation professionnelle à Toulouse depuis 2008, l'école accompagne salariés, entreprises, indépendants et demandeurs d'emploi grâce à des formations professionnelles, métiers et sur-mesure, ainsi qu'un centre de formation d'apprentis (CFA).",
+    formations:['BTS Gestion de la PME (apprentissage)','Anglais professionnel – préparation au TOEIC','Excel','Ressources humaines et paie','Certification CléA Management','Conduire un projet de création d\'entreprise','Français langue étrangère'],
+    adresse:'3 chemin du Pigeonnier de la Cépière, 31100 Toulouse',tel:'05 61 40 12 12',email:'contact@excellentia-formation.fr',logo:''}};
   const U=async(nom,email,pw,role,statut,groupe)=>{const u={id:uid(),nom,email,pwd:await hash(pw),role,statut,groupe:groupe||'',valide:false};d.users.push(u);return u};
   await U('Administrateur','admin@ecole.fr','admin123','admin','actif');
   const f=await U('Claire Martin','formateur@ecole.fr','demo1234','formateur','actif');
-  const a=await U('Awa Diallo','awa@exemple.fr','demo1234','apprenant','actif','Développeur web');
-  const b=await U('Lucas Bernard','lucas@exemple.fr','demo1234','apprenant','actif','Développeur web');
-  await U('Inès Moreau','ines@exemple.fr','demo1234','apprenant','en_attente','Développeur web');
+  const a=await U('Awa Diallo','awa@exemple.fr','demo1234','apprenant','actif','BTS Gestion de la PME (apprentissage)');
+  const b=await U('Lucas Bernard','lucas@exemple.fr','demo1234','apprenant','actif','BTS Gestion de la PME (apprentissage)');
+  await U('Inès Moreau','ines@exemple.fr','demo1234','apprenant','en_attente','BTS Gestion de la PME (apprentissage)');
   const M=(nom,coef,fid)=>{const m={id:uid(),nom,coef,formateurId:fid};d.modules.push(m);return m};
   const m1=M('Algorithmique',3,f.id),m2=M('HTML / CSS',2,f.id),m3=M('Anglais technique',1,null);
   const E=(u,m,nom,note,max)=>d.evals.push({id:uid(),apprenantId:u.id,moduleId:m.id,nom,note,max,note20:note/max*20,date:'2026-11-15'});
