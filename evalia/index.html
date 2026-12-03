@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NoteSur20 — Gestion des notes</title>
+<title>Évalia — Gestion des notes</title>
 <style>
 :root{--p:#0b2a5b;--p2:#173f85;--pl:#e8eef9;--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#667085;--bd:#dde3ee;--g:#157f3b;--o:#c76a00;--r:#c62828;--gb:#e3f4e9;--ob:#fdeed9;--rb:#fbe4e4}
 *{box-sizing:border-box}
@@ -87,7 +87,7 @@ footer{text-align:center;color:var(--mu);padding:1.5rem;font-size:.85rem}
 <script>
 'use strict';
 /* ========== Utilitaires ========== */
-const KEY='notesur20_db', SKEY='notesur20_session';
+const KEY='evalia_db', SKEY='evalia_session';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n==null||isNaN(n)?'—':(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -179,12 +179,12 @@ async function render(){
     'for/saisie':pgSaisie,'for/moyennes':pgMoyennes,'for/profil':pgProfile,
     'adm/accueil':pgAdmHome,'adm/utilisateurs':pgUsers,'adm/modules':pgModules,'adm/notes':pgAdmNotes,'adm/validation':pgValid,'adm/parametres':pgSettings};
   const body=pages[route](u);
-  app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>NoteSur20</span></div>
+  app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>Évalia</span></div>
    <nav>${NAV[u.role].map(n=>`<a href="#/${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
    <div class="who"><b>${esc(u.nom)}</b><br><span class="muted" style="color:#9fb3da">${{admin:'Administrateur',formateur:'Formateur',apprenant:'Apprenant'}[u.role]}</span>
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
-   <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>NoteSur20</div><div class="page">${body}</div></div></div>`;
+   <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>Évalia</div><div class="page">${body}</div></div></div>`;
 }
 window.addEventListener('hashchange',()=>{ui.open=false;ui.msg=ui.err='';render()});
 
@@ -196,10 +196,10 @@ function pgHome(u){
    <div class="hero"><h1>${esc(s.nom)}</h1><p>${esc(s.description)}</p></div>
    <div class="wrap"><h2>Nos formations</h2><div class="grid">${s.formations.map(f=>`<div class="card"><h3>${esc(f)}</h3><span class="muted">Formation certifiante</span></div>`).join('')}</div>
    <h2>Coordonnées</h2><div class="card"><p>📍 ${esc(s.adresse)}</p><p>📞 ${esc(s.tel)}</p><p>✉️ <a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div></div>
-   <footer>© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par NoteSur20</footer>`;
+   <footer>© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par Évalia</footer>`;
 }
 function pgLogin(){
-  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none">${logo()}<span>NoteSur20</span></a></div>
+  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
   <div class="auth"><div class="card"><h1>Connexion</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <form data-form="login"><label>E-mail</label><input name="email" type="email" required autocomplete="username">
   <label>Mot de passe</label><input name="pwd" type="password" required autocomplete="current-password">
@@ -208,7 +208,7 @@ function pgLogin(){
   <p class="muted" style="font-size:.8rem">Démo : admin@ecole.fr / admin123 · formateur@ecole.fr / demo1234 · awa@exemple.fr / demo1234</p></div></div>`;
 }
 function pgSignup(){
-  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none">${logo()}<span>NoteSur20</span></a></div>
+  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
   <div class="auth"><div class="card"><h1>Créer un compte</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <p class="muted">Votre compte restera « en attente » jusqu'à son activation par l'administrateur.</p>
   <form data-form="signup"><label>Nom complet</label><input name="nom" required>
