@@ -204,11 +204,14 @@ function pgHome(u){
 function pgLogin(){
   return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
   <div class="auth"><div class="card"><h1>Connexion</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
-  <form data-form="login"><label>E-mail</label><input name="email" type="email" required autocomplete="username">
-  <label>Mot de passe</label><input name="pwd" type="password" required autocomplete="current-password">
+  <form data-form="login"><label>E-mail</label><input name="email" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <label>Mot de passe</label><input name="pwd" type="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off">
   <p><button class="btn" style="width:100%">Se connecter</button></p></form>
   <p class="muted">Pas de compte ? <a href="#inscription">Créer un compte apprenant</a></p>
-  <p class="muted" style="font-size:.8rem">Démo : admin@ecole.fr / admin123 · formateur@ecole.fr / demo1234 · awa@exemple.fr / demo1234</p></div></div>`;
+  <hr style="border:0;border-top:1px solid var(--bd);margin:1rem 0"><p class="muted" style="margin:.2rem 0 .5rem"><b>Accès rapide (démonstration)</b></p>
+  <div class="actions"><button type="button" class="btn sec sm" data-act="demo" data-e="admin@ecole.fr" data-p="admin123">Administrateur</button>
+  <button type="button" class="btn sec sm" data-act="demo" data-e="formateur@ecole.fr" data-p="demo1234">Formateur</button>
+  <button type="button" class="btn sec sm" data-act="demo" data-e="awa@exemple.fr" data-p="demo1234">Apprenant</button></div></div></div>`;
 }
 function pgSignup(){
   return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
@@ -374,6 +377,7 @@ const A={
   menu(){ui.open=!ui.open;render()},
   close:closeModal,
   print(){window.print()},
+  async demo(t){await F.login({email:{value:t.dataset.e},pwd:{value:t.dataset.p}})},
   logout(){setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:''};go('')},
   setStatut(t){const u=byId(db.users,t.dataset.id);u.statut=t.dataset.v;save();render()},
   assignMods(t){const f=byId(db.users,t.dataset.id);
