@@ -6,7 +6,7 @@
 <title>Évalia — Gestion des notes</title>
 <style>
 :root{--p:#176e6a;--p2:#0f5753;--pl:#e2f3f2;--teal:#39aaa6;--or:#fe9d2a;--gold:#f2b400;--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#667085;--bd:#dde3ee;--g:#157f3b;--o:#c76a00;--r:#c62828;--gb:#e3f4e9;--ob:#fdeed9;--rb:#fbe4e4}
-*{box-sizing:border-box}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
 h1,h2,h3{color:var(--p);margin:0 0 .5em;line-height:1.25}
 h1{font-size:1.6rem}h2{font-size:1.25rem}h3{font-size:1.05rem}
@@ -55,6 +55,34 @@ footer{text-align:center;color:var(--mu);padding:1.5rem;font-size:.85rem}
 .fc{transition:transform .15s,box-shadow .15s;border-top:4px solid var(--teal)}.fc:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(23,110,106,.15)}
 .wrap h2{margin-top:1.8rem}.facts .card{margin:0}.contact p{margin:.5rem 0}
 @media(max-width:800px){.heroin{grid-template-columns:1fr;text-align:center}.heroin h1{font-size:1.6rem}.heroimg{max-width:280px}}
+.topnav{display:flex;gap:1.4rem}.topnav a{color:#fff;text-decoration:none;font-weight:600;opacity:.92}.topnav a:hover{opacity:1;text-decoration:underline}
+@media(max-width:800px){.topnav{display:none}}
+.btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7)}.btn.ghost:hover{background:rgba(255,255,255,.15)}
+.pill{display:inline-block;background:rgba(255,255,255,.18);border-radius:20px;padding:.2em .9em;font-size:.85rem;font-weight:600;margin-bottom:.8rem}
+.herocta{margin-top:1.3rem!important;display:flex;gap:.7rem;flex-wrap:wrap}
+@media(max-width:800px){.herocta{justify-content:center}}
+.hero{position:relative;padding-bottom:4.5rem!important;overflow:hidden}.hero:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.07);right:-120px;top:-160px}
+.wave{position:absolute;bottom:-1px;left:0;width:100%;height:50px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-top:-1.4rem;position:relative}
+.stats>div{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:1rem;text-align:center;box-shadow:0 6px 18px rgba(23,110,106,.1)}
+.stats b{display:block;font-size:1.8rem;color:var(--p)}.stats span{color:var(--mu);font-size:.85rem}
+.wrap h2.st{margin-top:2.4rem;margin-bottom:.2rem;font-size:1.5rem;text-align:center}.sub{text-align:center;margin:0 0 1.2rem}
+.ico.big{width:56px;height:56px;border-radius:16px;margin:0 0 .8rem}.who{text-align:center}.who .ico{margin-left:auto;margin-right:auto}
+.fgrid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.fc{padding:0!important;overflow:hidden;border-top:0!important}.fband{height:86px;display:grid;place-items:center}
+.fband.b0{background:linear-gradient(135deg,#1f8581,#39aaa6)}.fband.b1{background:linear-gradient(135deg,#fe9d2a,#f2b400)}.fband.b2{background:linear-gradient(135deg,#176e6a,#2fa59f)}
+.ico.w{background:rgba(255,255,255,.22);color:#fff;width:54px;height:54px;border-radius:50%;margin:0}.fbody{padding:1rem}.fbody h3{min-height:2.6em}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:center}@media(max-width:800px){.split{grid-template-columns:1fr}}
+.feat{display:flex;gap:.9rem;align-items:flex-start;margin-bottom:1rem}.feat .ico{flex:none;margin:0}
+.mock{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:1.1rem;box-shadow:0 12px 30px rgba(23,110,106,.15);transform:rotate(1.5deg)}
+.mock .mh,.mock .mr,.mock .mf{display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--bd)}.mock .mf{border:0;font-weight:700;padding-top:.8rem}.stamp.s{font-size:.8rem;padding:.1em .6em;transform:none}
+.ctaband{margin-top:2.4rem;background:linear-gradient(135deg,var(--p),var(--teal));color:#fff;border-radius:16px;padding:1.6rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.ctaband h2{color:#fff;margin:0 0 .2rem}.ctaband p{margin:0;opacity:.92}
+.foot{background:#0f4f4c;color:#e2f3f2;margin-top:2.4rem;padding:2rem 1.2rem 1rem;text-align:left}.foot .fin{max-width:980px;margin:0 auto;display:grid;grid-template-columns:1.2fr 1.4fr .8fr;gap:1.5rem}@media(max-width:800px){.foot .fin{grid-template-columns:1fr}}
+.foot h3{color:#fff}.foot a{color:#ffd9a3}.foot .brand{color:#fff}.foot p{margin:.4rem 0}.fi{display:inline-block;vertical-align:middle;margin-right:.5rem;color:var(--or)}
+.foot .copy{max-width:980px;margin:1.4rem auto 0;border-top:1px solid rgba(255,255,255,.15);padding-top:.8rem;font-size:.8rem;opacity:.75;text-align:center}
+.welcome{background:linear-gradient(135deg,var(--p),var(--teal));color:#fff;border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.welcome h1{color:#fff;margin:0}.welcome p{margin:.2rem 0 0;opacity:.92}.welcome .wd{background:rgba(255,255,255,.18);padding:.3em .9em;border-radius:20px;font-size:.85rem;text-transform:capitalize}
+.bar{height:9px;background:#e5ebf3;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
+.av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--or);color:#1b2433;font-weight:800;margin-right:.6rem;vertical-align:middle}
 /* app */
 .shell{display:flex;min-height:100vh}
 .side{width:244px;background:var(--p);color:#fff;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:20;transition:transform .2s}
@@ -181,9 +209,12 @@ async function render(){
   const route=(location.hash.replace(/^#/,'')||'');
   const u=me();
   const app=$('#app');
-  if(['','connexion','inscription'].includes(route)||!route){
-    if(u&&route!==''){return go(home(u.role))}
+  const ANCH=['formations','espace','contact'];
+  if(['','connexion','inscription',...ANCH].includes(route)){
+    if(u&&['connexion','inscription'].includes(route)){return go(home(u.role))}
     app.innerHTML=route==='connexion'?pgLogin():route==='inscription'?pgSignup():pgHome(u);
+    if(ANCH.includes(route))setTimeout(()=>document.getElementById(route)?.scrollIntoView({behavior:'smooth',block:'start'}),30);
+    else window.scrollTo(0,0);
     return;
   }
   if(!u){return go('connexion')}
@@ -194,7 +225,7 @@ async function render(){
   const body=pages[route](u);
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>Évalia</span></div>
    <nav>${NAV[u.role].map(n=>`<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
-   <div class="who"><b>${esc(u.nom)}</b><br><span class="muted" style="color:#a8dcd9">${{admin:'Administrateur',formateur:'Formateur',apprenant:'Apprenant'}[u.role]}</span>
+   <div class="who"><span class="av">${esc(u.nom.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase())}</span><b>${esc(u.nom)}</b><br><span class="muted" style="color:#a8dcd9">${{admin:'Administrateur',formateur:'Formateur',apprenant:'Apprenant'}[u.role]}</span>
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
    <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>Évalia</div><div class="page">${body}</div></div></div>`;
@@ -231,18 +262,33 @@ const HERO_SVG=`<svg viewBox="0 0 400 300" role="img" aria-label="Illustration :
  <path d="M334 160l32 12-32 12-32-12z" fill="#1b2433"/><path d="M314 178v14c0 6 40 6 40 0v-14l-20 8z" fill="#2c3b52"/><path d="M366 172v22" stroke="#fe9d2a" stroke-width="3"/><circle cx="366" cy="196" r="4" fill="#fe9d2a"/>
  <path d="M40 244c-4-30 6-52 20-62-2 18 0 36-6 62z" fill="#2fa59f"/><path d="M58 244c6-24 20-40 34-46-6 16-10 30-16 46z" fill="#1f8581"/>
 </svg>`;
+const forWho=[['Salariés','users','Développez vos compétences et faites évoluer votre carrière.'],['Entreprises','briefcase','Des formations sur-mesure pour vos équipes.'],['Indépendants','bulb','Gagnez en autonomie et structurez votre activité.'],["Demandeurs d'emploi",'award','Un accompagnement vers un nouvel emploi.']];
 function pgHome(u){
   const s=S();
   return `<div class="top"><div class="brand">${logo()}<span>${esc(s.nom)}</span></div>
+   <nav class="topnav"><a href="#formations">Formations</a><a href="#espace">Espace en ligne</a><a href="#contact">Contact</a></nav>
    ${u?`<a class="btn cta" href="#${home(u.role)}">Mon espace</a>`:`<a class="btn cta" href="#connexion">Se connecter</a>`}</div>
-   <div class="hero"><div class="heroin"><div><h1>${esc(s.nom)}</h1>${s.slogan?`<p class="slogan">${esc(s.slogan)}</p>`:''}<p>${esc(s.description)}</p>
-   ${u?'':'<p style="margin-top:1.2rem"><a class="btn cta" href="#connexion">Accéder à mon espace</a></p>'}</div><div class="heroimg">${HERO_SVG}</div></div></div>
-   <div class="wrap"><div class="grid facts"><div class="card"><span class="ico">${ico('cal')}</span><b>Depuis 2008</b><br><span class="muted">Une expérience reconnue en formation professionnelle</span></div>
-   <div class="card"><span class="ico">${ico('pin')}</span><b>Campus à Toulouse</b><br><span class="muted">Et des formations à distance</span></div>
-   <div class="card"><span class="ico">${ico('award')}</span><b>Centre de formation d'apprentis</b><br><span class="muted">Des parcours en alternance</span></div></div>
-   <h2>Nos formations</h2><div class="grid">${s.formations.map(f=>`<div class="card fc"><span class="ico">${ico(fIco(f),26)}</span><h3>${esc(f)}</h3><span class="muted">Formation professionnelle</span></div>`).join('')}</div>
-   <h2>Coordonnées</h2><div class="card contact"><p><span class="ico s">${ico('pin',18)}</span>${esc(s.adresse)}</p><p><span class="ico s">${ico('phone',18)}</span>${esc(s.tel)}</p><p><span class="ico s">${ico('mail',18)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div></div>
-   <footer>© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par Évalia</footer>`;
+   <div class="hero"><div class="heroin"><div><span class="pill">Formation professionnelle · Toulouse</span><h1>${esc(s.nom)}</h1>${s.slogan?`<p class="slogan">${esc(s.slogan)}</p>`:''}<p>${esc(s.description)}</p>
+   <p class="herocta"><a class="btn cta" href="#formations">Découvrir nos formations</a> ${u?'':'<a class="btn ghost" href="#connexion">Accéder à mon espace</a>'}</p></div><div class="heroimg">${HERO_SVG}</div></div>
+   <svg class="wave" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 30C240 70 480 0 720 25s480 40 720 5V60H0z" fill="#f4f6fa"/></svg></div>
+   <div class="wrap"><div class="stats"><div><b>2008</b><span>Au service de la formation professionnelle</span></div><div><b>${s.formations.length}</b><span>Formations proposées</span></div><div><b>CFA</b><span>Parcours en apprentissage</span></div><div><b>20/20</b><span>Des notes claires, toujours sur 20</span></div></div>
+   <h2 class="st">Pour qui ?</h2><p class="muted sub">Excellentia Formation accompagne tous les parcours professionnels.</p>
+   <div class="grid">${forWho.map(w=>`<div class="card who"><span class="ico big">${ico(w[1],28)}</span><h3>${w[0]}</h3><span class="muted">${w[2]}</span></div>`).join('')}</div>
+   <h2 class="st" id="formations">Nos formations</h2><p class="muted sub">Des parcours concrets, animés par des professionnels.</p>
+   <div class="grid fgrid">${s.formations.map((f,i)=>`<div class="card fc"><div class="fband b${i%3}"><span class="ico w">${ico(fIco(f),30)}</span></div><div class="fbody"><h3>${esc(f)}</h3><span class="tag">Formation professionnelle</span></div></div>`).join('')}</div>
+   <h2 class="st" id="espace">Votre espace en ligne</h2><p class="muted sub">Suivez vos résultats à tout moment, depuis votre téléphone ou votre ordinateur.</p>
+   <div class="split"><div>
+    <div class="feat"><span class="ico">${ico('book',22)}</span><div><b>Apprenants</b><br><span class="muted">Consultez vos notes sur 20, votre moyenne par module et votre relevé officiel.</span></div></div>
+    <div class="feat"><span class="ico">${ico('grid',22)}</span><div><b>Formateurs</b><br><span class="muted">Saisissez les notes de vos modules : la conversion sur 20 est automatique.</span></div></div>
+    <div class="feat"><span class="ico">${ico('award',22)}</span><div><b>Administration</b><br><span class="muted">Gérez les inscriptions, les modules, les notes et validez chaque relevé.</span></div></div></div>
+   <div class="mock"><div class="mh"><b>Relevé de notes</b><span class="stamp s">✔ Validé</span></div>
+    <div class="mr"><span>Gestion de projet</span>${chip(15.5)}</div><div class="mr"><span>Anglais professionnel</span>${chip(12)}</div><div class="mr"><span>Excel</span>${chip(17)}</div><div class="mr"><span>Droit du travail</span>${chip(8.5)}</div>
+    <div class="mf"><span>Moyenne générale</span><b>${chip(13.5)} / 20</b></div></div></div>
+   <div class="ctaband"><div><h2>Prêt à construire votre avenir ?</h2><p>Connectez-vous à votre espace ou créez votre compte apprenant.</p></div><div class="actions"><a class="btn cta" href="#connexion">Se connecter</a><a class="btn ghost" href="#inscription">Créer un compte</a></div></div></div>
+   <footer class="foot" id="contact"><div class="fin"><div><div class="brand">${logo()}<span>${esc(s.nom)}</span></div><p style="opacity:.8">${esc(s.slogan||'')}</p></div>
+   <div><h3>Coordonnées</h3><p><span class="fi">${ico('pin',16)}</span>${esc(s.adresse)}</p><p><span class="fi">${ico('phone',16)}</span>${esc(s.tel)}</p><p><span class="fi">${ico('mail',16)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div>
+   <div><h3>Accès</h3><p><a href="#connexion">Se connecter</a></p><p><a href="#inscription">Créer un compte</a></p></div></div>
+   <div class="copy">© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par Évalia</div></footer>`;
 }
 function pgLogin(){
   return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
@@ -270,13 +316,17 @@ function pgSignup(){
 }
 
 /* ========== Apprenant ========== */
+const barc=n=>n>=14?'#157f3b':n>=10?'#e08a00':'#c62828';
+const bar=n=>n==null?'':`<div class="bar"><i style="width:${Math.max(2,n/20*100)}%;background:${barc(n)}"></i></div>`;
+const ring=g=>{const c=2*Math.PI*50;return `<svg width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="50" fill="none" stroke="#e5ebf3" stroke-width="13"/><circle cx="64" cy="64" r="50" fill="none" stroke="${g==null?'#e5ebf3':barc(g)}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${g==null?c:c*(1-g/20)}" transform="rotate(-90 64 64)"/><text x="64" y="64" text-anchor="middle" font-size="26" font-weight="800" fill="#1b2433">${g==null?'—':fmt(g)}</text><text x="64" y="86" text-anchor="middle" font-size="13" fill="#667085">sur 20</text></svg>`};
+const banner=(u,sub)=>`<div class="welcome"><div><h1>Bonjour, ${esc(u.nom.split(' ')[0])} 👋</h1><p>${sub}</p></div><div class="wd">${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div></div>`;
 function pgDash(u){
   const g=general(u.id),ms=moduleAvgs(u.id);
-  return `<h1>Tableau de bord</h1><div class="grid"><div class="card kpi"><div class="l">Moyenne générale</div><div class="v">${g==null?'—':`<span class="note ${cls(g)}" style="font-size:1.6rem">${fmt(g)}</span> <small class="muted">/20</small>`}</div></div>
+  return banner(u,`${esc(u.groupe||'')} — voici l'état de vos résultats.`)+`<div class="grid"><div class="card kpi" style="display:flex;align-items:center;gap:1rem">${ring(g)}<div><div class="l">Moyenne générale</div><div style="font-weight:700;color:var(--p);font-size:1.1rem">${g==null?'Aucune note':g>=10?'Admis':'Non admis'}</div><div class="muted">${g==null?'':'Mention : '+mention(g)}</div></div></div>
   <div class="card kpi"><div class="l">Évaluations</div><div class="v">${db.evals.filter(e=>e.apprenantId===u.id).length}</div></div>
   <div class="card kpi"><div class="l">Relevé</div><div style="margin-top:.6rem"><span class="tag ${u.valide?'valide':'en_attente'}">${u.valide?'Validé':'En attente de validation'}</span></div></div></div>
-  <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th class="n">Évaluations</th><th class="n">Moyenne /20</th></tr>
-  ${ms.map(x=>`<tr><td>${esc(x.m.nom)}</td><td class="n">${fmtN(x.m.coef)}</td><td class="n">${x.n}</td><td class="n">${chip(x.avg)}</td></tr>`).join('')||'<tr><td colspan=4 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
+  <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th class="n">Évaluations</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne /20</th></tr>
+  ${ms.map(x=>`<tr><td>${esc(x.m.nom)}</td><td class="n">${fmtN(x.m.coef)}</td><td class="n">${x.n}</td><td>${bar(x.avg)}</td><td class="n">${chip(x.avg)}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
 }
 function pgMyNotes(u){
   const es=db.evals.filter(e=>e.apprenantId===u.id);
@@ -319,7 +369,7 @@ function pgSaisie(u){
   if(!mods.length)return `<h1>Saisie des notes</h1><div class="card muted">Aucun module ne vous est confié pour le moment. Contactez l'administrateur.</div>`;
   if(!ui.fmod||!mods.some(m=>m.id===ui.fmod))ui.fmod=mods[0].id;
   const es=db.evals.filter(e=>e.moduleId===ui.fmod);
-  return `<h1>Saisie des notes</h1><div class="card">${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
+  return banner(u,'Saisissez les notes de vos modules.')+`<div class="card">${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <form data-form="addEval"><div class="row"><div><label>Module</label><select name="moduleId" data-change="fmod">${mods.map(m=>`<option value="${m.id}" ${m.id===ui.fmod?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div>
   <div><label>Apprenant</label><select name="apprenantId" required>${apprenants().map(a=>`<option value="${a.id}">${esc(a.nom)}</option>`).join('')}</select></div></div>
   <div class="row"><div><label>Nom de l'évaluation</label><input name="nom" placeholder="Contrôle 1" required></div>
@@ -344,13 +394,13 @@ function pgAdmHome(){
   const pa=gs.length?gs.reduce((s,x)=>s+x,0)/gs.length:null;
   const aval=aps.filter(a=>!a.valide&&general(a.id)!=null).length;
   const att=db.users.filter(u=>u.statut==='en_attente').length;
-  return `<h1>Vue d'ensemble</h1><div class="grid">
+  return banner(me(),'Vue d\'ensemble de l\'établissement.')+`<div class="grid">
   <div class="card kpi"><div class="l">Apprenants actifs</div><div class="v">${aps.length}</div></div>
   <div class="card kpi"><div class="l">Moyenne de la promotion</div><div class="v">${chip(pa)}</div></div>
   <div class="card kpi"><div class="l">Relevés à valider</div><div class="v">${aval}</div><a href="#adm-validation">Voir</a></div>
   <div class="card kpi"><div class="l">Inscriptions en attente</div><div class="v">${att}</div><a href="#adm-utilisateurs">Voir</a></div></div>
-  <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th>Formateur</th><th class="n">Moyenne</th></tr>
-  ${db.modules.map(m=>`<tr><td>${esc(m.nom)}</td><td class="n">${fmtN(m.coef)}</td><td>${esc(byId(db.users,m.formateurId)?.nom||'—')}</td><td class="n">${chip(classAvg(m.id,aps.map(a=>a.id)))}</td></tr>`).join('')||'<tr><td colspan=4 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
+  <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th>Formateur</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne</th></tr>
+  ${db.modules.map(m=>{const v=classAvg(m.id,aps.map(a=>a.id));return `<tr><td>${esc(m.nom)}</td><td class="n">${fmtN(m.coef)}</td><td>${esc(byId(db.users,m.formateurId)?.nom||'—')}</td><td>${bar(v)}</td><td class="n">${chip(v)}</td></tr>`}).join('')||'<tr><td colspan=5 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
 }
 const stLabel={actif:'Actif',en_attente:'En attente',refuse:'Refusé'};
 function pgUsers(){
