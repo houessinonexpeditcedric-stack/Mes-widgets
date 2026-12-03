@@ -103,6 +103,7 @@ async function hash(p){
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
 function openModal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('open')}
+function ask(msg){return new Promise(r=>{openModal(`<h2>Confirmation</h2><p>${esc(msg)}</p><p class="actions"><button class="btn ko" id="qy">Confirmer</button><button class="btn sec" id="qn">Annuler</button></p>`);$('#qy').onclick=()=>{closeModal();r(true)};$('#qn').onclick=()=>{closeModal();r(false)}})}
 function closeModal(){$('#modal').classList.remove('open')}
 
 /* ========== Données (stockées dans le navigateur) ========== */
@@ -126,12 +127,14 @@ async function seed(){
   E(b,m1,'Contrôle 1',9,20);E(b,m1,'Projet',11,20);E(b,m2,'TP intégration',52,100);E(b,m3,'Oral',14,20);
   return d;
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 async function init(){
   try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  try{}catch(e){}
   if(!db||!db.users){db=await seed();save()}
 }
-const me=()=>db.users.find(u=>u.id===localStorage.getItem(SKEY));
+let sess=null;const getS=()=>{try{return localStorage.getItem(SKEY)}catch(e){return sess}};const setS=v=>{sess=v;try{v?localStorage.setItem(SKEY,v):localStorage.removeItem(SKEY)}catch(e){}};
+const me=()=>db.users.find(u=>u.id===getS());
 const byId=(arr,id)=>arr.find(x=>x.id===id);
 const apprenants=()=>db.users.filter(u=>u.role==='apprenant'&&u.statut==='actif');
 const S=()=>db.settings;
@@ -153,19 +156,19 @@ function classAvg(mid,aids){
 
 /* ========== Navigation ========== */
 const NAV={
-  apprenant:[['app/tableau','Tableau de bord'],['app/notes','Mes notes'],['app/releve','Mon relevé'],['app/profil','Mon profil']],
-  formateur:[['for/saisie','Saisie des notes'],['for/moyennes','Moyennes'],['for/profil','Mon profil']],
-  admin:[['adm/accueil','Vue d\'ensemble'],['adm/utilisateurs','Utilisateurs'],['adm/modules','Modules'],['adm/notes','Notes'],['adm/validation','Validation'],['adm/parametres','Paramètres']]
+  apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-releve','Mon relevé'],['app-profil','Mon profil']],
+  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-profil','Mon profil']],
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-validation','Validation'],['adm-parametres','Paramètres']]
 };
-const PREFIX={apprenant:'app/',formateur:'for/',admin:'adm/'};
+const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-'};
 const home=r=>NAV[r][0][0];
-const go=h=>{location.hash='#/'+h};
+const go=h=>{location.hash='#'+h};
 let ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:''};
 
 function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" alt="Logo">`:`<div class="logo-ph">${esc(S().nom.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</div>`}
 
 async function render(){
-  const route=(location.hash.replace(/^#\/?/,'')||'');
+  const route=(location.hash.replace(/^#/,'')||'');
   const u=me();
   const app=$('#app');
   if(['','connexion','inscription'].includes(route)||!route){
@@ -175,12 +178,12 @@ async function render(){
   }
   if(!u){return go('connexion')}
   if(!route.startsWith(PREFIX[u.role])||!NAV[u.role].some(n=>n[0]===route)){return go(home(u.role))}
-  const pages={'app/tableau':pgDash,'app/notes':pgMyNotes,'app/releve':()=>`<h1>Mon relevé</h1>`+releve(u.id,true),'app/profil':pgProfile,
-    'for/saisie':pgSaisie,'for/moyennes':pgMoyennes,'for/profil':pgProfile,
-    'adm/accueil':pgAdmHome,'adm/utilisateurs':pgUsers,'adm/modules':pgModules,'adm/notes':pgAdmNotes,'adm/validation':pgValid,'adm/parametres':pgSettings};
+  const pages={'app-tableau':pgDash,'app-notes':pgMyNotes,'app-releve':()=>`<h1>Mon relevé</h1>`+releve(u.id,true),'app-profil':pgProfile,
+    'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
+    'adm-accueil':pgAdmHome,'adm-utilisateurs':pgUsers,'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-parametres':pgSettings};
   const body=pages[route](u);
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>Évalia</span></div>
-   <nav>${NAV[u.role].map(n=>`<a href="#/${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
+   <nav>${NAV[u.role].map(n=>`<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
    <div class="who"><b>${esc(u.nom)}</b><br><span class="muted" style="color:#9fb3da">${{admin:'Administrateur',formateur:'Formateur',apprenant:'Apprenant'}[u.role]}</span>
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
@@ -192,23 +195,23 @@ window.addEventListener('hashchange',()=>{ui.open=false;ui.msg=ui.err='';render(
 function pgHome(u){
   const s=S();
   return `<div class="top"><div class="brand">${logo()}<span>${esc(s.nom)}</span></div>
-   ${u?`<a class="btn" href="#/${home(u.role)}">Mon espace</a>`:`<a class="btn" href="#/connexion">Se connecter</a>`}</div>
+   ${u?`<a class="btn" href="#${home(u.role)}">Mon espace</a>`:`<a class="btn" href="#connexion">Se connecter</a>`}</div>
    <div class="hero"><h1>${esc(s.nom)}</h1><p>${esc(s.description)}</p></div>
    <div class="wrap"><h2>Nos formations</h2><div class="grid">${s.formations.map(f=>`<div class="card"><h3>${esc(f)}</h3><span class="muted">Formation certifiante</span></div>`).join('')}</div>
    <h2>Coordonnées</h2><div class="card"><p>📍 ${esc(s.adresse)}</p><p>📞 ${esc(s.tel)}</p><p>✉️ <a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div></div>
    <footer>© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par Évalia</footer>`;
 }
 function pgLogin(){
-  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
+  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
   <div class="auth"><div class="card"><h1>Connexion</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <form data-form="login"><label>E-mail</label><input name="email" type="email" required autocomplete="username">
   <label>Mot de passe</label><input name="pwd" type="password" required autocomplete="current-password">
   <p><button class="btn" style="width:100%">Se connecter</button></p></form>
-  <p class="muted">Pas de compte ? <a href="#/inscription">Créer un compte apprenant</a></p>
+  <p class="muted">Pas de compte ? <a href="#inscription">Créer un compte apprenant</a></p>
   <p class="muted" style="font-size:.8rem">Démo : admin@ecole.fr / admin123 · formateur@ecole.fr / demo1234 · awa@exemple.fr / demo1234</p></div></div>`;
 }
 function pgSignup(){
-  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
+  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Évalia</span></a></div>
   <div class="auth"><div class="card"><h1>Créer un compte</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <p class="muted">Votre compte restera « en attente » jusqu'à son activation par l'administrateur.</p>
   <form data-form="signup"><label>Nom complet</label><input name="nom" required>
@@ -217,7 +220,7 @@ function pgSignup(){
   <label>Mot de passe (6 caractères min.)</label><input name="pwd" type="password" minlength="6" required autocomplete="new-password">
   <label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Créer mon compte</button></p></form>
-  <p class="muted">Déjà inscrit ? <a href="#/connexion">Se connecter</a></p></div></div>`;
+  <p class="muted">Déjà inscrit ? <a href="#connexion">Se connecter</a></p></div></div>`;
 }
 
 /* ========== Apprenant ========== */
@@ -247,7 +250,7 @@ function releve(aid,printBtn){
    <div><span class="muted">Résultat</span><br><b>${g==null?'—':g>=10?'Admis':'Non admis'}</b></div>
    <div><span class="muted">Mention</span><br><b>${mention(g)}</b></div>
    <div style="margin-left:auto">${u.valide?'<span class="stamp">✔ Validé par l\'établissement</span>':'<span class="stamp w">En attente de validation</span>'}</div></div></div>
-   ${printBtn?'<p class="noprint"><button class="btn" data-act="print">Imprimer / enregistrer en PDF</button></p>':''}`;
+   ${printBtn&&window.self===window.top?'<p class="noprint"><button class="btn" data-act="print">Imprimer / enregistrer en PDF</button></p>':''}`;
 }
 function pgProfile(u){
   return `<h1>Mon profil</h1><div class="card" style="max-width:480px">${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
@@ -298,8 +301,8 @@ function pgAdmHome(){
   return `<h1>Vue d'ensemble</h1><div class="grid">
   <div class="card kpi"><div class="l">Apprenants actifs</div><div class="v">${aps.length}</div></div>
   <div class="card kpi"><div class="l">Moyenne de la promotion</div><div class="v">${chip(pa)}</div></div>
-  <div class="card kpi"><div class="l">Relevés à valider</div><div class="v">${aval}</div><a href="#/adm/validation">Voir</a></div>
-  <div class="card kpi"><div class="l">Inscriptions en attente</div><div class="v">${att}</div><a href="#/adm/utilisateurs">Voir</a></div></div>
+  <div class="card kpi"><div class="l">Relevés à valider</div><div class="v">${aval}</div><a href="#adm-validation">Voir</a></div>
+  <div class="card kpi"><div class="l">Inscriptions en attente</div><div class="v">${att}</div><a href="#adm-utilisateurs">Voir</a></div></div>
   <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th>Formateur</th><th class="n">Moyenne</th></tr>
   ${db.modules.map(m=>`<tr><td>${esc(m.nom)}</td><td class="n">${fmtN(m.coef)}</td><td>${esc(byId(db.users,m.formateurId)?.nom||'—')}</td><td class="n">${chip(classAvg(m.id,aps.map(a=>a.id)))}</td></tr>`).join('')||'<tr><td colspan=4 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
 }
@@ -371,25 +374,25 @@ const A={
   menu(){ui.open=!ui.open;render()},
   close:closeModal,
   print(){window.print()},
-  logout(){localStorage.removeItem(SKEY);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:''};go('')},
+  logout(){setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:''};go('')},
   setStatut(t){const u=byId(db.users,t.dataset.id);u.statut=t.dataset.v;save();render()},
   assignMods(t){const f=byId(db.users,t.dataset.id);
     openModal(`<h2>Modules de ${esc(f.nom)}</h2><form data-form="assign" data-id="${f.id}">${db.modules.map(m=>`<label style="font-weight:400"><input type="checkbox" name="mods" value="${m.id}" style="width:auto" ${m.formateurId===f.id?'checked':''}> ${esc(m.nom)}</label>`).join('')||'<p class="muted">Aucun module.</p>'}
     <p class="actions" style="margin-top:1rem"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
-  delModule(t){if(!confirm('Supprimer ce module et toutes ses notes ?'))return;const id=t.dataset.id;
+  async delModule(t){if(!await ask('Supprimer ce module et toutes ses notes ?'))return;const id=t.dataset.id;
     db.evals.filter(e=>e.moduleId===id).forEach(e=>invalidate(e.apprenantId));
     db.modules=db.modules.filter(m=>m.id!==id);db.evals=db.evals.filter(e=>e.moduleId!==id);save();render()},
   addEval(){openModal(evalForm(null))},
   editEval(t){const e=byId(db.evals,t.dataset.id),u=me();
     openModal(evalForm(e,u.role==='formateur'?myMods(u):null))},
-  delEval(t){if(!confirm('Supprimer cette note ?'))return;const e=byId(db.evals,t.dataset.id);invalidate(e.apprenantId);db.evals=db.evals.filter(x=>x!==e);save();render()},
+  async delEval(t){if(!await ask('Supprimer cette note ?'))return;const e=byId(db.evals,t.dataset.id);invalidate(e.apprenantId);db.evals=db.evals.filter(x=>x!==e);save();render()},
   validate(t){byId(db.users,t.dataset.id).valide=true;save();render()},
   unvalidate(t){invalidate(t.dataset.id);save();render()},
   viewRel(t){const id=t.dataset.id,a=byId(db.users,id);
-    openModal(releve(id,false)+`<p class="actions noprint" style="margin-top:1rem">${!a.valide&&general(id)!=null?`<button class="btn ok" data-act="validate" data-id="${id}">Valider ce relevé</button>`:''}<button class="btn" data-act="print">Imprimer</button><button class="btn sec" data-act="close">Fermer</button></p>`)},
+    openModal(releve(id,false)+`<p class="actions noprint" style="margin-top:1rem">${!a.valide&&general(id)!=null?`<button class="btn ok" data-act="validate" data-id="${id}">Valider ce relevé</button>`:''}${window.self===window.top?'<button class="btn" data-act="print">Imprimer</button>':''}<button class="btn sec" data-act="close">Fermer</button></p>`)},
   rmLogo(){S().logo='';save();ui.msg='Logo retiré.';render()},
-  async reset(){if(!confirm('Effacer toutes les données et revenir à la démonstration ?'))return;
-    const keep=localStorage.getItem(SKEY);db=await seed();save();localStorage.removeItem(SKEY);A.logout()}
+  async reset(){if(!await ask('Effacer toutes les données et revenir à la démonstration ?'))return;
+    db=await seed();save();A.logout()}
 };
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');
@@ -417,7 +420,7 @@ const F={
     if(!u||u.pwd!==await hash(f.pwd.value)){ui.err='E-mail ou mot de passe incorrect.';return render()}
     if(u.statut==='en_attente'){ui.err="Votre compte est en attente d'activation par l'administrateur.";return render()}
     if(u.statut==='refuse'){ui.err="Votre inscription n'a pas été acceptée.";return render()}
-    ui.err='';localStorage.setItem(SKEY,u.id);go(home(u.role));
+    ui.err='';setS(u.id);go(home(u.role));
   },
   async signup(f){
     const em=f.email.value.trim().toLowerCase();
