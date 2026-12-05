@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaëlle Lawson — Graphiste & assistante administrative · Bénin</title>
+<meta name="description" content="Gaëlle Lawson, graphiste et assistante administrative au Bénin, à distance. Affiches, flyers, publications réseaux sociaux, saisie de données et documents administratifs.">
+<meta name="theme-color" content="#12141C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --dark:#12141C; --dark2:#1B1E29; --light:#F4F5F8; --white:#fff;
+  --accent:#F2B705; --accent-d:#d9a304; --ink:#12141C; --muted:#5A6072;
+  --muted-dark:#AEB3C2; --line:#E3E5EC; --green:#2ECC71;
+  --r:20px; --shadow:0 10px 30px rgba(18,20,28,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--white);line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:'Sora',sans-serif;line-height:1.15;letter-spacing:-.02em}
+.container{width:min(1140px,100% - 40px);margin-inline:auto}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 26px;border-radius:14px;font-weight:600;font-size:1rem;border:2px solid transparent;cursor:pointer;transition:transform .2s,background .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn-accent{background:var(--accent);color:var(--dark);box-shadow:0 8px 20px rgba(242,183,5,.25)}
+.btn-accent:hover{background:var(--accent-d)}
+.btn-outline{border-color:rgba(255,255,255,.4);color:#fff}
+.btn-outline:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+.btn-sm{min-height:44px;padding:0 20px;font-size:.95rem;border-radius:12px}
+
+/* En-tête */
+header{position:sticky;top:0;z-index:50;background:rgba(18,20,28,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.07)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;font-family:'Sora',sans-serif;font-weight:700;white-space:nowrap}
+.mono{width:42px;height:42px;border-radius:12px;background:var(--accent);color:var(--dark);display:grid;place-items:center;font-weight:800;font-size:1rem;letter-spacing:-.04em}
+.menu{display:flex;gap:34px}
+.menu a{color:var(--muted-dark);font-weight:500;font-size:.95rem;padding:10px 0;transition:color .2s}
+.menu a:hover{color:var(--accent)}
+
+/* Hero */
+.hero{background:var(--dark);color:#fff;padding:72px 0 150px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-180px;top:-180px;width:520px;height:520px;border-radius:50%;border:1px solid rgba(255,255,255,.06)}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:60px;align-items:center;position:relative}
+.tag{display:inline-block;padding:8px 16px;border-radius:999px;background:rgba(242,183,5,.12);color:var(--accent);font-size:.875rem;font-weight:600;margin-bottom:24px;border:1px solid rgba(242,183,5,.3)}
+.hero h1{font-size:clamp(2rem,4.6vw,3.6rem);font-weight:800;margin-bottom:22px}
+.hl{color:var(--accent)}
+.hero p.lead{color:var(--muted-dark);font-size:1.125rem;max-width:560px;margin-bottom:32px}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:34px}
+.badges{display:flex;flex-wrap:wrap;gap:10px}
+.badges span{padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:.875rem;color:#E6E8F0}
+.portrait{position:relative;max-width:400px;margin-inline:auto;width:100%}
+.portrait::before{content:"";position:absolute;inset:0;transform:translate(22px,22px);background:var(--accent);border-radius:28px}
+.photo{position:relative;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:var(--dark2);border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;color:var(--muted-dark);font-size:.9rem;text-align:center}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo .ph{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px}
+.photo .ph svg{width:64px;height:64px;stroke-width:1}
+.avail{position:absolute;left:-14px;bottom:28px;z-index:2;display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);padding:12px 18px;border-radius:14px;font-weight:600;font-size:.9rem;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(46,204,113,.25)}
+
+/* Chiffres */
+.stats-wrap{margin-top:-70px;position:relative;z-index:5}
+.stats{background:#fff;border-radius:var(--r);box-shadow:0 20px 50px rgba(18,20,28,.14);display:grid;grid-template-columns:repeat(4,1fr);padding:12px}
+.stat{padding:22px 24px;border-right:1px solid var(--line)}
+.stat:last-child{border:0}
+.stat b{display:block;font-family:'Sora',sans-serif;font-size:1.7rem;line-height:1.2;margin-bottom:6px}
+.stat span{color:var(--muted);font-size:.9rem;line-height:1.4;display:block}
+
+/* Sections */
+section{padding:96px 0}
+.light{background:var(--light)}
+.sec-head{max-width:640px;margin-bottom:48px}
+.eyebrow{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;padding-left:34px;position:relative}
+.eyebrow::before{content:"";position:absolute;left:0;top:50%;width:24px;height:3px;border-radius:2px;background:var(--accent)}
+.sec-head h2{font-size:clamp(1.7rem,3.4vw,2.5rem);font-weight:700}
+
+/* Services */
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.card{background:#fff;border-radius:var(--r);padding:30px 26px;box-shadow:var(--shadow);border:1px solid var(--line);transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-5px);box-shadow:0 18px 40px rgba(18,20,28,.12)}
+.ico{width:56px;height:56px;border-radius:16px;background:var(--dark);color:var(--accent);display:grid;place-items:center;margin-bottom:22px}
+.ico svg{width:28px;height:28px}
+.card h3{font-size:1.15rem;margin-bottom:10px}
+.card p{color:var(--muted);font-size:.95rem}
+
+/* Réalisations */
+.grid6{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.work{margin:0}
+.work .thumb{aspect-ratio:4/5;border-radius:var(--r);background:#fff;border:2px dashed #C9CDD9;display:grid;place-items:center;color:#8A90A3;position:relative;overflow:hidden;transition:transform .25s,border-color .25s}
+.work .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.work:hover .thumb{transform:translateY(-4px);border-color:var(--accent)}
+.work .thumb .ph{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.85rem}
+.work .thumb svg{width:40px;height:40px;stroke-width:1.2}
+.work figcaption{margin-top:14px;font-family:'Sora',sans-serif;font-weight:600;display:flex;align-items:center;gap:10px}
+.work figcaption::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--accent)}
+
+/* Parcours */
+.parcours{display:grid;grid-template-columns:.9fr 1.1fr;gap:64px;align-items:start}
+.about p{color:var(--muted);font-size:1.05rem;margin-bottom:30px}
+.edu{background:var(--light);border-radius:var(--r);padding:26px}
+.edu h3{font-size:1.05rem;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.edu h3 svg{color:var(--ink)}
+.edu li{list-style:none;padding:12px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;font-size:.95rem}
+.edu li span{color:var(--muted);white-space:nowrap}
+.tl-title{font-size:1.05rem;margin-bottom:22px}
+.timeline{position:relative;padding-left:32px}
+.timeline::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.job{position:relative;padding-bottom:30px}
+.job:last-child{padding-bottom:0}
+.job::before{content:"";position:absolute;left:-32px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--accent);border:4px solid #fff;box-shadow:0 0 0 2px var(--accent)}
+.job time{font-size:.82rem;font-weight:600;color:var(--muted)}
+.job h4{font-family:'Sora',sans-serif;font-size:1.05rem;margin:2px 0 6px}
+.job p{color:var(--muted);font-size:.95rem}
+
+/* Tarifs */
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+.price{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:36px 30px;box-shadow:var(--shadow);position:relative;display:flex;flex-direction:column}
+.price h3{font-size:1.1rem;color:var(--muted);margin-bottom:14px}
+.amount{font-family:'Sora',sans-serif;font-size:3rem;font-weight:800;line-height:1;margin-bottom:24px}
+.amount small{font-size:1.2rem;font-weight:600}
+.price ul{list-style:none;margin-bottom:30px;flex:1}
+.price li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:.97rem}
+.price li svg{width:20px;height:20px;color:var(--accent-d);margin-top:2px}
+.price.pop{background:var(--dark);color:#fff;border-color:var(--dark);transform:translateY(-14px);box-shadow:0 24px 50px rgba(18,20,28,.3)}
+.price.pop h3{color:var(--muted-dark)}
+.price.pop li{border-color:rgba(255,255,255,.12)}
+.price.pop li svg{color:var(--accent)}
+.pill{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--dark);font-weight:700;font-size:.8rem;padding:7px 16px;border-radius:999px;white-space:nowrap}
+.price .btn{width:100%}
+.price:not(.pop) .btn{border-color:var(--dark);color:var(--dark)}
+.price:not(.pop) .btn:hover{background:var(--dark);color:#fff}
+.note{margin-top:40px;text-align:center;color:var(--muted);font-size:.97rem}
+
+/* Contact */
+.contact{background:var(--dark);color:#fff;text-align:center}
+.contact h2{font-size:clamp(1.9rem,4vw,3rem);font-weight:800;margin-bottom:14px}
+.contact .sub{color:var(--muted-dark);font-size:1.1rem;margin-bottom:32px}
+.contact .cta{justify-content:center;margin-bottom:48px}
+.infos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:left}
+.info{display:flex;align-items:center;gap:16px;background:var(--dark2);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:20px}
+.info svg{color:var(--accent)}
+.info span{font-size:.95rem;color:#E6E8F0;word-break:break-word}
+
+footer{background:#0C0E14;color:var(--muted-dark);text-align:center;padding:26px 20px;font-size:.88rem}
+
+/* Tablette */
+@media (max-width:960px){
+  .menu{display:none}
+  .hero{padding:56px 0 130px}
+  .hero-grid{grid-template-columns:1fr;gap:50px}
+  .portrait{max-width:320px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(2){border-right:0}
+  .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .cards4{grid-template-columns:repeat(2,1fr)}
+  .parcours{grid-template-columns:1fr;gap:48px}
+  .cards3{grid-template-columns:1fr;max-width:460px;margin-inline:auto;gap:34px}
+  .price.pop{transform:none}
+  .infos{grid-template-columns:1fr}
+}
+/* Téléphone */
+@media (max-width:600px){
+  section{padding:68px 0}
+  .container{width:calc(100% - 32px)}
+  .nav{height:64px;gap:10px}
+  .brand{gap:9px;font-size:.95rem}
+  .mono{width:36px;height:36px;font-size:.85rem;border-radius:10px}
+  .btn-sm{padding:0 14px;font-size:.88rem}
+  .hero h1{font-size:1.85rem}
+  .hero p.lead{font-size:1rem}
+  .cta .btn{width:100%}
+  .avail{left:6px;font-size:.82rem;padding:10px 14px}
+  .portrait::before{transform:translate(12px,12px)}
+  .portrait{max-width:290px;margin-right:auto;margin-left:6px}
+  .stats-wrap{margin-top:-60px}
+  .stat{padding:18px 14px}
+  .stat b{font-size:1.25rem}
+  .stat span{font-size:.8rem}
+  .cards4{grid-template-columns:1fr}
+  .grid6{grid-template-columns:repeat(2,1fr);gap:14px}
+  .work figcaption{font-size:.82rem}
+  .edu li{flex-direction:column;gap:2px}
+  .sec-head{margin-bottom:34px}
+}
+@media (max-width:360px){.brand span.nm{font-size:.85rem}.btn-sm{padding:0 10px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a href="#accueil" class="brand" aria-label="Gaëlle Lawson, accueil">
+      <span class="mono">GL</span><span class="nm">Gaëlle Lawson</span>
+    </a>
+    <nav class="menu" aria-label="Navigation principale">
+      <a href="#services">Services</a>
+      <a href="#realisations">Réalisations</a>
+      <a href="#parcours">Parcours</a>
+      <a href="#tarifs">Tarifs</a>
+    </nav>
+    <a href="#contact" class="btn btn-accent btn-sm">Me contacter</a>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero" id="accueil" style="padding-bottom:150px">
+  <div class="container hero-grid">
+    <div>
+      <span class="tag">Graphiste &amp; assistante administrative · Bénin</span>
+      <h1>Des visuels qui <span class="hl">attirent l'œil</span>. Des dossiers impeccables.</h1>
+      <p class="lead">Je conçois vos affiches, flyers et publications pour les réseaux sociaux, et je prends en charge votre saisie de données et vos documents administratifs. Un travail soigné, livré vite.</p>
+      <div class="cta">
+        <a href="#realisations" class="btn btn-accent">Voir mes réalisations</a>
+        <a href="https://wa.me/2290144130162" class="btn btn-outline" target="_blank" rel="noopener">Écrire sur WhatsApp</a>
+      </div>
+      <div class="badges" aria-label="Outils">
+        <span>Canva</span><span>Photoshop</span><span>Figma</span><span>Outils IA</span><span>Word &amp; Excel</span>
+      </div>
+    </div>
+    <div class="portrait">
+      <div class="photo">
+        <div class="ph">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+          <span>Ajoutez votre portrait :<br>photo.jpg</span>
+        </div>
+        <img src="photo.jpg" alt="Portrait de Gaëlle Lawson" onerror="this.remove()">
+      </div>
+      <div class="avail"><span class="dot"></span>Disponible pour vos projets</div>
+    </div>
+  </div>
+</section>
+
+<!-- CHIFFRES -->
+<div class="container stats-wrap">
+  <div class="stats">
+    <div class="stat"><b>4</b><span>expériences professionnelles</span></div>
+    <div class="stat"><b>Depuis 2021</b><span>formée au secrétariat (IIPACT)</span></div>
+    <div class="stat"><b>3 langues</b><span>français · fon · mina</span></div>
+    <div class="stat"><b>24 h</b><span>pour un visuel simple</span></div>
+  </div>
+</div>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow">Services</span>
+      <h2>Ce que je peux faire pour vous</h2>
+    </div>
+    <div class="cards4">
+      <article class="card">
+        <div class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.8-.5-1.2-.3-.4-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg></div>
+        <h3>Création graphique</h3>
+        <p>Affiches, flyers, cartes de visite, menus, invitations et supports de communication, sur Canva et Photoshop.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div>
+        <h3>Visuels réseaux sociaux</h3>
+        <p>Publications et stories Facebook, Instagram et statuts WhatsApp, avec lien Canva modifiable.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg></div>
+        <h3>Visuels créés avec l'IA</h3>
+        <p>Modèles et visuels générés avec l'IA, puis retouchés et mis en page.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M9 4v16M3 15h18"/></svg></div>
+        <h3>Saisie &amp; secrétariat</h3>
+        <p>Saisie de données sur Excel et Google Sheets, mise en forme, rédaction de courriers et documents administratifs.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- RÉALISATIONS -->
+<section class="light" id="realisations">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow">Réalisations</span>
+      <h2>Un aperçu de mon travail</h2>
+    </div>
+    <div class="grid6">
+      <!-- Remplacez chaque placeholder par : <img src="realisation-1.jpg" alt="..."> dans .thumb -->
+      <figure class="work"><div class="thumb"><div class="ph"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Image 4:5</div></div><figcaption>Affiche événement</figcaption></figure>
+      <figure class="work"><div class="thumb"><div class="ph"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Image 4:5</div></div><figcaption>Flyer commerce</figcaption></figure>
+      <figure class="work"><div class="thumb"><div class="ph"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Image 4:5</div></div><figcaption>Publication Instagram</figcaption></figure>
+      <figure class="work"><div class="thumb"><div class="ph"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Image 4:5</div></div><figcaption>Visuel généré par IA</figcaption></figure>
+      <figure class="work"><div class="thumb"><div class="ph"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Image 4:5</div></div><figcaption>Carte de visite</figcaption></figure>
+      <figure class="work"><div class="thumb"><div class="ph"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Image 4:5</div></div><figcaption>Menu / liste de prix</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- PARCOURS -->
+<section id="parcours">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow">Parcours</span>
+      <h2>Organisation et créativité</h2>
+    </div>
+    <div class="parcours">
+      <div class="about">
+        <p>Rigoureuse et polyvalente, j'allie le sens de l'organisation du secrétariat à la créativité du graphisme. J'ai aussi formé des étudiants et des apprenants à l'informatique et à Word.</p>
+        <div class="edu">
+          <h3><svg class="i" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5L2 9Z"/><path d="M6 11.5V16c0 1.2 2.7 3 6 3s6-1.8 6-3v-4.5"/></svg>Formation</h3>
+          <ul>
+            <li>Formation en secrétariat, Centre IIPACT <span>2021–2022</span></li>
+            <li>Baccalauréat <span>2024–2025</span></li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <h3 class="tl-title">Expériences</h3>
+        <div class="timeline">
+          <div class="job"><time>Juin 2025 – janv. 2026</time><h4>Secrétaire · Divine Designe</h4><p>Accueil clients, saisie de documents, impression, scan, plastification, tenue de caisse.</p></div>
+          <div class="job"><time>Févr. – mai 2025</time><h4>Caissière · Karim 24</h4><p>Accueil, transactions quotidiennes, tenue de caisse, rapports hebdomadaires.</p></div>
+          <div class="job"><time>Juil. 2024 – janv. 2025</time><h4>Secrétaire administrative · Kadafia M6</h4><p>Accueil téléphonique, courriers, planning, réunions, archivage, formation Word.</p></div>
+          <div class="job"><time>Janv. – juin 2024</time><h4>Secrétaire &amp; graphiste · IIPACT</h4><p>Affiches, flyers, supports de communication, gestion documentaire, initiation informatique.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TARIFS -->
+<section class="light" id="tarifs">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow">Tarifs</span>
+      <h2>Des formules simples et claires</h2>
+    </div>
+    <div class="cards3">
+      <article class="price">
+        <h3>Essentiel</h3>
+        <div class="amount">10 <small>$</small></div>
+        <ul>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>1 visuel</li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Livré en 24 h</li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Retouches incluses</li>
+        </ul>
+        <a href="#contact" class="btn">Choisir</a>
+      </article>
+      <article class="price pop">
+        <span class="pill">Le plus choisi</span>
+        <h3>Pack</h3>
+        <div class="amount">25 <small>$</small></div>
+        <ul>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>3 visuels</li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Livrés en 48 h</li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Retouches incluses</li>
+        </ul>
+        <a href="#contact" class="btn btn-accent">Choisir</a>
+      </article>
+      <article class="price">
+        <h3>Premium</h3>
+        <div class="amount">45 <small>$</small></div>
+        <ul>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>6 visuels</li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Livrés en 3 jours</li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Lien Canva modifiable</li>
+        </ul>
+        <a href="#contact" class="btn">Choisir</a>
+      </article>
+    </div>
+    <p class="note">Saisie de données : à partir de 10 $ les 100 lignes. Clients au Bénin : tarifs en FCFA sur demande.</p>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact" id="contact">
+  <div class="container">
+    <h2>Un projet en tête ? <span class="hl">Parlons-en.</span></h2>
+    <p class="sub">Je réponds rapidement, en général dans l'heure.</p>
+    <div class="cta">
+      <a href="https://wa.me/2290144130162" class="btn btn-accent" target="_blank" rel="noopener">Écrire sur WhatsApp</a>
+      <a href="mailto:jasminelawson489@gmail.com" class="btn btn-outline">Envoyer un e-mail</a>
+    </div>
+    <div class="infos">
+      <div class="info"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg><span>+229 01 44 13 01 62</span></div>
+      <div class="info"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg><span>jasminelawson489@gmail.com</span></div>
+      <div class="info"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Cococodji, Bénin · à distance partout</span></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>© 2026 Gaëlle Lawson — Graphiste &amp; assistante administrative</footer>
+
+</body>
+</html>
