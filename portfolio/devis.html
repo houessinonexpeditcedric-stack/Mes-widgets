@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devis — HELORYA SERVICES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--dark:#12141C;--accent:#F2B705;--muted:#5A6072;--line:#E3E5EC;--bg:#F4F5F8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--dark);line-height:1.5;padding:20px 12px 60px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Sora',sans-serif;letter-spacing:-.02em}
+.toolbar{max-width:860px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.toolbar p{color:var(--muted);font-size:.9rem;flex:1 1 260px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:12px;border:2px solid var(--dark);background:transparent;color:var(--dark);font:600 .95rem 'Inter',sans-serif;cursor:pointer}
+.btn.y{background:var(--accent);border-color:var(--accent)}
+.btn:hover{filter:brightness(.95)}
+.sheet{max-width:860px;margin:0 auto;background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(18,20,28,.08);overflow:hidden}
+.top{background:var(--dark);color:#fff;padding:28px 36px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.mono{width:52px;height:52px;border-radius:14px;background:var(--accent);color:var(--dark);display:grid;place-items:center;font:800 1.1rem 'Sora',sans-serif}
+.brand h2{font-size:1.3rem}
+.brand small{display:block;color:#AEB3C2;font-size:.8rem;margin-top:2px}
+.docno{text-align:right}
+.docno h1{font-size:2rem;color:var(--accent);line-height:1}
+.body{padding:32px 36px 36px}
+label{display:block;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+input,textarea,select{width:100%;font:inherit;color:var(--dark);background:var(--bg);border:1.5px solid transparent;border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);background:#fff}
+.top input{background:rgba(255,255,255,.1);color:#fff;text-align:right;min-height:38px;padding:6px 10px;width:170px}
+.top input:focus{background:rgba(255,255,255,.18)}
+.docno .f{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:6px;font-size:.85rem;color:#AEB3C2}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+.box h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;padding-bottom:8px;border-bottom:3px solid var(--accent);display:inline-block}
+.box p{font-size:.92rem;color:var(--muted)}
+.box .col{display:grid;gap:10px}
+.obj{margin-bottom:24px}
+table{width:100%;border-collapse:collapse;margin-bottom:12px}
+th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:8px 6px;border-bottom:2px solid var(--dark)}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th.n,td.n{text-align:right}
+td input,td textarea{background:transparent;padding:8px 6px;overflow:hidden}
+.pick{font-size:.8rem;color:var(--muted);min-height:36px;padding:4px 8px;margin-bottom:4px;background:var(--bg)}
+td textarea{min-height:44px}
+td input:focus,td textarea:focus{background:#fff}
+td.q{width:76px}td.p{width:120px}td.t{width:120px;font-weight:600;white-space:nowrap}td.x{width:44px}
+td.q input,td.p input{text-align:right}
+.rm{width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:var(--muted);font-size:1.3rem;cursor:pointer}
+.rm:hover{background:var(--bg);color:#c0392b}
+.add{margin-bottom:24px}
+.totals{margin-left:auto;width:min(340px,100%);margin-bottom:28px}
+.totals div{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.totals .rem input{width:70px;text-align:right;min-height:36px;padding:4px 8px}
+.totals .grand{background:var(--dark);color:#fff;border-radius:12px;padding:14px 16px;border:0;margin-top:10px;font:700 1.15rem 'Sora',sans-serif}
+.totals .grand span:last-child{color:var(--accent)}
+.cur{width:auto;display:inline-block;min-height:36px;padding:4px 8px}
+.cond{margin-bottom:28px}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.sign div{border:1.5px dashed #C9CDD9;border-radius:14px;height:120px;padding:12px;font-size:.85rem;color:var(--muted)}
+.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:640px){
+  .top{padding:22px 20px}.docno{text-align:left}.docno .f{justify-content:flex-start}
+  .body{padding:24px 18px}
+  .grid2,.sign{grid-template-columns:1fr}
+  table,thead,tbody,tr,td{display:block}
+  thead{display:none}
+  tr{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:12px;position:relative}
+  td{border:0;padding:4px 0}
+  td.q,td.p,td.t{width:auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  td.q::before{content:"Quantité"}td.p::before{content:"Prix unitaire"}td.t::before{content:"Total"}
+  td.q::before,td.p::before,td.t::before{font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase}
+  td.q input,td.p input{width:130px}
+  td.x{position:absolute;top:6px;right:6px;width:auto}
+  td.d{padding-right:44px}
+}
+@media print{
+  body{background:#fff;padding:0}
+  .toolbar,.add,.rm,td.x,th.x{display:none!important}
+  .sheet{box-shadow:none;border-radius:0;max-width:none}
+  input,textarea,select{background:transparent!important;border-color:transparent!important;padding:2px 0;resize:none;appearance:none;-webkit-appearance:none}
+  .top{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top input{color:#fff!important}
+  .pick{display:none!important}
+  .totals .grand,.mono{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rem input{width:50px}
+  @page{size:A4;margin:10mm}
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <p>Remplissez les champs, puis cliquez sur « Imprimer / PDF » et choisissez « Enregistrer au format PDF » pour l'envoyer à votre client.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn" type="button" id="reset">Nouveau devis</button>
+    <button class="btn y" type="button" id="print">Imprimer / PDF</button>
+  </div>
+</div>
+
+<main class="sheet" id="sheet">
+  <div class="top">
+    <div class="brand">
+      <div class="mono">HS</div>
+      <div><h2>HELORYA SERVICES</h2><small>Graphisme · Secrétariat virtuel · Services informatiques</small></div>
+    </div>
+    <div class="docno">
+      <h1>DEVIS</h1>
+      <div class="f"><span>N°</span><input id="num" aria-label="Numéro du devis" value=""></div>
+      <div class="f"><span>Date</span><input id="date" type="date" aria-label="Date du devis"></div>
+      <div class="f"><span>Valable jusqu'au</span><input id="until" type="date" aria-label="Date de validité"></div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="grid2">
+      <div class="box">
+        <h3>Émetteur</h3>
+        <p><b style="color:var(--dark)">Gaëlle Lawson — HELORYA SERVICES</b><br>Cococodji, Bénin · à distance<br>+229 01 44 13 01 62<br>jasminelawson489@gmail.com</p>
+      </div>
+      <div class="box">
+        <h3>Client</h3>
+        <div class="col">
+          <div><label for="cname">Nom ou entreprise</label><input id="cname" autocomplete="off"></div>
+          <div><label for="caddr">Adresse / contact</label><textarea id="caddr" rows="2"></textarea></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="obj"><label for="obj">Objet du devis</label><input id="obj" placeholder="Ex. : Création d'une affiche et de 3 visuels pour les réseaux sociaux"></div>
+
+    <table>
+      <thead><tr><th>Description</th><th class="n">Qté</th><th class="n">Prix unitaire</th><th class="n">Total</th><th class="x"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button class="btn add" type="button" id="add">+ Ajouter une ligne</button>
+
+    <div class="totals">
+      <div><span>Sous-total</span><span id="sub">0</span></div>
+      <div class="rem"><span>Remise (%)</span><input id="disc" type="number" min="0" max="100" step="any" value="0" aria-label="Remise en pourcentage"></div>
+      <div><span>Monnaie</span><select id="cur" class="cur" aria-label="Monnaie"><option value="$">Dollars ($)</option><option value="FCFA">FCFA</option></select></div>
+      <div class="grand"><span>Total à payer</span><span id="total">0</span></div>
+    </div>
+
+    <div class="cond"><label for="cond">Conditions</label>
+      <textarea id="cond" rows="4">Devis valable 15 jours.
+Retouches incluses selon la formule choisie.
+Délai de livraison : à confirmer à la commande.
+Modes de paiement : à convenir.</textarea>
+    </div>
+
+    <div class="sign">
+      <div>Le client — « Bon pour accord », date et signature</div>
+      <div>HELORYA SERVICES — Gaëlle Lawson</div>
+    </div>
+
+    <p class="foot">HELORYA SERVICES · Gaëlle Lawson · +229 01 44 13 01 62 · jasminelawson489@gmail.com</p>
+  </div>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var rows=$('rows');
+  var SVC=["Création graphique (affiche, flyer, carte de visite, menu)","Publication ou story pour réseaux sociaux","Visuel créé avec l'IA, retouché et mis en page","Mise en page de document ou de CV","Saisie de données (par 100 lignes)","Assistance virtuelle (par heure)","Pack Essentiel : 1 visuel, livré en 24 h","Pack : 3 visuels, livrés en 48 h","Pack Premium : 6 visuels, livrés en 3 jours, lien Canva modifiable"];
+  var OPTS=SVC.map(function(t){return '<option>'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>'}).join('');
+  function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+  function iso(d){return d.toISOString().slice(0,10)}
+  function fmt(n){
+    var c=$('cur').value;
+    var s=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:c==='FCFA'?0:2,minimumFractionDigits:0}).format(n||0);
+    return c==='FCFA'?s+' FCFA':s+' $';
+  }
+  function addRow(){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td class="d"><select class="pick" aria-label="Choisir un service"><option value="">Choisir un service…</option>'+OPTS+'</select><textarea rows="1" aria-label="Description" placeholder="Description du service"></textarea></td>'+
+      '<td class="q"><input type="number" min="0" step="any" value="1" aria-label="Quantité"></td>'+
+      '<td class="p"><input type="number" min="0" step="any" aria-label="Prix unitaire" placeholder="0"></td>'+
+      '<td class="t n">0</td>'+
+      '<td class="x"><button type="button" class="rm" aria-label="Supprimer la ligne">×</button></td>';
+    rows.appendChild(tr);
+    return tr;
+  }
+  function calc(){
+    var sub=0;
+    rows.querySelectorAll('tr').forEach(function(tr){
+      var i=tr.querySelectorAll('input');
+      var t=(parseFloat(i[0].value)||0)*(parseFloat(i[1].value)||0);
+      tr.querySelector('.t').textContent=fmt(t);
+      sub+=t;
+    });
+    var d=Math.min(Math.max(parseFloat($('disc').value)||0,0),100);
+    $('sub').textContent=fmt(sub);
+    $('total').textContent=fmt(sub*(1-d/100));
+  }
+  function init(){
+    rows.innerHTML='';addRow();addRow();
+    var now=new Date(),end=new Date(Date.now()+15*864e5);
+    $('date').value=iso(now);$('until').value=iso(end);
+    $('num').value='DEV-'+now.getFullYear()+'-001';
+    ['cname','caddr','obj'].forEach(function(k){$(k).value=''});
+    $('disc').value=0;
+    calc();
+  }
+  document.addEventListener('input',function(e){if(e.target.tagName==='TEXTAREA'&&e.target.closest('#rows'))grow(e.target);calc()});
+  rows.addEventListener('change',function(e){if(e.target.classList.contains('pick')){var t=e.target.parentNode.querySelector('textarea');if(e.target.value){t.value=e.target.value;grow(t)}e.target.selectedIndex=0}});
+  window.addEventListener('beforeprint',function(){rows.querySelectorAll('textarea').forEach(grow)});
+  $('cur').addEventListener('change',calc);
+  $('add').onclick=function(){addRow().querySelector('textarea').focus()};
+  rows.addEventListener('click',function(e){
+    if(e.target.classList.contains('rm')){
+      if(rows.children.length>1)e.target.closest('tr').remove();
+      else e.target.closest('tr').querySelectorAll('input').forEach(function(i,k){i.value=k===1?1:''});
+      calc();
+    }
+  });
+  $('print').onclick=function(){try{window.print()}catch(e){}};
+  $('reset').onclick=function(){if(confirm('Effacer ce devis et recommencer ?'))init()};
+  init();
+})();
+</script>
+</body>
+</html>
