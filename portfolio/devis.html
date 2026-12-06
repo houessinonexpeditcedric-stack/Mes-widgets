@@ -88,9 +88,21 @@ td.q input,td.p input{text-align:right}
   td.d{padding-right:44px}
 }
 body.cloud .bk{display:none}
+#auth{position:fixed;inset:0;z-index:100;background:var(--dark);display:none;align-items:center;justify-content:center;padding:20px}
+#auth.on{display:flex}
+#auth .card{background:#fff;border-radius:22px;padding:34px 30px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+#auth h2{font-size:1.4rem;margin:14px 0 4px}
+#auth .sub2{color:var(--muted);font-size:.92rem;margin-bottom:20px}
+#auth .fld{margin-bottom:14px}
+#auth .row2{display:grid;gap:10px;margin-top:6px}
+#auth .btn{width:100%}
+#auth .lnk{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:.88rem;cursor:pointer;min-height:44px}
+#amsg{min-height:1.4em;font-size:.9rem;font-weight:600;margin-top:10px}
+#who{display:none;font-size:.85rem;color:var(--muted);align-items:center;gap:10px;flex-wrap:wrap}
+body.sb #who{display:flex}
 @media print{
   body{background:#fff;padding:0}
-  #hist,.toolbar,.add,.rm,td.x,th.x{display:none!important}
+  #auth,#hist,.toolbar,.add,.rm,td.x,th.x{display:none!important}
   .sheet{box-shadow:none;border-radius:0;max-width:none}
   input,textarea,select{background:transparent!important;border-color:transparent!important;padding:2px 0;resize:none;appearance:none;-webkit-appearance:none}
   .top{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -113,7 +125,24 @@ body.cloud .bk{display:none}
     <a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
     <button class="btn" type="button" id="print">Imprimer / PDF</button>
   </div>
+  <p id="who"><span id="whomail"></span><button class="btn s" type="button" id="logout">Se déconnecter</button></p>
   <p id="msg" role="status" style="flex-basis:100%;color:#12141C;font-weight:600"></p>
+</div>
+
+<div id="auth" role="dialog" aria-modal="true" aria-labelledby="atitle">
+  <div class="card">
+    <div class="mono" style="width:48px;height:48px;border-radius:13px;background:var(--accent);display:grid;place-items:center;font:800 1rem 'Sora',sans-serif">HS</div>
+    <h2 id="atitle">Mon espace devis</h2>
+    <p class="sub2">HELORYA SERVICES · connectez-vous ou créez votre compte pour retrouver vos devis partout.</p>
+    <div class="fld"><label for="aem">E-mail</label><input id="aem" type="email" autocomplete="email" inputmode="email"></div>
+    <div class="fld"><label for="apw">Mot de passe (6 caractères minimum)</label><input id="apw" type="password" autocomplete="current-password"></div>
+    <div class="row2">
+      <button class="btn y" type="button" id="alogin">Me connecter</button>
+      <button class="btn" type="button" id="asignup">Créer mon compte</button>
+      <button class="lnk" type="button" id="aforgot">Mot de passe oublié</button>
+    </div>
+    <p id="amsg" role="status"></p>
+  </div>
 </div>
 
 <main class="sheet" id="sheet">
@@ -234,15 +263,63 @@ Modes de paiement : à convenir.</textarea>
   function lput(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
   cache=lget();
   function all(){return cache}
+  var SB_URL='https://wsdwmkgtgdaedfddlucb.supabase.co',SB_KEY='',sb=null,sbUser=null;
   function persist(o){
+    if(sb)return sb.from('devis').upsert({user_id:sbUser.id,num:o.num,data:o,updated_at:new Date().toISOString()},{onConflict:'user_id,num'}).then(function(r){if(r.error)throw r.error;cache=cache.filter(function(x){return x.num!==o.num});cache.push(o)});
     if(cloud)return cloud.doc('devis_'+o.num).set(o);
     cache=cache.filter(function(x){return x.num!==o.num});cache.push(o);
     return lput(cache)?Promise.resolve():Promise.reject(new Error('local'));
   }
   function unpersist(num){
+    if(sb)return sb.from('devis').delete().eq('num',num).then(function(r){if(r.error)throw r.error;cache=cache.filter(function(x){return x.num!==num})});
     if(cloud)return cloud.doc('devis_'+num).delete();
     cache=cache.filter(function(x){return x.num!==num});
     return lput(cache)?Promise.resolve():Promise.reject(new Error('local'));
+  }
+  function amsg(t,ok){var m=$('amsg');m.textContent=t;m.style.color=ok?'#1e8e4e':'#c0392b'}
+  function frErr(e){
+    var m=(e&&e.message)||'';
+    if(/Invalid login/i.test(m))return 'E-mail ou mot de passe incorrect.';
+    if(/already registered/i.test(m))return 'Un compte existe déjà avec cet e-mail : connectez-vous.';
+    if(/at least 6|weak/i.test(m))return 'Mot de passe trop court : 6 caractères minimum.';
+    if(/not confirmed/i.test(m))return "Confirmez d'abord votre e-mail avec le lien reçu par message.";
+    if(/signups? not allowed|disabled/i.test(m))return "La création de compte est fermée.";
+    if(/valid email|invalid/i.test(m))return 'Adresse e-mail non valide.';
+    if(/rate limit|too many/i.test(m))return 'Trop d\'essais. Réessayez dans quelques minutes.';
+    return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
+  }
+  function loadSb(){
+    return sb.from('devis').select('data').order('updated_at',{ascending:false}).then(function(r){
+      if(r.error){say('Historique indisponible pour le moment.');return}
+      cache=r.data.map(function(d){return d.data});renderList();
+      if(numAuto)$('num').value=nextNum();
+    });
+  }
+  function onSession(session){
+    if(session&&session.user){
+      sbUser=session.user;
+      $('auth').classList.remove('on');document.body.classList.add('cloud','sb');
+      $('whomail').textContent='Connectée : '+sbUser.email;
+      $('hsub').textContent='Vos devis sont enregistrés en ligne sur votre compte : vous les retrouvez sur tous vos appareils.';
+      loadSb();
+    }else{
+      sbUser=null;cache=[];renderList();document.body.classList.remove('sb');
+      $('auth').classList.add('on');
+    }
+  }
+  function startSb(){
+    sb=window.supabase.createClient(SB_URL,SB_KEY);
+    sb.auth.getSession().then(function(r){onSession(r.data&&r.data.session)});
+    sb.auth.onAuthStateChange(function(ev,session){if(ev==='SIGNED_OUT'||ev==='SIGNED_IN')onSession(session)});
+    function creds(){return {email:$('aem').value.trim(),password:$('apw').value}}
+    $('alogin').onclick=function(){var c=creds();if(!c.email||!c.password){amsg('Entrez votre e-mail et votre mot de passe.');return}amsg('Connexion…',true);sb.auth.signInWithPassword(c).then(function(r){if(r.error)amsg(frErr(r.error));else amsg('')})};
+    $('asignup').onclick=function(){var c=creds();if(!c.email||!c.password){amsg('Entrez un e-mail et choisissez un mot de passe.');return}amsg('Création du compte…',true);sb.auth.signUp(c).then(function(r){
+      if(r.error){amsg(frErr(r.error));return}
+      if(!r.data.session)amsg("Compte créé. Un e-mail de confirmation vous a été envoyé : cliquez sur le lien, puis revenez vous connecter.",true);
+    })};
+    $('aforgot').onclick=function(){var e=$('aem').value.trim();if(!e){amsg("Entrez d'abord votre e-mail.");return}sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0]}).then(function(r){if(r.error)amsg(frErr(r.error));else amsg('E-mail de réinitialisation envoyé.',true)})};
+    $('logout').onclick=function(){sb.auth.signOut()};
+    $('apw').addEventListener('keydown',function(e){if(e.key==='Enter')$('alogin').click()});
   }
   function goCloud(){
     if(typeof claude==='undefined'||!claude.use)return;
@@ -357,7 +434,11 @@ Modes de paiement : à convenir.</textarea>
     if(!armed){armed=true;b.textContent='Effacer ? Touchez encore';setTimeout(function(){armed=false;b.textContent='Nouveau devis'},4000);return}
     armed=false;b.textContent='Nouveau devis';numAuto=true;init();setWa();say('Nouveau devis prêt.');
   };
-  init();setWa();renderList();goCloud();
+  init();setWa();renderList();
+  if(SB_KEY&&typeof claude==='undefined'){
+    var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+    sc.onload=startSb;sc.onerror=goCloud;document.head.appendChild(sc);
+  }else goCloud();
 })();
 </script>
 </body>
