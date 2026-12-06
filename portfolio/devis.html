@@ -87,6 +87,7 @@ td.q input,td.p input{text-align:right}
   td.x{position:absolute;top:6px;right:6px;width:auto}
   td.d{padding-right:44px}
 }
+body.cloud .bk{display:none}
 @media print{
   body{background:#fff;padding:0}
   #hist,.toolbar,.add,.rm,td.x,th.x{display:none!important}
@@ -177,7 +178,7 @@ Modes de paiement : à convenir.</textarea>
 
 <section id="hist" aria-label="Historique des devis">
   <h2>Historique des devis</h2>
-  <p class="sub">Les devis enregistrés restent dans ce navigateur, sur cet appareil. Pensez à faire une sauvegarde de temps en temps.</p>
+  <p class="sub" id="hsub">Les devis enregistrés restent dans ce navigateur, sur cet appareil. Pensez à faire une sauvegarde de temps en temps.</p>
   <div id="list"></div>
   <div class="bk">
     <button class="btn s" type="button" id="export">Sauvegarder dans un fichier</button>
@@ -228,8 +229,40 @@ Modes de paiement : à convenir.</textarea>
     $('total').textContent=fmt(sub*(1-d/100));
   }
   var KEY='helorya_devis_v1';
-  function all(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
-  function store(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
+  var cache=[],cloud=null,numAuto=true;
+  function lget(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
+  function lput(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
+  cache=lget();
+  function all(){return cache}
+  function persist(o){
+    if(cloud)return cloud.doc('devis_'+o.num).set(o);
+    cache=cache.filter(function(x){return x.num!==o.num});cache.push(o);
+    return lput(cache)?Promise.resolve():Promise.reject(new Error('local'));
+  }
+  function unpersist(num){
+    if(cloud)return cloud.doc('devis_'+num).delete();
+    cache=cache.filter(function(x){return x.num!==num});
+    return lput(cache)?Promise.resolve():Promise.reject(new Error('local'));
+  }
+  function goCloud(){
+    if(typeof claude==='undefined'||!claude.use)return;
+    Promise.all([claude.use('db'),claude.use('user')]).then(function(r){
+      var db=r[0],user=r[1];if(!db||!user)return null;
+      return user.id().then(function(uid){
+        if(!uid)return;
+        var col=db.collection('data/users/'+uid),tm=setTimeout(function(){say("Historique en ligne lent à répondre. Vos devis récents peuvent manquer.")},10000);
+        cloud=col;
+        document.body.classList.add('cloud');
+        $('hsub').textContent="Vos devis sont enregistrés en ligne, sur votre compte Claude : vous les retrouvez sur tous vos appareils.";
+        col.onSnapshot(function(snap){
+          clearTimeout(tm);
+          cache=snap.docs.filter(function(d){return /^devis_/.test(d.id)}).map(function(d){return d.data()});
+          renderList();
+          if(numAuto)$('num').value=nextNum();
+        },function(){clearTimeout(tm);cloud=null;document.body.classList.remove('cloud');say("Historique en ligne indisponible : les devis sont gardés sur cet appareil.")});
+      });
+    }).catch(function(){});
+  }
   function nextNum(){
     var y=new Date().getFullYear(),m=0;
     all().forEach(function(o){var r=/^DEV-(\d{4})-(\d+)$/.exec(o.num||'');if(r&&+r[1]===y)m=Math.max(m,+r[2])});
@@ -239,7 +272,7 @@ Modes de paiement : à convenir.</textarea>
     var r=[];rows.querySelectorAll('tr').forEach(function(tr){var i=tr.querySelectorAll('input');r.push({d:tr.querySelector('textarea').value,q:i[0].value,p:i[1].value})});
     return {num:$('num').value.trim()||nextNum(),date:$('date').value,until:$('until').value,cname:$('cname').value,caddr:$('caddr').value,obj:$('obj').value,disc:$('disc').value,cur:$('cur').value,cond:$('cond').value,rows:r,total:$('total').textContent,saved:Date.now()};
   }
-  function load(o){
+  function load(o){numAuto=false;
     $('num').value=o.num;$('date').value=o.date;$('until').value=o.until;$('cname').value=o.cname;$('caddr').value=o.caddr;$('obj').value=o.obj;$('disc').value=o.disc;$('cur').value=o.cur;$('cond').value=o.cond;
     rows.innerHTML='';
     (o.rows&&o.rows.length?o.rows:[{d:'',q:1,p:''}]).forEach(function(x){var tr=addRow(),i=tr.querySelectorAll('input'),t=tr.querySelector('textarea');t.value=x.d;i[0].value=x.q;i[1].value=x.p;grow(t)});
@@ -257,12 +290,12 @@ Modes de paiement : à convenir.</textarea>
     if(b.dataset.open){var o=a.filter(function(x){return x.num===b.dataset.open})[0];if(o){load(o);say('Devis '+o.num+' ouvert.')}}
     if(b.dataset.del){
       if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmer ?';setTimeout(function(){b.dataset.arm='';b.textContent='Supprimer'},4000);return}
-      store(a.filter(function(x){return x.num!==b.dataset.del}));renderList();say('Devis supprimé.');
+      unpersist(b.dataset.del).then(function(){renderList();say('Devis supprimé.')},function(){say('Suppression impossible.')});
     }
   });
   $('save').onclick=function(){
-    var o=snap(),a=all().filter(function(x){return x.num!==o.num});a.push(o);
-    if(store(a)){$('num').value=o.num;renderList();say('Devis '+o.num+' enregistré dans l\'historique.')}else say("Enregistrement impossible dans ce navigateur. Utilisez « Copier le devis ».");
+    var o=snap();numAuto=false;
+    persist(o).then(function(){$('num').value=o.num;renderList();say('Devis '+o.num+' enregistré dans l\'historique.')},function(){say("Enregistrement impossible. Utilisez « Copier le devis ».")});
   };
   $('export').onclick=function(){
     try{var u=URL.createObjectURL(new Blob([JSON.stringify(all(),null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='devis-helorya-sauvegarde.json';document.body.appendChild(a);a.click();a.remove();say('Sauvegarde téléchargée.')}catch(e){say('Téléchargement impossible ici.')}
@@ -270,7 +303,7 @@ Modes de paiement : à convenir.</textarea>
   $('import').onclick=function(){$('file').click()};
   $('file').onchange=function(){
     var f=this.files[0];if(!f)return;var r=new FileReader();
-    r.onload=function(){try{var d=JSON.parse(r.result),a=all();d.forEach(function(o){if(o&&o.num){a=a.filter(function(x){return x.num!==o.num});a.push(o)}});store(a);renderList();say('Sauvegarde restaurée.')}catch(e){say('Fichier non valide.')}};
+    r.onload=function(){try{var d=JSON.parse(r.result);Promise.all(d.filter(function(o){return o&&o.num}).map(persist)).then(function(){renderList();say('Sauvegarde restaurée.')})}catch(e){say('Fichier non valide.')}};
     r.readAsText(f);this.value='';
   };
   function init(){
@@ -282,7 +315,7 @@ Modes de paiement : à convenir.</textarea>
     $('disc').value=0;
     calc();
   }
-  document.addEventListener('input',function(e){if(e.target.tagName==='TEXTAREA'&&e.target.closest('#rows'))grow(e.target);calc()});
+  document.addEventListener('input',function(e){if(e.target.id==='num')numAuto=false;if(e.target.tagName==='TEXTAREA'&&e.target.closest('#rows'))grow(e.target);calc()});
   rows.addEventListener('change',function(e){if(e.target.classList.contains('pick')){var tr=e.target.closest('tr'),t=tr.querySelector('textarea');if(e.target.value!==''){var x=SVC[+e.target.value];t.value=x[0];grow(t);if($('cur').value==='$')tr.querySelectorAll('input')[1].value=x[1];calc()}e.target.selectedIndex=0}});
   window.addEventListener('beforeprint',function(){rows.querySelectorAll('textarea').forEach(grow)});
   $('cur').addEventListener('change',calc);
@@ -322,9 +355,9 @@ Modes de paiement : à convenir.</textarea>
   $('reset').onclick=function(){
     var b=$('reset');
     if(!armed){armed=true;b.textContent='Effacer ? Touchez encore';setTimeout(function(){armed=false;b.textContent='Nouveau devis'},4000);return}
-    armed=false;b.textContent='Nouveau devis';init();setWa();say('Nouveau devis prêt.');
+    armed=false;b.textContent='Nouveau devis';numAuto=true;init();setWa();say('Nouveau devis prêt.');
   };
-  init();setWa();renderList();
+  init();setWa();renderList();goCloud();
 })();
 </script>
 </body>
