@@ -290,7 +290,7 @@ Modes de paiement : à convenir.</textarea>
   }
   function loadSb(){
     return sb.from('devis').select('data').order('updated_at',{ascending:false}).then(function(r){
-      if(r.error){say('Historique indisponible pour le moment.');return}
+      if(r.error){say('Historique indisponible ('+r.error.message+').');return}
       cache=r.data.map(function(d){return d.data});renderList();
       if(numAuto)$('num').value=nextNum();
     });
@@ -367,12 +367,12 @@ Modes de paiement : à convenir.</textarea>
     if(b.dataset.open){var o=a.filter(function(x){return x.num===b.dataset.open})[0];if(o){load(o);say('Devis '+o.num+' ouvert.')}}
     if(b.dataset.del){
       if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmer ?';setTimeout(function(){b.dataset.arm='';b.textContent='Supprimer'},4000);return}
-      unpersist(b.dataset.del).then(function(){renderList();say('Devis supprimé.')},function(){say('Suppression impossible.')});
+      unpersist(b.dataset.del).then(function(){renderList();say('Devis supprimé.')},function(err){say('Suppression impossible'+(err&&err.message?' ('+err.message+')':'')+'.')});
     }
   });
   $('save').onclick=function(){
     var o=snap();numAuto=false;
-    persist(o).then(function(){$('num').value=o.num;renderList();say('Devis '+o.num+' enregistré dans l\'historique.')},function(){say("Enregistrement impossible. Utilisez « Copier le devis ».")});
+    persist(o).then(function(){$('num').value=o.num;renderList();say('Devis '+o.num+' enregistré dans l\'historique.')},function(err){say("Enregistrement impossible"+(err&&err.message?" ("+err.message+")":"")+". Utilisez « Copier le devis ».")});
   };
   $('export').onclick=function(){
     try{var u=URL.createObjectURL(new Blob([JSON.stringify(all(),null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='devis-helorya-sauvegarde.json';document.body.appendChild(a);a.click();a.remove();say('Sauvegarde téléchargée.')}catch(e){say('Téléchargement impossible ici.')}
