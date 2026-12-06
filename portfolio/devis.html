@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--dark:#12141C;--accent:#F2B705;--muted:#5A6072;--line:#E3E5EC;--bg:#F4F5F8}
+:root{--dark:#101A4A;--accent:#E9B44C;--accent-d:#8F6412;--muted:#5B6170;--line:#E4E6EC;--bg:#F3F4F9}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--dark);line-height:1.5;padding:20px 12px 60px;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:'Sora',sans-serif;letter-spacing:-.02em}
 .toolbar{max-width:860px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .toolbar p{color:var(--muted);font-size:.9rem;flex:1 1 260px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:12px;border:2px solid var(--dark);background:transparent;color:var(--dark);font:600 .95rem 'Inter',sans-serif;cursor:pointer}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:12px;border:2px solid var(--dark);background:transparent;color:var(--dark);font:600 .95rem 'Inter',sans-serif;cursor:pointer}
 .btn.y{background:var(--accent);border-color:var(--accent)}
 .btn:hover{filter:brightness(.95)}
 .sheet{max-width:860px;margin:0 auto;background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(18,20,28,.08);overflow:hidden}
@@ -22,7 +22,7 @@ h1,h2,h3{font-family:'Sora',sans-serif;letter-spacing:-.02em}
 .brand{display:flex;align-items:center;gap:14px}
 .mono{width:52px;height:52px;border-radius:14px;background:var(--accent);color:var(--dark);display:grid;place-items:center;font:800 1.1rem 'Sora',sans-serif}
 .brand h2{font-size:1.3rem}
-.brand small{display:block;color:#AEB3C2;font-size:.8rem;margin-top:2px}
+.brand small{display:block;color:#A9B0CC;font-size:.8rem;margin-top:2px}
 .docno{text-align:right}
 .docno h1{font-size:2rem;color:var(--accent);line-height:1}
 .body{padding:32px 36px 36px}
@@ -32,7 +32,7 @@ textarea{resize:vertical}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);background:#fff}
 .top input{background:rgba(255,255,255,.1);color:#fff;text-align:right;min-height:38px;padding:6px 10px;width:170px}
 .top input:focus{background:rgba(255,255,255,.18)}
-.docno .f{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:6px;font-size:.85rem;color:#AEB3C2}
+.docno .f{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:6px;font-size:.85rem;color:#A9B0CC}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
 .box h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;padding-bottom:8px;border-bottom:3px solid var(--accent);display:inline-block}
 .box p{font-size:.92rem;color:var(--muted)}
@@ -59,7 +59,7 @@ td.q input,td.p input{text-align:right}
 .cur{width:auto;display:inline-block;min-height:36px;padding:4px 8px}
 .cond{margin-bottom:28px}
 .sign{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.sign div{border:1.5px dashed #C9CDD9;border-radius:14px;height:120px;padding:12px;font-size:.85rem;color:var(--muted)}
+.sign div{border:1.5px dashed #C9CEE3;border-radius:14px;height:120px;padding:12px;font-size:.85rem;color:var(--muted)}
 .foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:16px}
 #hist{max-width:860px;margin:24px auto 0;background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(18,20,28,.08);padding:26px 28px}
 #hist h2{font-size:1.2rem;margin-bottom:4px}
@@ -126,7 +126,7 @@ body.sb #who{display:flex}
     <button class="btn" type="button" id="print">Imprimer / PDF</button>
   </div>
   <p id="who"><span id="whomail"></span><button class="btn s" type="button" id="logout">Se déconnecter</button></p>
-  <p id="msg" role="status" style="flex-basis:100%;color:#12141C;font-weight:600"></p>
+  <p id="msg" role="status" style="flex-basis:100%;color:#101A4A;font-weight:600"></p>
 </div>
 
 <div id="auth" role="dialog" aria-modal="true" aria-labelledby="atitle">
