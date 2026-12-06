@@ -93,11 +93,14 @@ td.q input,td.p input{text-align:right}
 <body>
 
 <div class="toolbar">
-  <p>Remplissez les champs, puis cliquez sur « Imprimer / PDF » et choisissez « Enregistrer au format PDF » pour l'envoyer à votre client.</p>
+  <p>Touchez un champ gris pour le remplir. Dans chaque ligne, le menu « Choisir un service » remplit le texte et le prix. Les prix du menu sont en $ ; en FCFA, saisissez le prix vous-même.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="btn" type="button" id="reset">Nouveau devis</button>
+    <button class="btn" type="button" id="copy">Copier le devis</button>
+    <a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
     <button class="btn y" type="button" id="print">Imprimer / PDF</button>
   </div>
+  <p id="msg" role="status" style="flex-basis:100%;color:#12141C;font-weight:600"></p>
 </div>
 
 <main class="sheet" id="sheet">
@@ -164,8 +167,14 @@ Modes de paiement : à convenir.</textarea>
 (function(){
   var $=function(id){return document.getElementById(id)};
   var rows=$('rows');
-  var SVC=["Création graphique (affiche, flyer, carte de visite, menu)","Publication ou story pour réseaux sociaux","Visuel créé avec l'IA, retouché et mis en page","Mise en page de document ou de CV","Saisie de données (par 100 lignes)","Assistance virtuelle (par heure)","Pack Essentiel : 1 visuel, livré en 24 h","Pack : 3 visuels, livrés en 48 h","Pack Premium : 6 visuels, livrés en 3 jours, lien Canva modifiable"];
-  var OPTS=SVC.map(function(t){return '<option>'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>'}).join('');
+  var SVC=[
+    ["Affiche ou flyer",10],["Post réseaux sociaux (25 $ les 6)",5],["Visuel créé avec l'IA, retouché et mis en page",10],
+    ["Logo simple (2 propositions)",35],["Retouche ou détourage photo (par photo)",3],["Carte de visite recto-verso",13],
+    ["Menu ou liste de prix",15],["Dépliant 3 volets",30],["Mise en page de document ou de CV",11],
+    ["Saisie de données (par 100 lignes)",10],["Assistance virtuelle (par heure)",12],
+    ["Pack Essentiel : 1 visuel, livré en 24 h",10],["Pack : 3 visuels, livrés en 48 h",25],
+    ["Pack Premium : 6 visuels, livrés en 3 jours, lien Canva modifiable",45]];
+  var OPTS=SVC.map(function(x,k){return '<option value="'+k+'">'+x[0].replace(/&/g,'&amp;').replace(/</g,'&lt;')+' — '+x[1]+' $</option>'}).join('');
   function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
   function iso(d){return d.toISOString().slice(0,10)}
   function fmt(n){
@@ -205,7 +214,7 @@ Modes de paiement : à convenir.</textarea>
     calc();
   }
   document.addEventListener('input',function(e){if(e.target.tagName==='TEXTAREA'&&e.target.closest('#rows'))grow(e.target);calc()});
-  rows.addEventListener('change',function(e){if(e.target.classList.contains('pick')){var t=e.target.parentNode.querySelector('textarea');if(e.target.value){t.value=e.target.value;grow(t)}e.target.selectedIndex=0}});
+  rows.addEventListener('change',function(e){if(e.target.classList.contains('pick')){var tr=e.target.closest('tr'),t=tr.querySelector('textarea');if(e.target.value!==''){var x=SVC[+e.target.value];t.value=x[0];grow(t);if($('cur').value==='$')tr.querySelectorAll('input')[1].value=x[1];calc()}e.target.selectedIndex=0}});
   window.addEventListener('beforeprint',function(){rows.querySelectorAll('textarea').forEach(grow)});
   $('cur').addEventListener('change',calc);
   $('add').onclick=function(){addRow().querySelector('textarea').focus()};
@@ -216,9 +225,37 @@ Modes de paiement : à convenir.</textarea>
       calc();
     }
   });
-  $('print').onclick=function(){try{window.print()}catch(e){}};
-  $('reset').onclick=function(){if(confirm('Effacer ce devis et recommencer ?'))init()};
-  init();
+  function say(t){$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(function(){$('msg').textContent=''},6000)}
+  function text(){
+    var L=['DEVIS '+$('num').value+' — HELORYA SERVICES','Date : '+$('date').value+' · Valable jusqu\'au : '+$('until').value,'Client : '+$('cname').value+($('caddr').value?' ('+$('caddr').value.replace(/\n/g,', ')+')':''),'Objet : '+$('obj').value,''];
+    rows.querySelectorAll('tr').forEach(function(tr){
+      var d=tr.querySelector('textarea').value.trim(),i=tr.querySelectorAll('input');
+      if(d)L.push('- '+d+' : '+i[0].value+' x '+fmt(parseFloat(i[1].value)||0)+' = '+tr.querySelector('.t').textContent);
+    });
+    L.push('','Sous-total : '+$('sub').textContent);
+    if(parseFloat($('disc').value)>0)L.push('Remise : '+$('disc').value+' %');
+    L.push('TOTAL À PAYER : '+$('total').textContent,'',$('cond').value,'','Gaëlle Lawson — HELORYA SERVICES · +229 01 44 13 01 62 · jasminelawson489@gmail.com');
+    return L.join('\n');
+  }
+  function setWa(){$('wa').href='https://wa.me/?text='+encodeURIComponent(text())}
+  document.addEventListener('input',setWa);
+  $('wa').addEventListener('click',setWa);
+  $('copy').onclick=function(){
+    var t=text();
+    function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();say(ok?'Devis copié. Collez-le dans WhatsApp ou un e-mail.':'Copie impossible ici.')}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){say('Devis copié. Collez-le dans WhatsApp ou un e-mail.')},fallback)}else fallback();
+  };
+  $('print').onclick=function(){
+    say("Si rien ne s'ouvre, l'impression est bloquée dans cet aperçu : utilisez « Copier » ou « WhatsApp », ou ouvrez le devis depuis votre site Netlify.");
+    try{window.print()}catch(e){}
+  };
+  var armed=false;
+  $('reset').onclick=function(){
+    var b=$('reset');
+    if(!armed){armed=true;b.textContent='Effacer ? Touchez encore';setTimeout(function(){armed=false;b.textContent='Nouveau devis'},4000);return}
+    armed=false;b.textContent='Nouveau devis';init();setWa();say('Nouveau devis prêt.');
+  };
+  init();setWa();
 })();
 </script>
 </body>
