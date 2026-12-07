@@ -147,6 +147,9 @@ const nextAy=a=>{const m=/^(\d{4})-(\d{4})$/.exec(a);return m?`${+m[1]+1}-${+m[2
 const inCur=e=>(e.ay||curAy())===curAy();
 const evs=()=>db.evals.filter(inCur);
 const ANNEES=()=>S().annees&&S().annees.length?S().annees:['1re année','2e année'];
+const MODES=()=>S().modes&&S().modes.length?S().modes:['Formation initiale','Formation continue','Alternance'];
+const modeSel=(attrs,sel,blank)=>`<select ${attrs}>${blank?`<option value="">${blank}</option>`:''}${[...new Set([...MODES(),sel])].filter(Boolean).map(m=>`<option ${m===sel?'selected':''}>${esc(m)}</option>`).join('')}</select>`;
+const fmtDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR'):'';
 const applies=(m,u)=>!m.annee||!u||!u.annee||m.annee===u.annee;
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const cls=n=>n>=14?'g':n>=10?'o':'r';
@@ -197,12 +200,13 @@ async function seed(){
   const a=await U('Awa Diallo','awa@exemple.fr','demo1234','apprenant','actif','BTS Gestion de la PME (apprentissage)','','1re année');
   const b=await U('Lucas Bernard','lucas@exemple.fr','demo1234','apprenant','actif','BTS Gestion de la PME (apprentissage)','','2e année');
   await U('Inès Moreau','ines@exemple.fr','demo1234','apprenant','en_attente','BTS Gestion de la PME (apprentissage)','','1re année');
+  a.mode='Alternance';a.naissance='2003-04-12';b.mode='Formation initiale';b.naissance='2002-09-30';d.users.find(x=>x.email==='ines@exemple.fr').mode='Formation continue';
   const M=(nom,coef,fid,annee)=>{const m={id:uid(),nom,coef,formateurId:fid,annee:annee||''};d.modules.push(m);return m};
   const m1=M('Algorithmique',3,f.id),m2=M('HTML / CSS',2,f.id,'1re année'),m3=M('Anglais technique',1,null),m4=M('Gestion de projet',2,f.id,'2e année');
   const E=(u,m,nom,note,max)=>d.evals.push({id:uid(),apprenantId:u.id,moduleId:m.id,nom,note,max,note20:note/max*20,ay:defAy(),date:'2026-11-15'});
   E(a,m1,'Contrôle 1',78,100);E(a,m1,'Projet',15.5,20);E(a,m2,'TP intégration',17,20);E(a,m3,'Oral',12,20);
   E(b,m1,'Contrôle 1',9,20);E(b,m1,'Projet',11,20);E(b,m4,'Étude de cas',13,20);E(b,m3,'Oral',14,20);
-  d.codes.push({id:uid(),code:'DEMO-BTS1',formation:'BTS Gestion de la PME (apprentissage)',annee:'1re année',max:0,uses:0,actif:true},{id:uid(),code:'DEMO-BTS2',formation:'BTS Gestion de la PME (apprentissage)',annee:'2e année',max:0,uses:0,actif:true});
+  d.codes.push({id:uid(),code:'DEMO-BTS1',formation:'BTS Gestion de la PME (apprentissage)',annee:'1re année',mode:'Alternance',max:0,uses:0,actif:true},{id:uid(),code:'DEMO-BTS2',formation:'BTS Gestion de la PME (apprentissage)',annee:'2e année',max:0,uses:0,actif:true});
   d.archives.push({ay:'2025-2026',date:'2026-07-04',rows:[{userId:b.id,nom:'Lucas Bernard',groupe:'BTS Gestion de la PME (apprentissage)',annee:'1re année',valide:true,moyenne:12.75,modules:[{nom:'Algorithmique',coef:3,avg:12.5},{nom:'HTML / CSS',coef:2,avg:14},{nom:'Anglais technique',coef:1,avg:11}]}]});
   if(!DEMO){d.users=[];d.modules=[];d.evals=[];d.codes=[];d.archives=[]}
   return d;
@@ -370,7 +374,7 @@ function pgSignup(){
   <div id="fnc" style="display:none"><label>Fonction (facultatif)</label><input name="fonction" placeholder="Ex. : Responsable RH, Conseiller commercial…"></div>
   <div id="fgrp"><label>Code d'inscription${req?'':' (facultatif)'}</label><input name="code" ${req?'required':''} data-req="${req?1:0}" placeholder="Ex. : ABCD-EFGH" autocapitalize="characters" autocomplete="off" spellcheck="false">
   <p class="muted" style="margin:.2rem 0 0;font-size:.82rem">Code remis par l'école : il détermine votre formation et votre année.${DEMO?' <b>Démonstration : DEMO-BTS1 ou DEMO-BTS2</b>':''}</p>
-  ${req?'':`<label>Formation (si vous n'avez pas de code)</label><select name="groupe">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select><label>Année</label><select name="annee">${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select>`}</div>
+  ${req?'':`<label>Formation (si vous n'avez pas de code)</label><select name="groupe">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select><label>Année</label><select name="annee">${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select><label>Mode de formation</label>${modeSel('name="mode"','')}`}</div>
   <label>Mot de passe (6 caractères min.)</label><input name="pwd" type="password" minlength="6" required autocomplete="new-password">
   <label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Envoyer ma demande</button></p></form>
@@ -545,7 +549,7 @@ function pdfSignature(doc,A,y,lab){
 function drawRel(doc,A,d){
   let y=pdfHeader(doc,A,d.final?'Relevé de notes':'Relevé de notes intermédiaire','Année scolaire '+d.ay+(d.final?'':' - au '+new Date().toLocaleDateString('fr-FR')));
   const L=(a,b)=>{doc.text(a,15,y,{size:10,color:'#667085'});doc.text(b,48,y,{size:11,bold:true});y+=6.5};
-  L('Apprenant :',d.nom);L('Formation :',d.groupe||'-');if(d.annee)L('Année d\'études :',d.annee);
+  L('Apprenant :',d.nom);L('Formation :',d.groupe||'-');if(d.annee)L('Année d\'études :',d.annee);if(d.mode)L('Mode :',d.mode);
   y+=3;
   const tc=d.ms.reduce((a,x)=>a+x.coef,0);
   y=pdfTable(doc,15,y,[{w:112},{w:32,align:'r'},{w:36,align:'r'}],['Module','Coefficient','Note /20'],[
@@ -569,12 +573,12 @@ function drawAtt(doc,A,u){
   y+=10;
   doc.wrap(attIntro(),doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=8;
   doc.text(u.nom,doc.W/2,y,{size:18,bold:true,align:'c',color:'#176e6a'});y+=12;
-  doc.wrap(`est inscrit(e) en formation ${u.groupe||'-'}${u.annee?' ('+u.annee+')':''}, pour l'année scolaire ${curAy()}.`,doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=8;
+  doc.wrap((u.naissance?`né(e) le ${fmtDate(u.naissance)}, `:'')+attBody(u,false),doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=8;
   doc.wrap(ATT_END,doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});
   pdfSignature(doc,A,y+10,"Signature et cachet de l'organisme");
 }
 function drawBull(doc,A,b){
-  let y=pdfHeader(doc,A,'Bulletin de classe',`${b.f||'Toutes formations'} - ${b.an||'Toutes années'} - ${curAy()}`);
+  let y=pdfHeader(doc,A,'Bulletin de classe',`${b.f||'Toutes formations'} - ${b.an||'Toutes années'}${b.mo?' - '+b.mo:''} - ${curAy()}`);
   const n=b.mods.length,rest=doc.W-30-52-24,cw=n?Math.min(34,rest/n):0;
   const cols=[{w:52},...b.mods.map(()=>({w:cw,align:'c'})),{w:24,align:'c'}];
   const cell=v=>({t:num2(v)||'-',bold:true,color:noteCol(v)});
@@ -599,18 +603,19 @@ async function savePdf(blob,name){
 
 function relData(aid){
   const u=byId(db.users,aid),ms=moduleAvgs(aid).filter(x=>x.avg!=null);
-  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),ms:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg})),g:general(aid),valide:u.valide};
+  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),ms:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg})),g:general(aid),valide:u.valide,mode:u.mode||''};
 }
 function releve(aid,printBtn){return relHtml(relData(aid),printBtn)}
 const sig=(lab)=>`<div class="sigrow"><div>Fait à ${esc(ville()||'…')}, le ${new Date().toLocaleDateString('fr-FR')}</div><div class="sigbox"><span>${esc(lab||S().signataire||'La Direction')}</span>${S().signature?`<img src="${S().signature}" alt="Cachet et signature">`:'<div class="sigph">Cachet et signature</div>'}</div></div>`;
 const attIntro=()=>{const s=S();return (s.dirigeant?`Je soussigné(e), ${s.dirigeant}, agissant en qualité de représentant(e) légal(e) de l'organisme ${s.nom}`:`La direction de ${s.nom}`)+(s.adresse?`, dont le siège social est situé au ${s.adresse}`:'')+', atteste que :'};
+const attBody=(u,h)=>{const b=t=>h?`<b>${esc(t)}</b>`:t,pre=u.mode?`en ${u.mode.toLowerCase()} : `:'en formation ';return `est inscrit(e) pour l'année scolaire ${b(curAy())}, ${h?esc(pre):pre}${b(u.groupe||'—')}${u.annee?' ('+b(u.annee)+')':''}.`};
 const ATT_END="Cette attestation est délivrée pour servir et valoir ce que de droit, notamment dans le cadre de procédures administratives ou d'inscription auprès d'établissements ou organismes.";
 function attestHtml(u){
   const s=S();
   return `<div class="rel att"><div class="hd"><div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(s.nom)}</b><br><span class="muted">${esc(s.adresse)}<br>${esc(s.tel)} · ${esc(s.email)}</span></div></div>
   <div style="text-align:right"><h2 style="margin:0">Attestation d'inscription</h2><span class="muted">Année scolaire ${esc(curAy())}</span></div></div>
   <p style="margin:2rem 0 1rem;font-size:1.05rem;line-height:1.7">${esc(attIntro())}</p>
-  <p style="font-size:1.05rem;line-height:1.8;margin:1.4rem 0"><b>${esc(u.nom)}</b>, est inscrit(e) en formation <b>${esc(u.groupe||'—')}</b>${u.annee?' (<b>'+esc(u.annee)+'</b>)':''}, pour l'année scolaire <b>${esc(curAy())}</b>.</p>
+  <p style="font-size:1.05rem;line-height:1.8;margin:1.4rem 0"><b>${esc(u.nom)}</b>${u.naissance?', né(e) le <b>'+esc(fmtDate(u.naissance))+'</b>':''}, ${attBody(u,true)}</p>
   <p style="font-size:1.05rem;line-height:1.8">${esc(ATT_END)}</p>${sig('Signature et cachet de l\'organisme')}${s.mentions?`<p class="muted" style="text-align:center;font-size:.72rem;margin-top:1.5rem;border-top:1px solid var(--bd);padding-top:.6rem">${esc(s.mentions)}</p>`:''}</div>`;
 }
 const batchJob=(list,n)=>({title:'Relevés de notes',name:fslug(n)+'.pdf',draw:(doc,A)=>list.forEach((d,i)=>{if(i)doc.addPage();drawRel(doc,A,d)})});
@@ -619,7 +624,7 @@ function relHtml(d,printBtn){
   const s=S(),ms=d.ms,g=d.g,tc=ms.reduce((a,x)=>a+x.coef,0);
   return `<div class="rel"><div class="hd"><div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(s.nom)}</b><br><span class="muted">${esc(s.adresse)}</span></div></div>
    <div style="text-align:right"><h2 style="margin:0">Relevé de notes${d.final?'':' intermédiaire'}</h2><span class="muted">Année scolaire ${esc(d.ay)}${d.final?'':' · au '+new Date().toLocaleDateString('fr-FR')}</span></div></div>
-   <p><b>Apprenant :</b> ${esc(d.nom)}<br><b>Formation :</b> ${esc(d.groupe||'—')}${d.annee?' — '+esc(d.annee):''}</p>
+   <p><b>Apprenant :</b> ${esc(d.nom)}<br><b>Formation :</b> ${esc(d.groupe||'—')}${d.annee?' — '+esc(d.annee):''}${d.mode?'<br><b>Mode de formation :</b> '+esc(d.mode):''}</p>
    <div class="tw"><table><tr><th>Module</th><th class="n">Coefficient</th><th class="n">Note /20</th></tr>
    ${ms.map(x=>`<tr><td>${esc(x.nom)}</td><td class="n">${fmtN(x.coef)}</td><td class="n">${chip(x.avg)}</td></tr>`).join('')||'<tr><td colspan=3 class="muted">Aucune note.</td></tr>'}
    <tr><th>Total</th><th class="n">${fmtN(tc)}</th><th></th></tr></table></div>
@@ -631,7 +636,7 @@ function relHtml(d,printBtn){
 }
 const DEC={admis:'Admis',redouble:'Redoublement',ajourne:'Non admis'};
 const decOf=r=>r.decision?DEC[r.decision]:r.moyenne==null?'—':r.moyenne>=10?'Admis':'Non admis';
-const snapData=(a,r)=>({nom:r.nom,groupe:r.groupe,annee:r.annee,ay:a.ay,ms:r.modules,g:r.moyenne,valide:r.valide,final:true,decision:r.decision?DEC[r.decision]:decOf(r),avis:r.avis||''});
+const snapData=(a,r)=>({nom:r.nom,groupe:r.groupe,annee:r.annee,ay:a.ay,ms:r.modules,g:r.moyenne,valide:r.valide,mode:r.mode||'',final:true,decision:r.decision?DEC[r.decision]:decOf(r),avis:r.avis||''});
 function pgDocs(u){
   return `<h1>Mes documents</h1><div class="grid">
   <div class="card"><h3>Attestation d'inscription</h3><p class="muted">Atteste de votre inscription pour l'année scolaire ${esc(curAy())}.</p><button class="btn" data-act="attest" data-id="${u.id}">Voir l'attestation</button></div>
@@ -643,10 +648,10 @@ function pgMyReleve(u){
   return `<h1>Mon relevé</h1>`+(mine.length?`<div class="noprint" style="margin-bottom:1rem"><label>Année scolaire</label><select data-change="relay" style="max-width:260px"><option value="">${esc(curAy())} (en cours)</option>${mine.map(x=>`<option ${x.a.ay===ui.ray?'selected':''}>${esc(x.a.ay)}</option>`).join('')}</select></div>`:'')+(cur?relHtml(snapData(cur.a,cur.r),true):releve(u.id,true));
 }
 function juryCard(){
-  const l=apprenants();
-  return `<div class="card"><h2>Jury de fin d'année</h2><p class="muted">Saisissez la décision du jury pour chaque étudiant avant de clôturer l'année. La décision figure sur le relevé final ; seuls les étudiants « Admis » passent à l'année supérieure.</p><p><button class="btn sec" data-act="jurySuggest">Pré-remplir d'après la moyenne (≥ 10 : Admis, sinon Non admis)</button> <span class="muted">Les décisions déjà saisies ne sont pas modifiées ; vous pouvez ajuster chaque ligne.</span></p>
+  const l=apprenants().filter(a=>!ui.vm||a.mode===ui.vm);
+  return `<div class="card"><h2>Jury de fin d'année</h2><p class="muted">Saisissez la décision du jury pour chaque étudiant avant de clôturer l'année. La décision figure sur le relevé final ; seuls les étudiants « Admis » passent à l'année supérieure.</p><p>${modeSel('data-change="vmode" style="max-width:240px"',ui.vm||'','Tous les modes de formation')}</p><p><button class="btn sec" data-act="jurySuggest">Pré-remplir d'après la moyenne (≥ 10 : Admis, sinon Non admis)</button> <span class="muted">Les décisions déjà saisies ne sont pas modifiées ; vous pouvez ajuster chaque ligne.</span></p>
   <div class="tw"><table class="vt"><tr><th>Étudiant</th><th class="n">Moyenne</th><th>Décision</th><th>Avis (facultatif)</th></tr>
-  ${l.map(a=>{const g=general(a.id);return `<tr><td>${esc(a.nom)}<br><small class="muted">${esc(a.groupe||'')}${a.annee?' · '+esc(a.annee):''}</small></td><td class="n">${chip(g)}</td>
+  ${l.map(a=>{const g=general(a.id);return `<tr><td>${esc(a.nom)}<br><small class="muted">${esc(a.groupe||'')}${a.annee?' · '+esc(a.annee):''}${a.mode?' · '+esc(a.mode):''}</small></td><td class="n">${chip(g)}</td>
   <td><select data-change="jdec" data-id="${a.id}"><option value="">${g==null?'— À décider —':'— À décider (suggestion : '+(g>=10?'Admis':'Non admis')+') —'}</option>${Object.entries(DEC).map(([k,v])=>`<option value="${k}" ${a.decision===k?'selected':''}>${v}</option>`).join('')}</select></td>
   <td><input data-change="javis" data-id="${a.id}" value="${esc(a.avis||'')}" placeholder="Ex. : félicitations, redoublement conseillé…" style="min-width:200px"></td></tr>`}).join('')||'<tr><td colspan=4 class="muted">Aucun étudiant.</td></tr>'}</table></div>
   <p class="muted">${l.filter(a=>!a.decision).length?l.filter(a=>!a.decision).length+' décision(s) restante(s).':'Toutes les décisions sont saisies : l\'année peut être clôturée.'}</p></div>`;
@@ -665,7 +670,7 @@ function pgProfile(u){
   <form data-form="profile"><div class="row"><div><label>Prénom</label><input name="prenom" value="${esc(pn(u).prenom)}" required></div><div><label>Nom</label><input name="nom" value="${esc(pn(u).nom)}" required></div></div>
   <label>E-mail</label><input value="${esc(u.email)}" disabled>
   ${u.role!=='apprenant'?`<label>Fonction</label><input name="fonction" value="${esc(u.fonction||'')}">`:''}
-  ${u.role==='apprenant'?`<label>Formation</label><input value="${esc(u.groupe||'—')}" disabled><label>Année</label><input value="${esc(u.annee||'—')}" disabled>`:''}
+  ${u.role==='apprenant'?`<label>Formation</label><input value="${esc(u.groupe||'—')}" disabled><label>Année</label><input value="${esc(u.annee||'—')}" disabled><label>Mode de formation</label><input value="${esc(u.mode||'—')}" disabled><label>Date de naissance</label><input type="date" name="naissance" value="${esc(u.naissance||'')}">`:''}
   <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="pwd" type="password" minlength="6" autocomplete="new-password">
   <p><button class="btn">Enregistrer</button></p></form></div>`;
 }
@@ -725,25 +730,26 @@ function pgUsers(u,title){
   const opts=sel=>mg.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${ROLES[k]}</option>`).join('');
   const ann=x=>`<select data-anneeof="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select>`;
   const grp=x=>`<select data-groupeof="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select>`;
+  const mod=x=>modeSel(`data-modeof="${x.id}"`,x.mode||'','— Mode —');
   const list=db.users.filter(x=>mg.includes(x.role)),pend=db.users.filter(x=>x.statut==='en_attente'&&mg.includes(x.demande||x.role));
-  const q=(ui.q||'').toLowerCase(),shown=list.filter(x=>(!q||(x.nom+' '+x.email).toLowerCase().includes(q))&&(!ui.ya||x.annee===ui.ya));
+  const q=(ui.q||'').toLowerCase(),shown=list.filter(x=>(!q||(x.nom+' '+x.email).toLowerCase().includes(q))&&(!ui.ya||x.annee===ui.ya)&&(!ui.ym||x.mode===ui.ym));
   return banner(u,esc(title))+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${ui.msg}</div>`:''}
   <div class="actions" style="margin-bottom:1rem">${mg.map(k=>`<span class="tag">${ROLES[k]} : ${list.filter(x=>x.role===k&&x.statut==='actif').length}</span>`).join('')}</div>
-  <div class="card"><h2>Demandes de compte en attente (${pend.length})</h2><p class="muted">Choisissez le rôle à attribuer, puis activez le compte. Le rôle demandé par la personne est présélectionné.</p><div class="tw"><table>
-  <tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle attribué</th><th>Formation / année</th><th></th></tr>
-  ${pend.map(x=>{const d=x.demande||x.role;return `<tr><td>${esc(x.nom)}${x.codeId?' <span class="tag valide">code ✓</span>':''}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||'—')}</td><td><select style="min-width:150px" data-roleof="${x.id}">${opts(mg.includes(d)?d:mg[0])}</select></td><td>${grp(x)} ${ann(x)}</td><td class="actions"><button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button><button class="btn sm ko" data-act="setStatut" data-id="${x.id}" data-v="refuse">Refuser</button></td></tr>`}).join('')||'<tr><td colspan=6 class="muted">Aucune demande en attente.</td></tr>'}</table></div></div>
+  <div class="card"><h2>Demandes de compte en attente (${pend.length})</h2><p class="muted">Choisissez le rôle à attribuer, puis activez le compte. Le rôle demandé par la personne est présélectionné.</p><div class="tw"><table class="vt">
+  <tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle attribué</th><th>Formation / année / mode</th><th></th></tr>
+  ${pend.map(x=>{const d=x.demande||x.role;return `<tr><td>${esc(x.nom)}${x.codeId?' <span class="tag valide">code ✓</span>':''}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||'—')}</td><td><select style="min-width:150px" data-roleof="${x.id}">${opts(mg.includes(d)?d:mg[0])}</select></td><td>${grp(x)} ${ann(x)} ${mod(x)}</td><td class="actions"><button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button><button class="btn sm ko" data-act="setStatut" data-id="${x.id}" data-v="refuse">Refuser</button></td></tr>`}).join('')||'<tr><td colspan=6 class="muted">Aucune demande en attente.</td></tr>'}</table></div></div>
   ${mg.includes('apprenant')?`<div class="card"><h2>Codes d'inscription</h2><p class="muted">Remettez un code à chaque étudiant : il fixe sa formation et son année à l'inscription.</p>
-  <form data-form="addCode"><div class="row"><div><label>Formation</label><select name="formation">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div><div><label>Année</label><select name="annee">${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div><label>Utilisations max. (facultatif)</label><input name="max" inputmode="numeric" placeholder="illimité"></div><div style="align-self:end;flex:0 0 auto"><button class="btn">Générer un code</button></div></div></form>
-  <div class="tw"><table><tr><th>Code</th><th>Formation / année</th><th class="n">Utilisations</th><th>État</th><th></th></tr>
-  ${db.codes.map(c=>`<tr><td><b style="font-family:monospace;font-size:1.05rem;letter-spacing:.05em">${esc(c.code)}</b></td><td>${esc(c.formation)} · ${esc(c.annee)}</td><td class="n">${c.uses}${c.max?' / '+c.max:''}</td><td><span class="tag ${c.actif?'actif':'refuse'}">${c.actif?'Actif':'Désactivé'}</span></td><td class="actions"><button class="btn sm sec" data-act="toggleCode" data-id="${c.id}">${c.actif?'Désactiver':'Activer'}</button><button class="btn sm ko" data-act="delCode" data-id="${c.id}">Suppr.</button></td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun code pour le moment.</td></tr>'}</table></div></div>`:''}
+  <form data-form="addCode"><div class="row"><div><label>Formation</label><select name="formation">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div><div><label>Année</label><select name="annee">${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div><label>Mode de formation</label>${modeSel('name="mode"','','— Non précisé —')}</div><div><label>Utilisations max. (facultatif)</label><input name="max" inputmode="numeric" placeholder="illimité"></div><div style="align-self:end;flex:0 0 auto"><button class="btn">Générer un code</button></div></div></form>
+  <div class="tw"><table class="vt"><tr><th>Code</th><th>Formation / année</th><th class="n">Utilisations</th><th>État</th><th></th></tr>
+  ${db.codes.map(c=>`<tr><td><b style="font-family:monospace;font-size:1.05rem;letter-spacing:.05em">${esc(c.code)}</b></td><td>${esc(c.formation)} · ${esc(c.annee)}${c.mode?' · '+esc(c.mode):''}</td><td class="n">${c.uses}${c.max?' / '+c.max:''}</td><td><span class="tag ${c.actif?'actif':'refuse'}">${c.actif?'Actif':'Désactivé'}</span></td><td class="actions"><button class="btn sm sec" data-act="toggleCode" data-id="${c.id}">${c.actif?'Désactiver':'Activer'}</button><button class="btn sm ko" data-act="delCode" data-id="${c.id}">Suppr.</button></td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun code pour le moment.</td></tr>'}</table></div></div>`:''}
   <div class="card"><h2>Créer un compte (accès générés par l'administration)</h2><form data-form="addUser"><div class="row"><div><label>Prénom</label><input name="prenom" required></div><div><label>Nom</label><input name="nom" required></div><div><label>E-mail</label><input name="email" type="email" required autocapitalize="off"></div>
   <div><label>Fonction</label><input name="fonction"></div><div><label>Rôle</label><select name="role" data-change="newrole">${opts(mg[mg.length>1?mg.indexOf('formateur')>=0?mg.indexOf('formateur'):0:0])}</select></div></div>
   <div class="row"><div><label>Mot de passe provisoire</label><input name="pwd" id="newpwd" minlength="6" required></div><div style="align-self:end;flex:0 0 auto"><button type="button" class="btn sec" data-act="genpw">Générer</button></div></div>
   ${isAdm?`<div id="newmods" style="display:none"><label>Modules à attribuer (enseignant)</label><div>${db.modules.map(m=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="mods" value="${m.id}" style="width:auto">${esc(m.nom)}</label>`).join('')||'<span class="muted">Créez d\'abord des modules.</span>'}</div></div>`:''}
   <p><button class="btn">Créer le compte</button></p></form></div>
-  <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div>`:''}</div><div class="tw"><table><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / année</th><th></th></tr>
+  <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes')}</div>`:''}</div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / année / mode</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
-  <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select>`:'—'}</td>
+  <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label>`:'—'}</td>
   <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
 }
 function pgModules(){
@@ -765,13 +771,13 @@ function pgAdmNotes(){
   <div class="card">${evalTable(es,true)}</div>`;
 }
 function pgValid(){
-  const aps=apprenants().filter(a=>!ui.vy||a.annee===ui.vy);
+  const aps=apprenants().filter(a=>(!ui.vy||a.annee===ui.vy)&&(!ui.vm||a.mode===ui.vm));
   return `<h1>Validation des relevés</h1>
-  <div class="card"><div class="row"><div><label>Année d'études</label><select data-change="vy"><option value="">Toutes</option>${ANNEES().map(a=>`<option ${a===ui.vy?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
+  <div class="card"><div class="row"><div><label>Année d'études</label><select data-change="vy"><option value="">Toutes</option>${ANNEES().map(a=>`<option ${a===ui.vy?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div><label>Mode de formation</label>${modeSel('data-change="vmode"',ui.vm||'','Tous les modes')}</div>
   <div style="align-self:end;flex:2" class="actions"><button class="btn sec" data-act="batchRel">Relevés validés (voir / imprimer)</button><button class="btn sec" data-act="exportMoy">Exporter les moyennes (Excel)</button></div></div></div>
-  <div class="card"><h3>Bulletin de classe</h3><div class="row"><div><label>Formation</label><select id="bf"><option value="">Toutes</option>${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div><div><label>Année d'études</label><select id="ba"><option value="">Toutes</option>${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="bulletin">Voir le bulletin</button></div></div></div>
+  <div class="card"><h3>Bulletin de classe</h3><div class="row"><div><label>Formation</label><select id="bf"><option value="">Toutes</option>${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div><div><label>Mode</label>${modeSel('id="bm"','','Tous')}</div><div><label>Année d'études</label><select id="ba"><option value="">Toutes</option>${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="bulletin">Voir le bulletin</button></div></div></div>
   <div class="card"><div class="tw"><table class="vt"><tr><th>Apprenant</th><th>Formation</th><th class="n">Moyenne</th><th>Statut</th><th>Actions</th></tr>
-  ${aps.map(a=>{const g=general(a.id);return `<tr><td><button class="lk" data-act="viewRel" data-id="${a.id}" title="Voir le relevé">${esc(a.nom)}</button></td><td>${esc(a.groupe)}${a.annee?' · '+esc(a.annee):''}</td><td class="n">${chip(g)}</td>
+  ${aps.map(a=>{const g=general(a.id);return `<tr><td><button class="lk" data-act="viewRel" data-id="${a.id}" title="Voir le relevé">${esc(a.nom)}</button></td><td>${esc(a.groupe)}${a.annee?' · '+esc(a.annee):''}${a.mode?'<br><small class="muted">'+esc(a.mode)+'</small>':''}</td><td class="n">${chip(g)}</td>
   <td><span class="tag ${a.valide?'valide':'en_attente'}">${a.valide?'Validé':'En attente'}</span></td>
   <td class="actions">${a.valide?`<button class="btn sm sec" data-act="unvalidate" data-id="${a.id}">Annuler</button>`:`<button class="btn sm ok" data-act="validate" data-id="${a.id}" ${g==null?'disabled':''}>Valider</button>`}</td></tr>`}).join('')||'<tr><td colspan=5 class="muted">Aucun apprenant.</td></tr>'}</table></div></div>
   <p class="muted">Cliquez sur le nom d'un étudiant pour consulter son relevé et le valider. Si une note est modifiée après validation, le relevé repasse automatiquement « en attente ».</p>`;
@@ -787,6 +793,7 @@ function pgSettings(){
   <label>Mentions légales (pied de page des PDF : SIRET, n° de déclaration d'activité, etc.)</label><textarea name="mentions" rows="2">${esc(s.mentions||'')}</textarea>
   <label>Slogan</label><input name="slogan" value="${esc(s.slogan||'')}">
   <label>Description</label><textarea name="description" rows="4">${esc(s.description)}</textarea>
+  <label>Modes de formation (un par ligne)</label><textarea name="modes" rows="3">${esc(MODES().join('\n'))}</textarea>
   <label>Années d'études (une par ligne)</label><textarea name="annees" rows="2">${esc(ANNEES().join('\n'))}</textarea>
   <label style="font-weight:400"><input type="checkbox" name="codeRequis" style="width:auto" ${s.codeRequis!==false?'checked':''}> Code d'inscription obligatoire pour les étudiants</label>
   <label style="font-weight:400"><input type="checkbox" name="autoCode" style="width:auto" ${s.autoCode?'checked':''}> Activer automatiquement les étudiants qui ont un code valide</label>
@@ -817,7 +824,7 @@ const A={
   async demo(t){await F.login({email:{value:t.dataset.e},pwd:{value:t.dataset.p}})},
   logout(){setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:''};go('')},
   setStatut(t){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)&&!canManage(me(),u.demande||u.role))return;
-    if(t.dataset.v==='actif'){const r=document.querySelector(`[data-roleof="${u.id}"]`),g=document.querySelector(`[data-groupeof="${u.id}"]`),an=document.querySelector(`[data-anneeof="${u.id}"]`);if(an&&u.role!=='autre')u.annee=an.value;
+    if(t.dataset.v==='actif'){const r=document.querySelector(`[data-roleof="${u.id}"]`),g=document.querySelector(`[data-groupeof="${u.id}"]`),an=document.querySelector(`[data-anneeof="${u.id}"]`);if(an&&u.role!=='autre')u.annee=an.value;const mo=document.querySelector(`[data-modeof="${u.id}"]`);if(mo)u.mode=mo.value;
       if(r){if(!canManage(me(),r.value))return;u.role=r.value}if(g&&u.role==='apprenant')u.groupe=g.value;if(u.role!=='apprenant')u.groupe=''}
     u.statut=t.dataset.v;ui.err='';save();render()},
   genpw(){const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint32Array(10);crypto.getRandomValues(a);$('#newpwd').value=[...a].map(x=>c[x%c.length]).join('')},
@@ -852,23 +859,23 @@ const A={
     exportRows('notes-'+curAy(),[['Année scolaire','Étudiant','Formation','Année','Module','Évaluation','Note','Note maximale','Note /20','Date'],...l.map(e=>{const u=byId(db.users,e.apprenantId)||{};return [curAy(),u.nom||'',u.groupe||'',u.annee||'',byId(db.modules,e.moduleId)?.nom||'',e.nom,num2(e.note),num2(e.max),num2(e.note20),e.date||'']})]);
   },
   exportUsers(){const m=me(),l=db.users.filter(x=>canManage(m,x.role));
-    exportRows('utilisateurs',[['Nom','Prénom','E-mail','Rôle','Fonction','Formation','Année','Statut'],...l.map(x=>[pn(x).nom,pn(x).prenom,x.email,ROLES[x.role],x.fonction||'',x.groupe||'',x.annee||'',stLabel[x.statut]])])},
-  exportMoy(){if(me().role!=='admin')return;const l=apprenants().filter(a=>!ui.vy||a.annee===ui.vy),mods=db.modules;
-    exportRows('moyennes-'+curAy(),[['Étudiant','Formation','Année',...mods.map(m=>m.nom+' (coef '+fmtN(m.coef)+')'),'Moyenne générale','Résultat','Mention','Validé'],...l.map(a=>{const ma=moduleAvgs(a.id),g=general(a.id);return [a.nom,a.groupe||'',a.annee||'',...mods.map(m=>num2(ma.find(x=>x.m.id===m.id)?.avg)),num2(g),g==null?'':g>=10?'≥ 10 à ce jour':'< 10 à ce jour','',a.valide?'Oui':'Non']})])},
+    exportRows('utilisateurs',[['Nom','Prénom','E-mail','Rôle','Fonction','Formation','Année','Mode de formation','Date de naissance','Statut'],...l.map(x=>[pn(x).nom,pn(x).prenom,x.email,ROLES[x.role],x.fonction||'',x.groupe||'',x.annee||'',x.mode||'',fmtDate(x.naissance),stLabel[x.statut]])])},
+  exportMoy(){if(me().role!=='admin')return;const l=apprenants().filter(a=>(!ui.vy||a.annee===ui.vy)&&(!ui.vm||a.mode===ui.vm)),mods=db.modules;
+    exportRows('moyennes-'+curAy(),[['Étudiant','Formation','Année','Mode de formation',...mods.map(m=>m.nom+' (coef '+fmtN(m.coef)+')'),'Moyenne générale','Résultat','Mention','Validé'],...l.map(a=>{const ma=moduleAvgs(a.id),g=general(a.id);return [a.nom,a.groupe||'',a.annee||'',a.mode||'',...mods.map(m=>num2(ma.find(x=>x.m.id===m.id)?.avg)),num2(g),g==null?'':g>=10?'≥ 10 à ce jour':'< 10 à ce jour','',a.valide?'Oui':'Non']})])},
   exportArchive(t){if(me().role!=='admin')return;const a=db.archives.find(x=>x.ay===t.dataset.ay),names=[...new Set(a.rows.flatMap(r=>r.modules.map(m=>m.nom)))];
     exportRows('archive-'+a.ay,[['Étudiant','Formation','Année',...names,'Moyenne générale','Décision du jury','Avis du jury','Validé'],...a.rows.map(r=>[r.nom,r.groupe||'',r.annee||'',...names.map(n=>num2(r.modules.find(m=>m.nom===n)?.avg)),num2(r.moyenne),decOf(r),r.avis||'',r.valide?'Oui':'Non'])])},
-  batchRel(){if(me().role!=='admin')return;const l=apprenants().filter(a=>a.valide&&(!ui.vy||a.annee===ui.vy));if(!l.length)return toast('Aucun relevé validé à afficher');
+  batchRel(){if(me().role!=='admin')return;const l=apprenants().filter(a=>a.valide&&(!ui.vy||a.annee===ui.vy)&&(!ui.vm||a.mode===ui.vm));if(!l.length)return toast('Aucun relevé validé à afficher');
     openModal('<div class="batch">'+l.map(a=>releve(a.id,false)).join('')+'</div>'+modalBtns('',batchJob(l.map(a=>relData(a.id)),'Releves_'+curAy())))},
   batchArchive(t){if(me().role!=='admin')return;const a=db.archives.find(x=>x.ay===t.dataset.ay);openModal('<div class="batch">'+a.rows.map(r=>relHtml(snapData(a,r),false)).join('')+'</div>'+modalBtns('',batchJob(a.rows.map(r=>snapData(a,r)),'Releves_archive_'+a.ay)))},
   bulletin(){
-    if(me().role!=='admin')return;const f=$('#bf').value,an=$('#ba').value,s=S();
-    const aps=apprenants().filter(a=>(!f||a.groupe===f)&&(!an||a.annee===an));if(!aps.length)return toast('Aucun étudiant pour cette sélection');
+    if(me().role!=='admin')return;const f=$('#bf').value,an=$('#ba').value,mo=$('#bm').value,s=S();
+    const aps=apprenants().filter(a=>(!f||a.groupe===f)&&(!an||a.annee===an)&&(!mo||a.mode===mo));if(!aps.length)return toast('Aucun étudiant pour cette sélection');
     const mods=db.modules.filter(m=>!an||!m.annee||m.annee===an);
     const rows=aps.map(a=>{const ma=moduleAvgs(a.id);return{a,cells:mods.map(m=>{const x=ma.find(y=>y.m.id===m.id);return x?x.avg:null}),g:general(a.id)}});
     const mean=v=>{v=v.filter(x=>x!=null);return v.length?v.reduce((p,x)=>p+x,0)/v.length:null};
     const col=mods.map((m,i)=>mean(rows.map(r=>r.cells[i]))),gm=mean(rows.map(r=>r.g));
-    ui.bull={mods,rows,col,gm,f,an};
-    openModal(`<div class="rel"><div class="hd"><div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(s.nom)}</b><br><span class="muted">Année scolaire ${esc(curAy())}</span></div></div><div style="text-align:right"><h2 style="margin:0">Bulletin de classe</h2><span class="muted">${esc(f||'Toutes formations')} · ${esc(an||'Toutes années')}</span></div></div>
+    ui.bull={mods,rows,col,gm,f,an,mo};
+    openModal(`<div class="rel"><div class="hd"><div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(s.nom)}</b><br><span class="muted">Année scolaire ${esc(curAy())}</span></div></div><div style="text-align:right"><h2 style="margin:0">Bulletin de classe</h2><span class="muted">${esc(f||'Toutes formations')} · ${esc(an||'Toutes années')}${mo?' · '+esc(mo):''}</span></div></div>
     <div class="tw"><table><tr><th>Étudiant</th>${mods.map(m=>`<th class="n">${esc(m.nom)}<br><small>coef ${fmtN(m.coef)}</small></th>`).join('')}<th class="n">Moyenne</th></tr>
     ${rows.map(r=>`<tr><td>${esc(r.a.nom)}</td>${r.cells.map(c=>`<td class="n">${chip(c)}</td>`).join('')}<td class="n">${chip(r.g)}</td></tr>`).join('')}
     <tr><th>Moyenne de la classe</th>${col.map(c=>`<th class="n">${chip(c)}</th>`).join('')}<th class="n">${chip(gm)}</th></tr></table></div>${sig()}</div>`+modalBtns('<button class="btn sec" data-act="exportBulletin">Exporter (Excel)</button>',{title:'Bulletin de classe',name:'Bulletin_'+fslug((f||'toutes_formations')+'_'+(an||'toutes_annees'))+'.pdf',draw:(doc,A)=>drawBull(doc,A,ui.bull),opt:{landscape:true}}));
@@ -902,11 +909,15 @@ document.addEventListener('change',e=>{
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
     if(u.role==='admin'&&t.value!=='admin'&&db.users.filter(x=>x.role==='admin'&&x.statut==='actif').length<2){ui.err='Il doit rester au moins un administrateur actif.';return render()}
     if(u.role==='formateur'&&t.value!=='formateur'&&me().role==='admin')db.modules.forEach(m=>{if(m.formateurId===u.id)m.formateurId=null});
-    u.role=t.value;if(u.role!=='apprenant'){u.groupe='';u.annee=''}else{if(!u.groupe)u.groupe=S().formations[0]||'';if(!u.annee)u.annee=ANNEES()[0]}u.valide=false;ui.err='';save();render()}
+    u.role=t.value;if(u.role!=='apprenant'){u.groupe='';u.annee='';u.mode='';u.naissance=''}else{if(!u.groupe)u.groupe=S().formations[0]||'';if(!u.annee)u.annee=ANNEES()[0]}u.valide=false;ui.err='';save();render()}
   else if(c==='annee'){byId(db.users,t.dataset.id).annee=t.value;save();toast('Année mise à jour');render()}
   else if(c==='vy'){ui.vy=t.value;render()}
   else if(c==='relay'){ui.ray=t.value;render()}
   else if(c==='ya'){ui.ya=t.value;render()}
+  else if(c==='ym'){ui.ym=t.value;render()}
+  else if(c==='vmode'){ui.vm=t.value;render()}
+  else if(c==='mode'){byId(db.users,t.dataset.id).mode=t.value;save();toast('Mode de formation mis à jour');render()}
+  else if(c==='naiss'){byId(db.users,t.dataset.id).naissance=t.value;save();toast('Date de naissance enregistrée')}
   else if(c==='mannee'){byId(db.modules,t.dataset.id).annee=t.value;db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});save();toast('Année du module mise à jour')}
   else if(c==='groupe'){byId(db.users,t.dataset.id).groupe=t.value;save();toast('Groupe mis à jour')}
   else if(c==='mfor'){byId(db.modules,t.dataset.id).formateurId=t.value||null;save();toast('Formateur attribué')}
@@ -923,7 +934,7 @@ const F={
   },
   closeYear(f){
     const ay=curAy(),rows=[],an=ANNEES();if(apprenants().some(a=>!a.decision))return;
-    apprenants().forEach(u=>{const ms=moduleAvgs(u.id).filter(x=>x.avg!=null);rows.push({userId:u.id,nom:u.nom,groupe:u.groupe,annee:u.annee,valide:!!u.valide,moyenne:general(u.id),decision:u.decision,avis:u.avis||'',modules:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg}))})});
+    apprenants().forEach(u=>{const ms=moduleAvgs(u.id).filter(x=>x.avg!=null);rows.push({userId:u.id,nom:u.nom,groupe:u.groupe,annee:u.annee,valide:!!u.valide,mode:u.mode||'',moyenne:general(u.id),decision:u.decision,avis:u.avis||'',modules:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg}))})});
     db.archives.push({ay,date:new Date().toISOString().slice(0,10),rows});
     rows.forEach(r=>{const u=byId(db.users,r.userId),i=an.indexOf(u.annee);if(r.decision==='admis'&&i>=0&&i<an.length-1)u.annee=an[i+1]});
     db.users.forEach(u=>{if(u.role==='apprenant'){u.valide=false;delete u.decision;delete u.avis}});
@@ -932,7 +943,7 @@ const F={
   addCode(f){
     if(!canManage(me(),'apprenant'))return;
     const al='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(8);crypto.getRandomValues(a);const raw=[...a].map(x=>al[x%al.length]).join('');
-    db.codes.push({id:uid(),code:raw.slice(0,4)+'-'+raw.slice(4),formation:f.formation.value,annee:f.annee.value,max:parseInt(f.max.value)||0,uses:0,actif:true});
+    db.codes.push({id:uid(),code:raw.slice(0,4)+'-'+raw.slice(4),formation:f.formation.value,annee:f.annee.value,mode:f.mode.value,max:parseInt(f.max.value)||0,uses:0,actif:true});
     save();render();
   },
   async setup(f){
@@ -946,21 +957,21 @@ const F={
     if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
     if(db.users.some(x=>x.email.toLowerCase()===em)){ui.err='Cet e-mail est déjà utilisé.';return render()}
     const d=['apprenant','formateur','commercial','autre'].includes(f.demande.value)?f.demande.value:'apprenant';
-    let groupe='',annee='',codeId=null,statut='en_attente';
+    let groupe='',annee='',mode='',codeId=null,statut='en_attente';
     if(d==='apprenant'){
       const code=(f.code.value||'').trim().toUpperCase(),req=S().codeRequis!==false;
       if(code){
         const c=db.codes.find(x=>x.code===code);
         if(!c||!c.actif||(c.max&&c.uses>=c.max)){ui.err="Ce code d'inscription n'est pas valide ou n'est plus disponible.";return render()}
-        groupe=c.formation;annee=c.annee;codeId=c.id;c.uses++;if(S().autoCode)statut='actif';
+        groupe=c.formation;annee=c.annee;mode=c.mode||'';codeId=c.id;c.uses++;if(S().autoCode)statut='actif';
       }else if(req){ui.err="Le code d'inscription est obligatoire pour les étudiants.";return render()}
-      else{groupe=f.groupe?f.groupe.value:'';annee=f.annee?f.annee.value:''}
+      else{groupe=f.groupe?f.groupe.value:'';annee=f.annee?f.annee.value:'';mode=f.mode?f.mode.value:''}
     }
-    db.users.push({id:uid(),...nameOf(f),email:em,pwd:await hash(f.pwd.value),role:d,demande:d,fonction:f.fonction.value.trim(),statut,groupe,annee,codeId,valide:false});
+    db.users.push({id:uid(),...nameOf(f),email:em,pwd:await hash(f.pwd.value),role:d,demande:d,fonction:f.fonction.value.trim(),statut,groupe,annee,mode,codeId,valide:false});
     save();ui.err='';ui.msg=statut==='actif'?"Compte créé et activé : vous pouvez vous connecter.":"Demande envoyée. L'administration doit valider votre compte et vous attribuer vos accès avant votre première connexion.";ui.keep=true;go('connexion');
   },
   async profile(f){
-    const u=me();Object.assign(u,nameOf(f));if(f.fonction)u.fonction=f.fonction.value.trim();if(f.pwd.value)u.pwd=await hash(f.pwd.value);save();ui.msg='Profil mis à jour.';ui.err='';render();
+    const u=me();Object.assign(u,nameOf(f));if(f.fonction)u.fonction=f.fonction.value.trim();if(f.naissance)u.naissance=f.naissance.value;if(f.pwd.value)u.pwd=await hash(f.pwd.value);save();ui.msg='Profil mis à jour.';ui.err='';render();
   },
   async addUser(f){
     const em=f.email.value.trim().toLowerCase(),pw=f.pwd.value;
@@ -975,7 +986,7 @@ const F={
   addModule(f){const c=num(f.coef.value);if(!(c>0)){ui.err='Le coefficient doit être supérieur à 0.';return render()}
     db.modules.push({id:uid(),nom:f.nom.value.trim(),coef:c,formateurId:f.fid.value||null,annee:f.annee.value});save();ui.err='';render()},
   settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
-    codeRequis:f.codeRequis.checked,autoCode:f.autoCode.checked,annees:f.annees.value.split('\n').map(x=>x.trim()).filter(Boolean),formations:f.formations.value.split('\n').map(x=>x.trim()).filter(Boolean)});save();ui.msg='Paramètres enregistrés.';render()},
+    codeRequis:f.codeRequis.checked,autoCode:f.autoCode.checked,modes:f.modes.value.split('\n').map(x=>x.trim()).filter(Boolean),annees:f.annees.value.split('\n').map(x=>x.trim()).filter(Boolean),formations:f.formations.value.split('\n').map(x=>x.trim()).filter(Boolean)});save();ui.msg='Paramètres enregistrés.';render()},
   addEval(f){
     const n=num(f.note.value),m=num(f.max.value);
     if(!(m>0)||isNaN(n)||n<0||n>m){ui.err='Note invalide : elle doit être comprise entre 0 et la note maximale.';ui.msg='';return render()}
