@@ -382,7 +382,7 @@ const ring=g=>{const c=2*Math.PI*50;return `<svg width="128" height="128" viewBo
 const banner=(u,sub)=>`<div class="welcome"><div><h1>Bonjour, ${esc(pn(u).prenom)} 👋</h1><p>${sub}</p></div><div class="wd">${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div></div>`;
 function pgDash(u){
   const g=general(u.id),ms=moduleAvgs(u.id);
-  return banner(u,`${esc(u.groupe||'')}${u.annee?' · '+esc(u.annee):''} — voici l'état de vos résultats.`)+`<div class="grid"><div class="card kpi" style="display:flex;align-items:center;gap:1rem">${ring(g)}<div><div class="l">Moyenne générale</div><div style="font-weight:700;color:var(--p);font-size:1.1rem">${g==null?'Aucune note':g>=10?'Admis':'Non admis'}</div><div class="muted">${g==null?'':'Mention : '+mention(g)}</div></div></div>
+  return banner(u,`${esc(u.groupe||'')}${u.annee?' · '+esc(u.annee):''} — voici l'état de vos résultats.`)+`<div class="grid"><div class="card kpi" style="display:flex;align-items:center;gap:1rem">${ring(g)}<div><div class="l">Moyenne générale</div><div style="font-weight:700;color:var(--p);font-size:1.1rem">${g==null?'Aucune note':'Moyenne à ce jour'}</div><div class="muted">Résultat définitif en fin d'année</div></div></div>
   <div class="card kpi"><div class="l">Évaluations</div><div class="v">${evs().filter(e=>e.apprenantId===u.id).length}</div></div>
   <div class="card kpi"><div class="l">Relevé</div><div style="margin-top:.6rem"><span class="tag ${u.valide?'valide':'en_attente'}">${u.valide?'Validé':'En attente de validation'}</span></div></div></div>
   <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th class="n">Évaluations</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne /20</th></tr>
@@ -541,7 +541,7 @@ function pdfSignature(doc,A,y){
   return y+38;
 }
 function drawRel(doc,A,d){
-  let y=pdfHeader(doc,A,'Relevé de notes','Année scolaire '+d.ay);
+  let y=pdfHeader(doc,A,d.final?'Relevé de notes':'Relevé de notes intermédiaire','Année scolaire '+d.ay+(d.final?'':' - au '+new Date().toLocaleDateString('fr-FR')));
   const L=(a,b)=>{doc.text(a,15,y,{size:10,color:'#667085'});doc.text(b,48,y,{size:11,bold:true});y+=6.5};
   L('Apprenant :',d.nom);L('Formation :',d.groupe||'-');if(d.annee)L('Année d\'études :',d.annee);
   y+=3;
@@ -551,7 +551,7 @@ function drawRel(doc,A,d){
     ...(d.ms.length?[]:[['Aucune note','','']]),
     {cells:['Total des coefficients',num2(tc),''],bold:true,bg:'#e2f3f2'}]);
   y+=8;const g=d.g;
-  [['Moyenne générale',g==null?'-':num2(g)+' / 20',noteCol(g)],['Résultat',g==null?'-':g>=10?'Admis':'Non admis','#1b2433'],['Mention',mention(g),'#1b2433']].forEach((b,i)=>{
+  (d.final?[['Moyenne générale',g==null?'-':num2(g)+' / 20',noteCol(g)],['Résultat',g==null?'-':g>=10?'Admis':'Non admis','#1b2433'],['Mention',mention(g),'#1b2433']]:[['Moyenne générale à ce jour',g==null?'-':num2(g)+' / 20',noteCol(g)],['Situation','Intermédiaire','#1b2433'],['Résultat définitif','En fin d\'année','#1b2433']]).forEach((b,i)=>{
     const x=15+i*62;doc.rect(x,y,56,18,{stroke:'#dde3ee',lw:.3});doc.text(b[0],x+3,y+6,{size:8.5,color:'#667085'});doc.text(b[1],x+3,y+14,{size:13,bold:true,color:b[2]});
   });
   y+=26;
@@ -614,18 +614,18 @@ const relJob=d=>({title:'Relevé de notes',name:`Releve_${fslug(d.nom)}_${fslug(
 function relHtml(d,printBtn){
   const s=S(),ms=d.ms,g=d.g,tc=ms.reduce((a,x)=>a+x.coef,0);
   return `<div class="rel"><div class="hd"><div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(s.nom)}</b><br><span class="muted">${esc(s.adresse)}</span></div></div>
-   <div style="text-align:right"><h2 style="margin:0">Relevé de notes</h2><span class="muted">Année scolaire ${esc(d.ay)}</span></div></div>
+   <div style="text-align:right"><h2 style="margin:0">Relevé de notes${d.final?'':' intermédiaire'}</h2><span class="muted">Année scolaire ${esc(d.ay)}${d.final?'':' · au '+new Date().toLocaleDateString('fr-FR')}</span></div></div>
    <p><b>Apprenant :</b> ${esc(d.nom)}<br><b>Formation :</b> ${esc(d.groupe||'—')}${d.annee?' — '+esc(d.annee):''}</p>
    <div class="tw"><table><tr><th>Module</th><th class="n">Coefficient</th><th class="n">Note /20</th></tr>
    ${ms.map(x=>`<tr><td>${esc(x.nom)}</td><td class="n">${fmtN(x.coef)}</td><td class="n">${chip(x.avg)}</td></tr>`).join('')||'<tr><td colspan=3 class="muted">Aucune note.</td></tr>'}
    <tr><th>Total</th><th class="n">${fmtN(tc)}</th><th></th></tr></table></div>
    <div class="sum"><div><span class="muted">Moyenne générale</span><br><span class="note ${g==null?'':cls(g)}" style="font-size:1.3rem">${fmt(g)} / 20</span></div>
-   <div><span class="muted">Résultat</span><br><b>${g==null?'—':g>=10?'Admis':'Non admis'}</b></div>
-   <div><span class="muted">Mention</span><br><b>${mention(g)}</b></div>
+   ${d.final?`<div><span class="muted">Résultat</span><br><b>${g==null?'—':g>=10?'Admis':'Non admis'}</b></div>
+   <div><span class="muted">Mention</span><br><b>${mention(g)}</b></div>`:`<div><span class="muted">Situation</span><br><b>Résultat définitif et mention communiqués en fin d'année scolaire</b></div>`}
    <div style="margin-left:auto">${d.valide?'<span class="stamp">✔ Validé par l\'établissement</span>':'<span class="stamp w">En attente de validation</span>'}</div></div>${sig()}</div>
    ${printBtn?(d.valide?(ui.job=relJob(d),'<p class="noprint actions"><button class="btn" data-act="pdf">Télécharger le PDF</button>'+(CANPRINT?'<button class="btn sec" data-act="print">Imprimer</button>':'')+'</p>'):'<p class="muted noprint">Le téléchargement du PDF sera disponible après validation de votre relevé par l\'établissement.</p>'):''}`;
 }
-const snapData=(a,r)=>({nom:r.nom,groupe:r.groupe,annee:r.annee,ay:a.ay,ms:r.modules,g:r.moyenne,valide:r.valide});
+const snapData=(a,r)=>({nom:r.nom,groupe:r.groupe,annee:r.annee,ay:a.ay,ms:r.modules,g:r.moyenne,valide:r.valide,final:true});
 function pgDocs(u){
   return `<h1>Mes documents</h1><div class="grid">
   <div class="card"><h3>Attestation de scolarité</h3><p class="muted">Atteste de votre inscription pour l'année scolaire ${esc(curAy())}.</p><button class="btn" data-act="attest" data-id="${u.id}">Voir l'attestation</button></div>
@@ -755,7 +755,7 @@ function pgValid(){
   <div style="align-self:end;flex:2" class="actions"><button class="btn sec" data-act="batchRel">Relevés validés (voir / imprimer)</button><button class="btn sec" data-act="exportMoy">Exporter les moyennes (Excel)</button></div></div></div>
   <div class="card"><h3>Bulletin de classe</h3><div class="row"><div><label>Formation</label><select id="bf"><option value="">Toutes</option>${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div><div><label>Année d'études</label><select id="ba"><option value="">Toutes</option>${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="bulletin">Voir le bulletin</button></div></div></div>
   <div class="card"><div class="tw"><table><tr><th>Apprenant</th><th>Formation</th><th class="n">Moyenne</th><th>Résultat</th><th>Statut</th><th></th></tr>
-  ${aps.map(a=>{const g=general(a.id);return `<tr><td>${esc(a.nom)}</td><td>${esc(a.groupe)}${a.annee?' · '+esc(a.annee):''}</td><td class="n">${chip(g)}</td><td>${g==null?'—':g>=10?'Admis':'Non admis'}</td>
+  ${aps.map(a=>{const g=general(a.id);return `<tr><td>${esc(a.nom)}</td><td>${esc(a.groupe)}${a.annee?' · '+esc(a.annee):''}</td><td class="n">${chip(g)}</td><td>${g==null?'—':g>=10?'≥ 10 à ce jour':'< 10 à ce jour'}</td>
   <td><span class="tag ${a.valide?'valide':'en_attente'}">${a.valide?'Validé':'En attente'}</span></td>
   <td class="actions"><button class="btn sm sec" data-act="viewRel" data-id="${a.id}">Voir le relevé</button>${a.valide?`<button class="btn sm sec" data-act="unvalidate" data-id="${a.id}">Annuler</button>`:`<button class="btn sm ok" data-act="validate" data-id="${a.id}" ${g==null?'disabled':''}>Valider</button>`}</td></tr>`}).join('')||'<tr><td class="muted">Aucun apprenant.</td></tr>'}</table></div></div>
   <p class="muted">Si une note est modifiée après validation, le relevé repasse automatiquement « en attente ».</p>`;
@@ -835,7 +835,7 @@ const A={
   exportUsers(){const m=me(),l=db.users.filter(x=>canManage(m,x.role));
     exportRows('utilisateurs',[['Nom','Prénom','E-mail','Rôle','Fonction','Formation','Année','Statut'],...l.map(x=>[pn(x).nom,pn(x).prenom,x.email,ROLES[x.role],x.fonction||'',x.groupe||'',x.annee||'',stLabel[x.statut]])])},
   exportMoy(){if(me().role!=='admin')return;const l=apprenants().filter(a=>!ui.vy||a.annee===ui.vy),mods=db.modules;
-    exportRows('moyennes-'+curAy(),[['Étudiant','Formation','Année',...mods.map(m=>m.nom+' (coef '+fmtN(m.coef)+')'),'Moyenne générale','Résultat','Mention','Validé'],...l.map(a=>{const ma=moduleAvgs(a.id),g=general(a.id);return [a.nom,a.groupe||'',a.annee||'',...mods.map(m=>num2(ma.find(x=>x.m.id===m.id)?.avg)),num2(g),g==null?'':g>=10?'Admis':'Non admis',g==null?'':mention(g),a.valide?'Oui':'Non']})])},
+    exportRows('moyennes-'+curAy(),[['Étudiant','Formation','Année',...mods.map(m=>m.nom+' (coef '+fmtN(m.coef)+')'),'Moyenne générale','Résultat','Mention','Validé'],...l.map(a=>{const ma=moduleAvgs(a.id),g=general(a.id);return [a.nom,a.groupe||'',a.annee||'',...mods.map(m=>num2(ma.find(x=>x.m.id===m.id)?.avg)),num2(g),g==null?'':g>=10?'≥ 10 à ce jour':'< 10 à ce jour','',a.valide?'Oui':'Non']})])},
   exportArchive(t){if(me().role!=='admin')return;const a=db.archives.find(x=>x.ay===t.dataset.ay),names=[...new Set(a.rows.flatMap(r=>r.modules.map(m=>m.nom)))];
     exportRows('archive-'+a.ay,[['Étudiant','Formation','Année',...names,'Moyenne générale','Résultat','Validé'],...a.rows.map(r=>[r.nom,r.groupe||'',r.annee||'',...names.map(n=>num2(r.modules.find(m=>m.nom===n)?.avg)),num2(r.moyenne),r.moyenne==null?'':r.moyenne>=10?'Admis':'Non admis',r.valide?'Oui':'Non'])])},
   batchRel(){if(me().role!=='admin')return;const l=apprenants().filter(a=>a.valide&&(!ui.vy||a.annee===ui.vy));if(!l.length)return toast('Aucun relevé validé à afficher');
