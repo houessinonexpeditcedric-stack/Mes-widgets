@@ -332,8 +332,8 @@ function pgSignup(){
   <p class="muted">Créez votre compte avec votre adresse e-mail. L'administration vérifie votre demande, puis active votre compte et vous attribue vos accès. Vous ne pourrez vous connecter qu'après cette validation.</p>
   <form data-form="signup"><div class="row"><div><label>Prénom</label><input name="prenom" required autocomplete="given-name"></div><div><label>Nom</label><input name="nom" required autocomplete="family-name"></div></div>
   <label>Adresse e-mail</label><input name="email" type="email" required autocomplete="email" autocapitalize="off">
-  <label>Fonction (facultatif)</label><input name="fonction" placeholder="Ex. : Responsable RH, Conseiller commercial…">
   <label>Vous êtes</label><select name="demande" data-change="signrole"><option value="apprenant">Étudiant (apprenant)</option><option value="formateur">Enseignant (formateur)</option><option value="rh">Ressources humaines</option><option value="commercial">Service commercial</option><option value="admin">Direction</option><option value="autre">Autre</option></select>
+  <div id="fnc" style="display:none"><label>Fonction (facultatif)</label><input name="fonction" placeholder="Ex. : Responsable RH, Conseiller commercial…"></div>
   <div id="fgrp"><label>Formation</label><select name="groupe">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div>
   <label>Mot de passe (6 caractères min.)</label><input name="pwd" type="password" minlength="6" required autocomplete="new-password">
   <label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
@@ -550,7 +550,7 @@ document.addEventListener('change',e=>{
   if(c==='fmod'){ui.fmod=t.value;ui.err=ui.msg='';render()}
   else if(c==='fm'){ui.mod=t.value;render()}
   else if(c==='fa'){ui.app=t.value;render()}
-  else if(c==='signrole'){const g=$('#fgrp');if(g)g.style.display=t.value==='apprenant'?'':'none'}
+  else if(c==='signrole'){const g=$('#fgrp'),h=$('#fnc');if(g)g.style.display=t.value==='apprenant'?'':'none';if(h)h.style.display=t.value==='apprenant'?'none':''}
   else if(c==='newrole'){const g=$('#newmods');if(g)g.style.display=t.value==='formateur'?'':'none'}
   else if(c==='usearch'){ui.q=t.value;render()}
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
