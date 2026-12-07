@@ -237,12 +237,18 @@ async function seed(){
   d.settings.cfa='CFA ExF Education';d.settings.titres={'BTS Gestion de la PME (apprentissage)':'Brevet de technicien supérieur Gestion de la PME','Ressources humaines et paie':'Titre professionnel Assistant Ressources Humaines'};
   d.codes.push({id:uid(),code:'DEMO-BTS1',formation:'BTS Gestion de la PME (apprentissage)',annee:'1re année',mode:'Alternance',max:0,uses:0,actif:true},{id:uid(),code:'DEMO-BTS2',formation:'BTS Gestion de la PME (apprentissage)',annee:'2e année',max:0,uses:0,actif:true});
   d.archives.push({ay:'2025-2026',date:'2026-07-04',rows:[{userId:b.id,nom:'Lucas Bernard',groupe:'BTS Gestion de la PME (apprentissage)',annee:'1re année',valide:true,moyenne:12.75,modules:[{nom:'Algorithmique',coef:3,avg:12.5},{nom:'HTML / CSS',coef:2,avg:14},{nom:'Anglais technique',coef:1,avg:11}]}]});
-  d.docs=[];
+  d.docs=[];d.cours=[];
   if(DEMO){const mk=async(nom,cat,aud,lines)=>{const doc=new PdfDoc();doc.title=nom;doc.text(nom,20,30,{size:18,bold:true,color:'#176e6a'});doc.text('Document d\'exemple (démonstration)',20,38,{size:9,color:'#667085'});lines.forEach((l,i)=>doc.text(l,20,52+i*8,{size:11}));const bl=doc.blob();const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});d.docs.push({id:uid(),nom,cat,aud,name:fslug(nom)+'.pdf',size:bl.size,data,date:'2026-09-01',by:'Direction'})};
     await mk('Règlement intérieur','Règlement et livrets','tous',['Article 1 - Assiduité et ponctualité','Article 2 - Respect des personnes et du matériel','Article 3 - Évaluations et absences']);
     await mk('Calendrier de l\'année 2026-2027','Planning et calendrier','apprenant',['Rentrée : début septembre','Vacances : selon le calendrier de l\'académie','Jury de fin d\'année : juin']);
-    await mk('Livret d\'accueil du personnel','Administratif','staff',['Organigramme des services','Procédures internes','Contacts utiles']);}
-  if(!DEMO){d.users=[];d.modules=[];d.evals=[];d.codes=[];d.archives=[];d.docs=[]}
+    await mk('Livret d\'accueil du personnel','Administratif','staff',['Organigramme des services','Procédures internes','Contacts utiles']);
+    const mc=async(m,titre,desc,lines,by)=>{const doc=new PdfDoc();doc.title=titre;doc.text(titre,20,30,{size:18,bold:true,color:'#176e6a'});doc.text(m.nom+' - support de cours d\'exemple',20,38,{size:9,color:'#667085'});lines.forEach((l,i)=>doc.text(l,20,52+i*8,{size:11}));const bl=doc.blob();const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});d.cours.push({id:uid(),moduleId:m.id,titre,desc,name:fslug(titre)+'.pdf',size:bl.size,data,date:'2026-09-15',by:m.formateurId,byNom:(d.users.find(x=>x.id===m.formateurId)||{}).nom||''})};
+    await mc(m1,'Chapitre 1 - Variables et boucles','Les bases de l\'algorithmique.',['1. Variables et types','2. Conditions','3. Boucles pour et tant que']);
+    await mc(m1,'Chapitre 2 - Fonctions','Découper un programme en fonctions.',['1. Définir une fonction','2. Paramètres et retour','3. Exercices corrigés']);
+    await mc(m2,'Introduction au HTML','Structure d\'une page web.',['1. Balises principales','2. Titres, listes, liens','3. Formulaires']);
+    await mc(m5,'Les écritures comptables','Principe de la partie double.',['1. Débit et crédit','2. Journal et grand livre','3. Exemples']);
+    d.cours.push({id:uid(),moduleId:m3.id,titre:'Vocabulaire professionnel en anglais',desc:'Fiche de révision en ligne.',url:'https://www.example.org/vocabulaire',date:'2026-10-02',by:null,byNom:'Direction'});}
+  if(!DEMO){d.users=[];d.modules=[];d.evals=[];d.codes=[];d.archives=[];d.docs=[];d.cours=[]}
   return d;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
@@ -250,7 +256,7 @@ async function init(){
   try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   try{}catch(e){}
   if(!db||!db.users){db=await seed();save()}
-  if(!db.docs)db.docs=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
+  if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
 }
 let sess=null;const getS=()=>{try{return localStorage.getItem(SKEY)}catch(e){return sess}};const setS=v=>{sess=v;try{v?localStorage.setItem(SKEY,v):localStorage.removeItem(SKEY)}catch(e){}};
 const me=()=>db.users.find(u=>u.id===getS());
@@ -276,12 +282,12 @@ function classAvg(mid,aids){
 
 /* ========== Navigation ========== */
 const NAV={
-  apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
-  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
+  apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-cours','Mes cours'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
+  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
   rh:[['rh-personnel','Personnel'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
   commercial:[['com-etudiants','Étudiants & inscriptions'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -310,6 +316,7 @@ async function render(){
   const pages={'app-tableau':pgDash,'app-notes':pgMyNotes,'app-releve':pgMyReleve,'app-documents':pgDocs,'app-profil':pgProfile,
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
+  pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});
   const body=pages[route](u);
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>Notia</span></div>
@@ -695,6 +702,16 @@ function pgDirectory(u){
   return banner(u,'Annuaire du personnel')+`<div class="card"><input placeholder="Rechercher un nom, une fonction ou un service" data-change="dq" value="${esc(ui.dq||'')}"><p class="muted" style="margin-top:.6rem">${staff.length} personne(s) dans ${groups.length} service(s).</p></div>
   ${groups.map(g=>`<div class="card"><h2>${esc(g.sv||'Sans service')} <small class="muted">${g.l.length}</small></h2><div class="tw"><table class="vt"><tr><th>Nom</th><th>Fonction</th><th>Accès</th><th>E-mail</th></tr>${g.l.map(x=>`<tr><td><b>${esc(x.nom)}</b></td><td>${esc(x.fonction||'—')}</td><td>${ROLES[x.role]}</td><td>${esc(x.email)}</td></tr>`).join('')}</table></div></div>`).join('')||'<div class="card muted">Aucun résultat.</div>'}`;
 }
+async function fileData(file){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)})}
+function pgCours(u){
+  const stu=u.role==='apprenant',mods=stu?db.modules.filter(m=>applies(m,u)):u.role==='admin'?db.modules:db.modules.filter(m=>m.formateurId===u.id);
+  const ids=new Set(mods.map(m=>m.id)),canDel=c=>u.role==='admin'||c.by===u.id;
+  const row=c=>`<tr><td><b>${esc(c.titre)}</b>${c.desc?'<br><small class="muted">'+esc(c.desc)+'</small>':''}</td><td>${c.url?'Lien':esc(kb(c.size))}</td><td>${esc(fmtDate(c.date))}</td><td class="actions">${c.url?`<a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>`:`<button class="btn sm" data-act="coursDl" data-id="${c.id}">Télécharger</button>`}${!stu&&canDel(c)?`<button class="btn sm ko" data-act="coursDel" data-id="${c.id}">Supprimer</button>`:''}</td></tr>`;
+  const form=!stu&&mods.length?`<div class="card"><h2>Ajouter un cours</h2><p class="muted">Déposez un fichier ou indiquez un lien (vidéo, site, dossier partagé). Les étudiants concernés le retrouvent dans « Mes cours ».</p><form data-form="addCours"><div class="row"><div><label>Module</label><select name="moduleId">${mods.map(m=>`<option value="${m.id}">${esc(m.nom)}${m.annee?' ('+esc(m.annee)+')':''}</option>`).join('')}</select></div><div><label>Titre</label><input name="titre" required></div></div>
+  <label>Description (facultatif)</label><input name="desc"><div class="row"><div><label>Fichier (PDF, image, Word, Excel, PowerPoint — 1,2 Mo maximum)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div><div><label>ou lien</label><input name="url" placeholder="https://…" autocapitalize="off"></div></div><p><button class="btn">Publier le cours</button></p></form></div>`:(!stu?'<div class="card muted">Aucun module ne vous est attribué : demandez à la Direction de vous en attribuer un.</div>':'');
+  return banner(u,stu?'Mes cours':'Cours')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${form}
+  ${mods.map(m=>{const l=db.cours.filter(c=>c.moduleId===m.id);if(stu&&!l.length)return '';return `<div class="card"><h2>${esc(m.nom)} <small class="muted">${esc((byId(db.users,m.formateurId)||{}).nom||'')}${m.annee?' · '+esc(m.annee):''}</small></h2>${l.length?`<div class="tw"><table class="vt"><tr><th>Cours</th><th>Type / taille</th><th>Ajouté le</th><th></th></tr>${l.map(row).join('')}</table></div>`:'<p class="muted">Aucun cours déposé pour ce module.</p>'}</div>`}).join('')||'<div class="card muted">Aucun cours disponible pour le moment.</div>'}`;
+}
 function pgDocs(u){
   return `<h1>Mes documents</h1><div class="grid">
   <div class="card"><h3>Attestation d'inscription</h3><p class="muted">Atteste de votre inscription pour l'année scolaire ${esc(curAy())}.</p><button class="btn" data-act="attest" data-id="${u.id}">Voir l'attestation</button></div>
@@ -883,6 +900,8 @@ const A={
   menu(){ui.open=!ui.open;render()},
   close:closeModal,
   print(){window.print()},
+  coursDl(t){const c=byId(db.cours,t.dataset.id),m=c&&byId(db.modules,c.moduleId),u=me();if(!c||!c.data||!m)return;if(u.role==='apprenant'&&!applies(m,u))return;if(u.role==='formateur'&&m.formateurId!==u.id)return;const b=atob(c.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:c.data.slice(5,c.data.indexOf(';'))}),c.name)},
+  async coursDel(t){const c=byId(db.cours,t.dataset.id),u=me();if(!c||u.role==='apprenant'||(u.role!=='admin'&&c.by!==u.id))return;if(!await ask('Supprimer ce cours ?'))return;db.cours=db.cours.filter(x=>x.id!==c.id);save();render()},
   docDl(t){const d=byId(db.docs,t.dataset.id);if(!d||!docSee(d,me()))return;const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:d.data.slice(5,d.data.indexOf(';'))}),d.name)},
   async docDel(t){if(!['admin','rh'].includes(me().role))return;if(!await ask('Supprimer ce document ?'))return;db.docs=db.docs.filter(x=>x.id!==t.dataset.id);save();render()},
   bulkMode(){const v=$('#bulkmode').value;if(!v||!MANAGE[me().role].includes('apprenant'))return;let n=0;apprenants().forEach(a=>{if(!a.mode){a.mode=v;n++}});save();ui.msg=n+' étudiant(s) : '+v+'.';render()},
@@ -1063,6 +1082,18 @@ const F={
     db.docs.push({id:uid(),nom:f.nom.value.trim(),cat:f.cat.value,aud:f.aud.value,name:file.name,size:file.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
     try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.docs.pop();ui.err="Espace de stockage du navigateur plein : supprimez un document ou utilisez un fichier plus léger.";return render()}
     ui.err='';ui.msg='Document publié.';render()},
+  async addCours(f){
+    const u=me();if(u.role!=='admin'&&u.role!=='formateur')return;const m=byId(db.modules,f.moduleId.value);if(!m||(u.role!=='admin'&&m.formateurId!==u.id))return;
+    const file=f.file.files[0],url=f.url.value.trim();
+    if(!file&&!url){ui.err='Ajoutez un fichier ou un lien.';return render()}
+    if(file&&url){ui.err='Choisissez un fichier ou un lien, pas les deux.';return render()}
+    if(url&&!/^https?:\/\//i.test(url)){ui.err='Le lien doit commencer par http:// ou https://';return render()}
+    if(file&&file.size>1200000){ui.err='Ce fichier dépasse 1,2 Mo. Utilisez un lien (dossier partagé, vidéo) ou un fichier plus léger : la version hébergée acceptera des fichiers plus lourds.';return render()}
+    const c={id:uid(),moduleId:m.id,titre:f.titre.value.trim(),desc:f.desc.value.trim(),date:new Date().toISOString().slice(0,10),by:u.id,byNom:u.nom};
+    if(file){c.name=file.name;c.size=file.size;c.data=await fileData(file)}else c.url=url;
+    db.cours.push(c);
+    try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.cours.pop();ui.err='Espace de stockage du navigateur plein : utilisez un lien ou supprimez un document.';return render()}
+    ui.err='';ui.msg='Cours publié.';render()},
   settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
     codeRequis:f.codeRequis.checked,autoCode:f.autoCode.checked,services:f.services.value.split('\n').map(x=>x.trim()).filter(Boolean),modes:f.modes.value.split('\n').map(x=>x.trim()).filter(Boolean),annees:f.annees.value.split('\n').map(x=>x.trim()).filter(Boolean),formations:f.formations.value.split('\n').map(x=>x.trim()).filter(Boolean)});save();ui.msg='Paramètres enregistrés.';render()},
   addEval(f){
