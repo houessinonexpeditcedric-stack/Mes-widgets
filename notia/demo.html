@@ -163,15 +163,17 @@ const num2=n=>n==null?'':String(Math.round(n*100)/100).replace('.',',');
 const ville=()=>{const m=/\d{5}\s+(.+)$/.exec(S().adresse||'');return m?m[1].trim():''};
 const printNote=()=>CANPRINT?'':'<p class="muted noprint" style="font-size:.85rem;margin:.5rem 0">Pour imprimer ou enregistrer en PDF, ouvrez la plateforme depuis son adresse hébergée : l\'aperçu ne le permet pas.</p>';
 const modalBtns=(extra='')=>`<p class="actions noprint" style="margin-top:1rem">${CANPRINT?'<button class="btn" data-act="print">Imprimer / enregistrer en PDF</button>':''}${extra}<button class="btn sec" data-act="close">Fermer</button></p>${printNote()}`;
-function exportRows(name,rows){
+async function exportRows(name,rows){
+  const csvText='﻿'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
   if(!CANPRINT){
+    let dl=null;try{dl=window.claude&&claude.use?await claude.use('downloads'):null}catch(e){}
+    if(dl){try{await dl.save({filename:name+'.csv',data:csvText});toast("Fichier enregistré (s'ouvre dans Excel)");return}catch(e){if(e&&e.code==='declined')return}}
     const t=rows.map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Tableau copié : collez-le dans Excel (Ctrl+V)')).catch(()=>toast("Export indisponible dans l'aperçu : utilisez l'adresse hébergée"));
     return;
   }
-  const t='\ufeff'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast('Fichier téléchargé (s\'ouvre dans Excel)');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csvText],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast("Fichier téléchargé (s'ouvre dans Excel)");
 }
 
 /* ========== Données (stockées dans le navigateur) ========== */
