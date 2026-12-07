@@ -1,0 +1,44 @@
+# Mise en ligne de Notia avec base de données partagée (Supabase)
+
+La version hébergée de Notia partage les données entre tous les utilisateurs (direction, enseignants, étudiants…), gère les vrais comptes
+(connexion, « mot de passe oublié ») et stocke les documents et cours. Les pages de démonstration restent des démos locales.
+
+## 1. Préparer Supabase (une seule fois)
+
+1. **Base de données** : Supabase → *SQL Editor* → *New query* → collez tout le contenu de `supabase/schema.sql` → *Run*.
+   (Le script peut être relancé sans risque.)
+2. **Authentication → Sign In / Providers → Email** : désactivez **« Confirm email »** (l'école valide elle-même les comptes dans Notia).
+3. **Authentication → URL Configuration** : *Site URL* = l'adresse où Notia sera hébergé (étape 2), et ajoutez-la aussi dans *Redirect URLs*.
+4. **Authentication → Rate limits / SMTP** : le service d'e-mail par défaut est limité (quelques e-mails par heure).
+   Pour une vraie utilisation (mots de passe oubliés), configurez un SMTP de l'école (*Authentication → SMTP Settings*).
+5. Gardez la région **Europe** (RGPD). N'utilisez et ne partagez **jamais** la clé `service_role` / « secret » : seule la clé *publishable* est utilisée.
+
+## 2. Héberger la page
+
+`./notia/make-site.sh` génère `docs/index.html` (URL et clé publique du projet déjà renseignées dans `notia/supabase/config.env`).
+Hébergez ce dossier `docs/` n'importe où (fichiers statiques) :
+
+- **Netlify Drop** (le plus simple) : glissez le dossier `docs/` sur https://app.netlify.com/drop → vous obtenez une adresse https.
+- **GitHub Pages** : *Settings → Pages* → branche à publier, dossier `/docs`.
+- Cloudflare Pages, OVH, etc. : copiez simplement `docs/`.
+
+Reportez l'adresse obtenue dans *Site URL* (étape 1.3).
+
+## 3. Premier démarrage
+
+1. Ouvrez l'adresse du site → *Connexion* : la page **« Première utilisation »** apparaît (tant qu'aucun compte n'existe).
+   Créez le compte de la direction : il devient automatiquement administrateur. Faites-le vous-même, tout de suite après la mise en ligne.
+2. Dans l'espace direction : réglages de l'école (nom, logo, signature, formations), modules, codes d'inscription.
+3. Créez les comptes du personnel (*Personnel*) et importez les étudiants (CSV) : un mot de passe provisoire est généré pour chacun.
+   Les étudiants peuvent aussi s'inscrire seuls avec un code d'inscription, la direction valide ensuite.
+
+## Ce qui est partagé / protégé
+
+- Chaque personne ne voit que ce que son rôle permet (règles de sécurité *Row Level Security* dans `schema.sql`) : un étudiant ne voit que ses notes **publiées**,
+  un enseignant que ses modules, les documents selon leur public, l'historique uniquement la direction.
+- Les données sont rechargées toutes les minutes et à chaque connexion.
+- Fichiers (documents, cours) : 6 Mo maximum chacun.
+
+## Mettre à jour
+
+Après une évolution de `notia/index.html` : `./notia/make-site.sh` puis re-déployer `docs/`. Si `schema.sql` évolue, le relancer dans le SQL Editor.

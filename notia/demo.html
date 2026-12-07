@@ -257,19 +257,174 @@ async function seed(){
   if(!DEMO){d.users=[];d.modules=[];d.evals=[];d.codes=[];d.archives=[];d.docs=[];d.cours=[]}
   return d;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
-async function init(){
-  try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  try{}catch(e){}
-  if(!db||!db.users){db=await seed();save()}
+/* ========== Connexion à la base partagée (Supabase) — version hébergée uniquement ========== */
+const SB_URL='',SB_KEY='';
+const SB=!!SB_URL&&!DEMO;
+const FILEMAX=SB?6000000:1200000, FILEMAXT=SB?'6 Mo':'1,2 Mo';
+const TK='notia_sb_tokens';
+let tok=null;try{tok=JSON.parse(localStorage.getItem(TK))}catch(e){}
+const setTok=t=>{tok=t;try{t?localStorage.setItem(TK,JSON.stringify(t)):localStorage.removeItem(TK)}catch(e){}};
+const tokFrom=j=>({access:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id});
+const strip=(o,ks)=>{const r={};for(const k in o)if(!ks.includes(k))r[k]=o[k];return r};
+const ERRS={email_not_confirmed:"Adresse e-mail non confirmée.",unexpected_failure:"Inscription impossible : code d'inscription invalide ou indisponible.",invalid_credentials:'E-mail ou mot de passe incorrect.',EMAIL_UTILISE:'Cet e-mail est déjà utilisé.',user_already_exists:'Cet e-mail est déjà utilisé.',email_exists:'Cet e-mail est déjà utilisé.',weak_password:'Mot de passe trop faible (6 caractères minimum).',over_email_send_rate_limit:"Trop de demandes d'e-mail : réessayez dans une heure.",over_request_rate_limit:'Trop de tentatives : réessayez dans quelques minutes.',same_password:"Le nouveau mot de passe doit être différent de l'ancien."};
+let refreshing=null;
+async function sbToken(){
+  if(!tok)return null;
+  if(tok.exp-60>Date.now()/1000)return tok.access;
+  if(!tok.refresh)return tok.access;
+  if(!refreshing)refreshing=(async()=>{try{
+    const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:tok.refresh})});
+    if(!r.ok){setTok(null);return null}
+    const j=await r.json();setTok(tokFrom(j));return tok.access;
+  }catch(e){return tok&&tok.access}finally{refreshing=null}})();
+  return refreshing;
+}
+async function sbRaw(path,o={}){
+  const h={apikey:SB_KEY,'Content-Type':'application/json',...(o.headers||{})};
+  if(o.auth!==false){const t=await sbToken();if(t)h.Authorization='Bearer '+t}
+  let r;try{r=await fetch(SB_URL+path,{method:o.method||'GET',headers:h,body:o.body==null?undefined:JSON.stringify(o.body)})}catch(e){throw{code:'network',msg:'Connexion au serveur impossible. Vérifiez votre accès Internet.'}}
+  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+  if(!r.ok){const code=(j&&(j.error_code||j.message))||'';throw{status:r.status,code,msg:ERRS[code]||(j&&(j.msg||j.message||j.error_description||j.error))||('Erreur '+r.status)}}
+  return j;
+}
+const rest=(p,o)=>sbRaw('/rest/v1/'+p,o);
+const rpc=(fn,args,auth)=>sbRaw('/rest/v1/rpc/'+fn,{method:'POST',body:args||{},auth});
+async function restAll(t,qs){let out=[],off=0;for(;;){const r=await rest(t+'?'+qs+'&limit=1000&offset='+off);out=out.concat(r);if(r.length<1000)break;off+=1000}return out}
+const qe=s=>encodeURIComponent(s);
+/* Correspondance mémoire ⇄ tables */
+const colls={
+  users:{t:'profiles',sel:'select=*&order=id',
+    rows:()=>db.users.map(u=>({id:u.id,email:u.email,role:u.role,statut:u.statut,data:strip(u,['id','email','role','statut','pwd'])})),
+    load:rs=>{db.users=rs.map(r=>({...r.data,id:r.id,email:r.email,role:r.role,statut:r.statut}))}},
+  modules:{t:'modules',sel:'select=*&order=id',
+    rows:()=>db.modules.map(m=>({id:m.id,formateur_id:m.formateurId||null,data:strip(m,['id','formateurId'])})),
+    load:rs=>{db.modules=rs.map(r=>({...r.data,id:r.id,formateurId:r.formateur_id}))}},
+  evals:{t:'evals',sel:'select=*&order=id',file:0,
+    rows:()=>db.evals.map(e=>({id:e.id,apprenant_id:e.apprenantId,module_id:e.moduleId,pub:e.pub!==false,data:strip(e,['id','apprenantId','moduleId','pub'])})),
+    load:rs=>{db.evals=rs.map(r=>({...r.data,id:r.id,apprenantId:r.apprenant_id,moduleId:r.module_id,pub:r.pub}))}},
+  apps:{t:'apps',sel:'select=*&order=id',
+    rows:()=>db.apps.map(a=>({id:a.id,apprenant_id:a.apprenantId,module_id:a.moduleId,data:strip(a,['id','apprenantId','moduleId'])})),
+    load:rs=>{db.apps=rs.map(r=>({...r.data,id:r.id,apprenantId:r.apprenant_id,moduleId:r.module_id}))}},
+  codes:{t:'codes',sel:'select=*&order=id',
+    rows:()=>db.codes.map(c=>({id:c.id,code:c.code,data:strip(c,['id','code'])})),
+    load:rs=>{db.codes=rs.map(r=>({...r.data,id:r.id,code:r.code}))}},
+  archives:{t:'archive_rows',sel:'select=*&order=id',
+    rows:()=>db.archives.flatMap(a=>a.rows.map(r=>({id:a.ay+'|'+r.userId,ay:a.ay,user_id:r.userId,data:{...r,date:a.date}}))),
+    load:rs=>{const m={};rs.forEach(r=>{(m[r.ay]=m[r.ay]||{ay:r.ay,date:r.data.date,rows:[]}).rows.push(strip(r.data,['date']))});db.archives=Object.values(m).sort((a,b)=>a.ay<b.ay?-1:1)}},
+  docs:{t:'docs',sel:'select=id,aud,data&order=id',file:1,
+    rows:()=>db.docs.map(d=>({id:d.id,aud:d.aud,data:strip(d,['id','aud','data','hasFile'])})),
+    load:rs=>{db.docs=rs.map(r=>({...r.data,id:r.id,aud:r.aud,hasFile:true}))}},
+  cours:{t:'cours',sel:'select=id,module_id,data&order=id',file:1,
+    rows:()=>db.cours.map(c=>({id:c.id,module_id:c.moduleId,data:strip(c,['id','moduleId','data','hasFile'])})),
+    load:rs=>{db.cours=rs.map(r=>({...r.data,id:r.id,moduleId:r.module_id,hasFile:!!r.data.name}))}},
+  settings:{t:'settings',sel:'select=*',nodel:1,
+    rows:()=>{const s=db.settings,r=[{key:'main',is_public:true,data:strip(s,['signature'])}];if(s.signature)r.push({key:'signature',is_public:false,data:{signature:s.signature}});return r.map(x=>({...x,id:x.key}))},
+    load:rs=>{rs.forEach(r=>Object.assign(db.settings,r.data))},pk:'key'},
+  log:{t:'log',sel:'select=id,data,created_at&order=created_at.desc',ins:1,
+    rows:()=>(db.log||[]).filter(l=>l.id).map(l=>({id:l.id,data:strip(l,['id'])})),
+    load:rs=>{db.log=rs.map(r=>({...r.data,id:r.id})).reverse()}}
+};
+const WR={admin:['modules','evals','apps','codes','archives','docs','cours','settings','users','log'],rh:['docs','users','log'],commercial:['codes','users','log'],formateur:['evals','apps','cours','users','log'],apprenant:['users','log'],autre:['users','log']};
+let snap={},dirty=false,pushing=false,again=false,dirtyT=null,retryT=null,lastPull=0;
+const rowsFor=(k,u)=>{
+  let rs=colls[k].rows();
+  if(k==='users')rs=u.role==='admin'?rs:rs.filter(r=>r.id===u.id||(['rh','commercial'].includes(u.role)&&canManage(u,r.role)));
+  if(u.role==='formateur'&&['evals','apps','cours'].includes(k)){const ids=db.modules.filter(m=>m.formateurId===u.id).map(m=>m.id);rs=rs.filter(r=>ids.includes(r.module_id))}
+  return rs;
+};
+function takeSnap(){snap={};Object.keys(colls).forEach(k=>{snap[k]={};colls[k].rows().forEach(r=>{snap[k][r.id]=JSON.stringify(r)})})}
+function markDirty(){if(!tok||!me())return;dirty=true;clearTimeout(dirtyT);dirtyT=setTimeout(flush,500)}
+async function flush(){
+  if(pushing){again=true;return}
+  pushing=true;let net=false,bad=false;
+  try{
+    const u=me();if(!u)return;
+    for(const k of WR[u.role]||[]){
+      const c=colls[k],sn=snap[k]||(snap[k]={}),all=c.rows(),rs=rowsFor(k,u);
+      const ch=rs.filter(r=>sn[r.id]!==JSON.stringify(r));
+      try{
+        if(k==='users'){
+          for(let i=0;i<ch.length;i+=8)await Promise.all(ch.slice(i,i+8).filter(r=>r.id in sn).map(async r=>{await rest('profiles?id=eq.'+r.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{role:r.role,statut:r.statut,data:r.data}});sn[r.id]=JSON.stringify(r)}));
+        }else{
+          for(let i=0;i<ch.length;i+=40){
+            const part=ch.slice(i,i+40).map(r=>{const o={...r};if(c.file&&!(r.id in sn)){const it=(k==='docs'?db.docs:db.cours).find(x=>x.id===r.id);o.file_data=it&&it.data||null}if(k==='settings'){delete o.id}return o});
+            await rest(c.t+(c.ins?'?on_conflict=id':''),{method:'POST',headers:{Prefer:(c.ins?'resolution=ignore-duplicates':'resolution=merge-duplicates')+',return=minimal'},body:part});
+            ch.slice(i,i+40).forEach(r=>sn[r.id]=JSON.stringify(r));
+          }
+          if(!c.nodel&&!c.ins){
+            const have=new Set(all.map(r=>r.id)),gone=Object.keys(sn).filter(id=>!have.has(id));
+            for(let i=0;i<gone.length;i+=40){const part=gone.slice(i,i+40);await rest(c.t+'?id=in.('+qe(part.map(x=>'"'+x+'"').join(','))+')',{method:'DELETE',headers:{Prefer:'return=minimal'}});part.forEach(id=>delete sn[id])}
+          }
+        }
+      }catch(e){if(e.code==='network')net=true;else if(e.status===401){return A.logout('Session expirée : reconnectez-vous.')}else{bad=true;console.warn('sync',k,e)}}
+    }
+  }finally{pushing=false}
+  if(net){clearTimeout(retryT);retryT=setTimeout(flush,15000);toast('Hors connexion : modifications en attente d\'envoi.');return}
+  dirty=false;
+  if(bad){toast("Certaines modifications n'ont pas pu être enregistrées (droits insuffisants). Données rechargées.");try{await pull();render()}catch(e){}}
+  if(again){again=false;flush()}
+}
+async function pull(){
+  const id=tok&&tok.uid;if(!id)return{blocked:'none'};
+  const own=await rest('profiles?select=*&id=eq.'+id);
+  if(!own.length)return{blocked:'none'};
+  const p=own[0];if(p.statut!=='actif'){return{blocked:p.statut}}
+  const role=p.role,ks=Object.keys(colls).filter(k=>k!=='log'||role==='admin').filter(k=>k!=='codes'||['admin','commercial'].includes(role));
+  const res=await Promise.all(ks.map(k=>k==='log'?rest('log?'+colls.log.sel+'&limit=500'):restAll(colls[k].t,colls[k].sel)));
+  ks.forEach((k,i)=>colls[k].load(res[i]));
+  if(!ks.includes('log'))db.log=[];
+  if(!ks.includes('codes'))db.codes=[];
+  normalize();takeSnap();lastPull=Date.now();
+  return{ok:1};
+}
+function resetData(){['users','modules','evals','apps','codes','archives','docs','cours','log'].forEach(k=>db[k]=[]);snap={};dirty=false}
+async function ensureFile(k,it){
+  if(!SB||!it||it.data||!it.hasFile)return;
+  const r=await rest(colls[k].t+'?select=file_data&id=eq.'+it.id);it.data=(r[0]&&r[0].file_data)||'';
+}
+const sbIsFirst=()=>SB&&!!ui.setup;
+const sbSignup=(em,pw,meta)=>sbRaw('/auth/v1/signup',{method:'POST',auth:false,body:{email:em,password:pw,data:meta}});
+async function sbLoadPublic(){
+  try{const st=await rest('settings?select=key,data&is_public=eq.true',{auth:false});st.forEach(r=>Object.assign(db.settings,r.data))}catch(e){ui.err=e.msg||''}
+  try{ui.setup=!!await rpc('needs_setup',{},false)}catch(e){}
+}
+setInterval(async()=>{
+  if(!SB||!tok||!me()||dirty||pushing||document.hidden)return;
+  const before=JSON.stringify(snap);
+  try{await pull();if(JSON.stringify(snap)!==before){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!$('#modal').classList.contains('open'))render()}}catch(e){}
+},60000);
+window.addEventListener('beforeunload',e=>{if(SB&&(dirty||pushing)){e.preventDefault();e.returnValue=''}});
+
+function save(){if(SB)return markDirty();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function normalize(){
   db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
+}
+async function sbRecovery(){
+  const h=location.hash;
+  if(/error_code=/.test(h)){history.replaceState(null,'',location.pathname+'#connexion');ui.err='Lien invalide ou expiré : demandez un nouveau lien.';return}
+  if(!/type=recovery/.test(h))return;
+  const p=new URLSearchParams(h.slice(1));
+  try{setTok({access:p.get('access_token'),refresh:p.get('refresh_token'),exp:Math.floor(Date.now()/1000)+(+p.get('expires_in')||3600)});
+    const u=await sbRaw('/auth/v1/user');tok.uid=u.id;setTok(tok);ui.recovery=true;history.replaceState(null,'',location.pathname+'#nouveau-mdp')}
+  catch(e){setTok(null);history.replaceState(null,'',location.pathname+'#connexion');ui.err='Lien invalide ou expiré : demandez un nouveau lien.'}
+}
+async function init(){
+  if(SB){
+    db=await seed();normalize();await sbRecovery();await sbLoadPublic();
+    if(tok&&!ui.recovery){try{const r=await pull();if(r.blocked){setTok(null);setS(null)}else setS(tok.uid)}catch(e){if(e.status===401||e.status===403){setTok(null);setS(null)}else ui.err=e.msg||''}}
+    else if(!tok)setS(null);
+    return;
+  }
+  try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!db||!db.users){db=await seed();save()}
+  normalize();
 }
 let sess=null;const getS=()=>{try{return localStorage.getItem(SKEY)}catch(e){return sess}};const setS=v=>{sess=v;try{v?localStorage.setItem(SKEY,v):localStorage.removeItem(SKEY)}catch(e){}};
 const me=()=>db.users.find(u=>u.id===getS());
 const byId=(arr,id)=>arr.find(x=>x.id===id);
 const apprenants=()=>db.users.filter(u=>u.role==='apprenant'&&u.statut==='actif');
 const S=()=>db.settings;
-const logAct=(act,detail)=>{try{const u=me();(db.log=db.log||[]).push({t:new Date().toISOString(),by:u?u.nom:'Inscription',act,detail:detail||''});if(db.log.length>1500)db.log.splice(0,db.log.length-1500)}catch(e){}};
+const logAct=(act,detail)=>{try{const u=me();(db.log=db.log||[]).push({id:uid(),t:new Date().toISOString(),by:u?u.nom:'Inscription',act,detail:detail||''});if(db.log.length>1500)db.log.splice(0,db.log.length-1500)}catch(e){}};
 const whoNom=id=>(byId(db.users,id)||{}).nom||'';
 function invalidate(aid){const u=byId(db.users,aid);if(u)u.valide=false}
 
@@ -312,9 +467,10 @@ async function render(){
   const u=me();
   const app=$('#app');
   const ANCH=['formations','espace','contact'];
-  if(['','connexion','inscription',...ANCH].includes(route)){
-    if(u&&['connexion','inscription'].includes(route)){return go(home(u.role))}
-    app.innerHTML=route==='connexion'||(route==='inscription'&&!DEMO&&!db.users.length)?pgLogin():route==='inscription'?pgSignup():pgHome(u);
+  if(['','connexion','inscription','mdp-oublie','nouveau-mdp',...ANCH].includes(route)){
+    if(u&&['connexion','inscription','mdp-oublie'].includes(route)){return go(home(u.role))}
+    if(route==='nouveau-mdp'&&!ui.recovery)return go('connexion');
+    app.innerHTML=route==='mdp-oublie'?pgForgot():route==='nouveau-mdp'?pgNewPwd():route==='connexion'||(route==='inscription'&&isFirst())?pgLogin():route==='inscription'?pgSignup():pgHome(u);
     if(ANCH.includes(route))setTimeout(()=>document.getElementById(route)?.scrollIntoView({behavior:'smooth',block:'start'}),30);
     else window.scrollTo(0,0);
     return;
@@ -394,8 +550,21 @@ function pgHome(u){
    <div><h3>Accès</h3><p><a href="#connexion">Se connecter</a></p><p><a href="#inscription">Créer un compte</a></p></div></div>
    <div class="copy">© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par Notia</div></footer>`;
 }
+const isFirst=()=>DEMO?false:SB?!!ui.setup:!db.users.length;
+const brandTop=()=>`<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Notia</span></a></div>`;
+function pgForgot(){
+  return `${brandTop()}<div class="auth"><div class="card"><h1>Mot de passe oublié</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
+  <p class="muted">Indiquez l'adresse e-mail de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+  <form data-form="forgot"><label>E-mail</label><input name="email" type="email" required autocapitalize="off" autocomplete="username"><p><button class="btn" style="width:100%">Envoyer le lien</button></p></form>
+  <p class="muted"><a href="#connexion">Retour à la connexion</a></p></div></div>`;
+}
+function pgNewPwd(){
+  return `${brandTop()}<div class="auth"><div class="card"><h1>Nouveau mot de passe</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
+  <form data-form="newPwd"><label>Nouveau mot de passe (6 caractères min.)</label><input name="pwd" type="password" minlength="6" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
+  <p><button class="btn" style="width:100%">Enregistrer</button></p></form></div></div>`;
+}
 function pgLogin(){
-  const first=!DEMO&&!db.users.length;
+  const first=isFirst();
   return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Notia</span></a></div>
   <div class="auth"><div class="card">${first?`<h1>Première utilisation</h1><p class="muted">Aucun compte n'existe encore. Créez le compte du premier administrateur (direction).</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <form data-form="setup"><div class="row"><div><label>Prénom</label><input name="prenom" required autocomplete="given-name"></div><div><label>Nom</label><input name="nom" required autocomplete="family-name"></div></div><label>Adresse e-mail</label><input name="email" type="email" required autocapitalize="off">
@@ -404,7 +573,7 @@ function pgLogin(){
   <form data-form="login"><label>E-mail</label><input name="email" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
   <label>Mot de passe</label><input name="pwd" type="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off">
   <p><button class="btn" style="width:100%">Se connecter</button></p></form>
-  <p class="muted">Pas de compte ? <a href="#inscription">Créer un compte</a></p>`}
+  ${SB?'<p class="muted"><a href="#mdp-oublie">Mot de passe oublié ?</a></p>':''}<p class="muted">Pas de compte ? <a href="#inscription">Créer un compte</a></p>`}
   ${DEMO?`<hr style="border:0;border-top:1px solid var(--bd);margin:1rem 0"><p class="muted" style="margin:.2rem 0 .5rem"><b>Accès rapide (démonstration)</b></p>
   <div class="actions"><button type="button" class="btn sec sm" data-act="demo" data-e="admin@ecole.fr" data-p="admin123">Direction</button>
   <button type="button" class="btn sec sm" data-act="demo" data-e="rh@ecole.fr" data-p="demo1234">RH</button>
@@ -702,7 +871,7 @@ function pgLib(u){
   const up=['admin','rh'].includes(u.role);
   return banner(u,'Documents de l\'école')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   ${up?`<div class="card"><h2>Ajouter un document</h2><form data-form="addDoc"><div class="row"><div><label>Titre</label><input name="nom" required></div><div><label>Catégorie</label><select name="cat">${DOC_CATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><div><label>Destinataires</label><select name="aud">${Object.entries(DOC_AUD).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div></div>
-  <label>Fichier (PDF, image, Word ou Excel — 1,2 Mo maximum dans cette version)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" required><p><button class="btn">Publier le document</button></p></form></div>`:''}
+  <label>Fichier (PDF, image, Word ou Excel — ${FILEMAXT} maximum${SB?'':' dans cette version'})</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" required><p><button class="btn">Publier le document</button></p></form></div>`:''}
   <div class="card"><h2>Documents disponibles</h2>${docTable(u,up)}</div>`;
 }
 function pgDirectory(u){
@@ -717,7 +886,7 @@ function pgCours(u){
   const ids=new Set(mods.map(m=>m.id)),canDel=c=>u.role==='admin'||c.by===u.id;
   const row=c=>`<tr><td><b>${esc(c.titre)}</b>${c.desc?'<br><small class="muted">'+esc(c.desc)+'</small>':''}</td><td>${c.url?'Lien':esc(kb(c.size))}</td><td>${esc(fmtDate(c.date))}</td><td class="actions">${c.url?`<a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>`:`<button class="btn sm" data-act="coursDl" data-id="${c.id}">Télécharger</button>`}${!stu&&canDel(c)?`<button class="btn sm ko" data-act="coursDel" data-id="${c.id}">Supprimer</button>`:''}</td></tr>`;
   const form=!stu&&mods.length?`<div class="card"><h2>Ajouter un cours</h2><p class="muted">Déposez un fichier ou indiquez un lien (vidéo, site, dossier partagé). Les étudiants concernés le retrouvent dans « Mes cours ».</p><form data-form="addCours"><div class="row"><div><label>Module</label><select name="moduleId">${mods.map(m=>`<option value="${m.id}">${esc(m.nom)}${m.annee?' ('+esc(m.annee)+')':''}${mForms(m).length?' - '+esc(mForms(m).join(', ')):''}</option>`).join('')}</select></div><div><label>Titre</label><input name="titre" required></div></div>
-  <label>Description (facultatif)</label><input name="desc"><div class="row"><div><label>Fichier (PDF, image, Word, Excel, PowerPoint — 1,2 Mo maximum)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div><div><label>ou lien</label><input name="url" placeholder="https://…" autocapitalize="off"></div></div><p><button class="btn">Publier le cours</button></p></form></div>`:(!stu?'<div class="card muted">Aucun module ne vous est attribué : demandez à la Direction de vous en attribuer un.</div>':'');
+  <label>Description (facultatif)</label><input name="desc"><div class="row"><div><label>Fichier (PDF, image, Word, Excel, PowerPoint — ${FILEMAXT} maximum)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div><div><label>ou lien</label><input name="url" placeholder="https://…" autocapitalize="off"></div></div><p><button class="btn">Publier le cours</button></p></form></div>`:(!stu?'<div class="card muted">Aucun module ne vous est attribué : demandez à la Direction de vous en attribuer un.</div>':'');
   return banner(u,stu?'Mes cours':'Cours')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${form}
   ${mods.map(m=>{const l=db.cours.filter(c=>c.moduleId===m.id);if(stu&&!l.length)return '';return `<div class="card"><h2>${esc(m.nom)} <small class="muted">${esc((byId(db.users,m.formateurId)||{}).nom||'')}${m.annee?' · '+esc(m.annee):''}${mForms(m).length?' · '+esc(mForms(m).join(', ')):''}</small></h2>${l.length?`<div class="tw"><table class="vt"><tr><th>Cours</th><th>Type / taille</th><th>Ajouté le</th><th></th></tr>${l.map(row).join('')}</table></div>`:'<p class="muted">Aucun cours déposé pour ce module.</p>'}</div>`}).join('')||'<div class="card muted">Aucun cours disponible pour le moment.</div>'}`;
 }
@@ -919,7 +1088,7 @@ function pgUsers(u,title){
   <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}<div>${svcSel('data-change="ys"',ui.ys||'','Tous les services')}</div></div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / service</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
   <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label>`:svcSel(`data-change="service" data-id="${x.id}"`,x.service||'')}</td>
-  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
+  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
 }
 function pgModules(){
   const fs=db.users.filter(u=>u.role==='formateur'&&u.statut==='actif');
@@ -1000,25 +1169,26 @@ const A={
   exportLog(){if(me().role!=='admin')return;exportRows('historique',[['Date','Par','Action','Détail'],...(db.log||[]).slice().reverse().map(x=>[new Date(x.t).toLocaleString('fr-FR'),x.by,x.act,x.detail])])},
   impStuTpl(){exportRows('modele-import-etudiants',[['Prénom','Nom','E-mail','Formation','Année','Mode','Date de naissance'],['Camille','Durand','camille.durand@exemple.fr',S().formations[0]||'',ANNEES()[0]||'',MODES()[0]||'','15/03/2004']])},
   impNotesTpl(){exportRows('modele-import-notes',[['E-mail','Module','Évaluation','Note','Barème','Date'],['camille.durand@exemple.fr',(db.modules[0]||{}).nom||'Module','Contrôle 1','14,5','20','15/11/2026']])},
-  async impStuGo(){if(!canManage(me(),'apprenant')||!ui.imp||ui.imp.kind!=='stu')return;const creds=[];
-    for(const r of ui.imp.rows){const pw=randPw();db.users.push({id:uid(),prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,email:r.email,pwd:await hash(pw),role:'apprenant',demande:'apprenant',fonction:'',statut:'actif',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,valide:false});creds.push([r.prenom+' '+r.nom,r.email,pw])}
-    logAct('Import d\'étudiants',creds.length+' compte(s) créé(s)');save();ui.creds=creds;ui.imp=null;
-    openModal(`<h2>${creds.length} compte(s) créé(s)</h2><p>Voici les mots de passe provisoires. <b>Ils ne seront plus affichés</b> : téléchargez la liste et transmettez à chaque étudiant son accès (il pourra le modifier dans « Mon profil »).</p>
+  async impStuGo(){if(!canManage(me(),'apprenant')||!ui.imp||ui.imp.kind!=='stu')return;const creds=[],fails=[];
+    for(const r of ui.imp.rows){const pw=randPw();if(SB){try{await rpc('admin_create_user',{p_email:r.email,p_password:pw,p_role:'apprenant',p_data:{prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,fonction:'',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,demande:'apprenant'}});creds.push([r.prenom+' '+r.nom,r.email,pw])}catch(e){fails.push(r.email+' ('+e.msg+')')}continue}db.users.push({id:uid(),prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,email:r.email,pwd:await hash(pw),role:'apprenant',demande:'apprenant',fonction:'',statut:'actif',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,valide:false});creds.push([r.prenom+' '+r.nom,r.email,pw])}
+    if(SB)await pull();logAct('Import d\'étudiants',creds.length+' compte(s) créé(s)');save();ui.creds=creds;ui.imp=null;
+    openModal(`<h2>${creds.length} compte(s) créé(s)</h2>${fails.length?'<div class="err">Non créés : '+esc(fails.join(' ; '))+'</div>':''}<p>Voici les mots de passe provisoires. <b>Ils ne seront plus affichés</b> : téléchargez la liste et transmettez à chaque étudiant son accès (il pourra le modifier dans « Mon profil »).</p>
     <div class="tw" style="max-height:260px;overflow:auto"><table class="vt"><tr><th>Étudiant</th><th>E-mail</th><th>Mot de passe provisoire</th></tr>${creds.map(c=>`<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td><b style="font-family:monospace">${esc(c[2])}</b></td></tr>`).join('')}</table></div>
     <p class="actions" style="margin-top:1rem"><button class="btn" data-act="impCreds">Télécharger la liste (Excel)</button><button class="btn sec" data-act="close">Fermer</button></p>`);render()},
   impCreds(){if(!ui.creds||!canManage(me(),'apprenant'))return;exportRows('identifiants-etudiants',[['Étudiant','E-mail','Mot de passe provisoire'],...ui.creds])},
   impNotesGo(){const u=me();if(!['admin','formateur'].includes(u.role)||!ui.imp||ui.imp.kind!=='notes')return;
     ui.imp.rows.forEach(r=>{if(u.role==='formateur'&&!myMods(u).some(m=>m.id===r.moduleId))return;db.evals.push({id:uid(),apprenantId:r.apprenantId,moduleId:r.moduleId,nom:r.nom,note:r.note,max:r.max,note20:r.note/r.max*20,ay:curAy(),date:r.date||new Date().toISOString().slice(0,10),pub:false});invalidate(r.apprenantId)});
     logAct('Import de notes',ui.imp.rows.length+' note(s) importée(s) en brouillon');save();const n=ui.imp.rows.length;ui.imp=null;closeModal();ui.err='';ui.msg=n+' note(s) importée(s) en brouillon : vérifiez-les puis publiez-les.';render()},
-  coursDl(t){const c=byId(db.cours,t.dataset.id),m=c&&byId(db.modules,c.moduleId),u=me();if(!c||!c.data||!m)return;if(u.role==='apprenant'&&!applies(m,u))return;if(u.role==='formateur'&&m.formateurId!==u.id)return;const b=atob(c.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:c.data.slice(5,c.data.indexOf(';'))}),c.name)},
+  async coursDl(t){const c=byId(db.cours,t.dataset.id),m=c&&byId(db.modules,c.moduleId),u=me();if(!c||!m||!(c.data||c.hasFile))return;if(u.role==='apprenant'&&!applies(m,u))return;if(u.role==='formateur'&&m.formateurId!==u.id)return;await ensureFile('cours',c);if(!c.data)return;const b=atob(c.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:c.data.slice(5,c.data.indexOf(';'))}),c.name)},
   async coursDel(t){const c=byId(db.cours,t.dataset.id),u=me();if(!c||u.role==='apprenant'||(u.role!=='admin'&&c.by!==u.id))return;if(!await ask('Supprimer ce cours ?'))return;db.cours=db.cours.filter(x=>x.id!==c.id);save();render()},
-  docDl(t){const d=byId(db.docs,t.dataset.id);if(!d||!docSee(d,me()))return;const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:d.data.slice(5,d.data.indexOf(';'))}),d.name)},
+  async docDl(t){const d=byId(db.docs,t.dataset.id);if(!d||!docSee(d,me()))return;await ensureFile('docs',d);if(!d.data)return;const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:d.data.slice(5,d.data.indexOf(';'))}),d.name)},
   async docDel(t){if(!['admin','rh'].includes(me().role))return;if(!await ask('Supprimer ce document ?'))return;db.docs=db.docs.filter(x=>x.id!==t.dataset.id);save();render()},
   bulkMode(){const v=$('#bulkmode').value;if(!v||!MANAGE[me().role].includes('apprenant'))return;let n=0;apprenants().forEach(a=>{if(!a.mode){a.mode=v;n++}});save();ui.msg=n+' étudiant(s) : '+v+'.';render()},
   jurySuggest(){if(me().role!=='admin')return;let n=0;apprenants().forEach(a=>{const g=general(a.id);if(!a.decision&&g!=null){a.decision=g>=10?'admis':'ajourne';n++}});save();toast(n?n+' décision(s) pré-remplie(s)':'Rien à pré-remplir');render()},
   pdf(){const j=ui.job;if(!j)return;toast('Génération du PDF…');makePdf(j.title,j.draw,j.opt||{}).then(b=>savePdf(b,j.name)).catch(e=>{console.error(e);toast('Erreur lors de la génération du PDF')})},
   async demo(t){await F.login({email:{value:t.dataset.e},pwd:{value:t.dataset.p}})},
-  logout(){setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:''};go('')},
+  async logout(m){if(SB){if(dirty)try{await flush()}catch(e){}dirty=false;try{if(tok)await sbRaw('/auth/v1/logout',{method:'POST'})}catch(e){}setTok(null);resetData()}setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:typeof m==='string'?m:''};go('')},
+  resetPwd(t){const x=byId(db.users,t.dataset.id);if(!x||!canManage(me(),x.role))return;openModal(`<h2>Nouveau mot de passe — ${esc(x.nom)}</h2><form data-form="resetPwd" data-id="${x.id}"><label>Mot de passe provisoire</label><input name="pw" value="${randPw()}" minlength="6" required style="font-family:monospace"><p class="muted">Transmettez-le à la personne : elle pourra le changer dans « Mon profil ».</p><p class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
   setStatut(t){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)&&!canManage(me(),u.demande||u.role))return;
     if(t.dataset.v==='actif'){const r=document.querySelector(`[data-roleof="${u.id}"]`),g=document.querySelector(`[data-groupeof="${u.id}"]`),an=document.querySelector(`[data-anneeof="${u.id}"]`);if(an&&u.role!=='autre')u.annee=an.value;const mo=document.querySelector(`[data-modeof="${u.id}"]`);if(mo)u.mode=mo.value;const sv=document.querySelector(`[data-serviceof="${u.id}"]`);if(sv)u.service=sv.value;
       if(r){if(!canManage(me(),r.value))return;u.role=r.value}if(g&&u.role==='apprenant')u.groupe=g.value;if(u.role!=='apprenant')u.groupe=''}
@@ -1134,6 +1304,16 @@ document.addEventListener('change',e=>{
 });
 const F={
   async login(f){
+    if(SB){
+      const em=f.email.value.trim().toLowerCase();
+      try{
+        setTok(tokFrom(await sbRaw('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email:em,password:f.pwd.value}})));
+        const r=await pull();
+        if(r.blocked){setTok(null);ui.err=r.blocked==='en_attente'?"Votre compte est en attente d'activation par l'administrateur.":r.blocked==='refuse'?"Votre inscription n'a pas été acceptée.":"Ce compte n'a pas de profil dans l'école : contactez l'administration.";return render()}
+        ui.err='';setS(tok.uid);go(home(me().role));
+      }catch(e){setTok(null);ui.err=e.msg;render()}
+      return;
+    }
     const em=f.email.value.trim().toLowerCase(),u=db.users.find(x=>x.email.toLowerCase()===em);
     if(!u||u.pwd!==await hash(f.pwd.value)){ui.err='E-mail ou mot de passe incorrect.';return render()}
     if(u.statut==='en_attente'){ui.err="Votre compte est en attente d'activation par l'administrateur.";return render()}
@@ -1156,12 +1336,37 @@ const F={
     save();render();
   },
   async setup(f){
+    if(SB){
+      if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
+      const em=f.email.value.trim().toLowerCase();
+      try{
+        let j=await sbSignup(em,f.pwd.value,{...nameOf(f),fonction:'Direction',demande:'autre'});
+        if(!j.access_token)j=await sbRaw('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email:em,password:f.pwd.value}});
+        setTok(tokFrom(j));const r=await pull();setS(tok.uid);
+        if(r.blocked||!me()||me().role!=='admin'){setTok(null);setS(null);ui.setup=false;ui.err="Un administrateur existe déjà : connectez-vous ou créez un compte.";return render()}
+        ui.setup=false;ui.err='';snap.settings={};save();go(home('admin'));
+      }catch(e){ui.err=e.msg;render()}
+      return;
+    }
     if(db.users.length)return render();
     if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
     const u={id:uid(),...nameOf(f),email:f.email.value.trim().toLowerCase(),pwd:await hash(f.pwd.value),role:'admin',statut:'actif',groupe:'',fonction:'Direction',valide:false};
     db.users.push(u);save();ui.err='';setS(u.id);go(home('admin'));
   },
   async signup(f){
+    if(SB){
+      if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
+      const em=f.email.value.trim().toLowerCase(),d=['apprenant','formateur','commercial','autre'].includes(f.demande.value)?f.demande.value:'apprenant',code=(f.code&&f.code.value||'').trim().toUpperCase();
+      try{
+        if(d==='apprenant'){
+          if(code){if(!await rpc('check_code',{p_code:code},false)){ui.err="Ce code d'inscription n'est pas valide ou n'est plus disponible.";return render()}}
+          else if(S().codeRequis!==false){ui.err="Le code d'inscription est obligatoire pour les étudiants.";return render()}
+        }
+        await sbSignup(em,f.pwd.value,{...nameOf(f),fonction:f.fonction.value.trim(),demande:d,code:d==='apprenant'?code:'',groupe:f.groupe?f.groupe.value:'',annee:f.annee?f.annee.value:'',mode:f.mode?f.mode.value:''});
+        ui.err='';ui.msg=(d==='apprenant'&&code&&S().autoCode)?"Compte créé et activé : vous pouvez vous connecter.":"Demande envoyée. L'administration doit valider votre compte et vous attribuer vos accès avant votre première connexion.";ui.keep=true;go('connexion');
+      }catch(e){ui.err=e.msg;render()}
+      return;
+    }
     const em=f.email.value.trim().toLowerCase();
     if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
     if(db.users.some(x=>x.email.toLowerCase()===em)){ui.err='Cet e-mail est déjà utilisé.';return render()}
@@ -1179,14 +1384,31 @@ const F={
     db.users.push({id:uid(),...nameOf(f),email:em,pwd:await hash(f.pwd.value),role:d,demande:d,fonction:f.fonction.value.trim(),statut,groupe,annee,mode,codeId,valide:false});
     save();ui.err='';ui.msg=statut==='actif'?"Compte créé et activé : vous pouvez vous connecter.":"Demande envoyée. L'administration doit valider votre compte et vous attribuer vos accès avant votre première connexion.";ui.keep=true;go('connexion');
   },
+  async forgot(f){
+    if(!SB){ui.err='Disponible uniquement sur la version hébergée de Notia.';return render()}
+    try{await sbRaw('/auth/v1/recover?redirect_to='+qe(location.origin+location.pathname),{method:'POST',auth:false,body:{email:f.email.value.trim().toLowerCase()}})}
+    catch(e){if(e.code==='network'||e.status===429||e.code==='over_email_send_rate_limit'){ui.err=e.msg;return render()}}
+    ui.err='';ui.msg="Si cette adresse correspond à un compte, un e-mail de réinitialisation vient d'être envoyé (pensez à vérifier les courriers indésirables).";render();
+  },
+  async newPwd(f){
+    if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
+    try{await sbRaw('/auth/v1/user',{method:'PUT',body:{password:f.pwd.value}})}catch(e){ui.err=e.msg;return render()}
+    setTok(null);setS(null);ui.recovery=false;ui.err='';ui.msg='Mot de passe modifié : vous pouvez vous connecter.';ui.keep=true;go('connexion');
+  },
+  async resetPwd(f){
+    const x=byId(db.users,f.dataset.id);if(!x||!canManage(me(),x.role))return;const pw=f.pw.value;
+    if(SB){try{await rpc('admin_set_password',{p_user:x.id,p_password:pw})}catch(e){toast(e.msg);return}}else{x.pwd=await hash(pw);save()}
+    logAct('Mot de passe réinitialisé',x.nom);closeModal();ui.err='';ui.msg=`Mot de passe de <b>${esc(x.nom)}</b> modifié. Mot de passe provisoire : <b>${esc(pw)}</b> — à lui transmettre.`;render();
+  },
   async profile(f){
-    const u=me();Object.assign(u,nameOf(f));if(f.fonction)u.fonction=f.fonction.value.trim();if(f.naissance)u.naissance=f.naissance.value;if(f.pwd.value)u.pwd=await hash(f.pwd.value);save();ui.msg='Profil mis à jour.';ui.err='';render();
+    const u=me();Object.assign(u,nameOf(f));if(f.fonction)u.fonction=f.fonction.value.trim();if(f.naissance)u.naissance=f.naissance.value;if(f.pwd.value){if(SB){try{await sbRaw('/auth/v1/user',{method:'PUT',body:{password:f.pwd.value}})}catch(e){ui.err=e.msg;return render()}}else u.pwd=await hash(f.pwd.value)}save();ui.msg='Profil mis à jour.';ui.err='';render();
   },
   async addUser(f){
     const em=f.email.value.trim().toLowerCase(),pw=f.pwd.value;
     if(db.users.some(x=>x.email.toLowerCase()===em)){ui.err='Cet e-mail est déjà utilisé.';return render()}
-    const id=uid(),role=f.role.value;if(!canManage(me(),role))return;
-    db.users.push({id,...nameOf(f),email:em,pwd:await hash(pw),role,fonction:f.fonction.value.trim(),service:role==='apprenant'?'':f.service.value,statut:'actif',groupe:role==='apprenant'?(S().formations[0]||''):'',annee:role==='apprenant'?ANNEES()[0]:'',valide:false});
+    let id=uid();const role=f.role.value;if(!canManage(me(),role))return;
+    if(SB){try{id=await rpc('admin_create_user',{p_email:em,p_password:pw,p_role:role,p_data:{...nameOf(f),fonction:f.fonction.value.trim(),service:role==='apprenant'?'':f.service.value,groupe:role==='apprenant'?(S().formations[0]||''):'',annee:role==='apprenant'?ANNEES()[0]:'',demande:role}});await pull()}catch(e){ui.err=e.msg;return render()}}
+    if(!SB)db.users.push({id,...nameOf(f),email:em,pwd:await hash(pw),role,fonction:f.fonction.value.trim(),service:role==='apprenant'?'':f.service.value,statut:'actif',groupe:role==='apprenant'?(S().formations[0]||''):'',annee:role==='apprenant'?ANNEES()[0]:'',valide:false});
     if(role==='formateur'&&me().role==='admin')new FormData(f).getAll('mods').forEach(mid=>byId(db.modules,mid).formateurId=id);
     save();ui.err='';ui.msg=`Compte créé pour <b>${esc(em)}</b>. Mot de passe provisoire : <b>${esc(pw)}</b> — à transmettre à la personne, qui pourra le changer dans « Mon profil ».`;render();
   },
@@ -1197,7 +1419,7 @@ const F={
   titres(f){const t={};S().formations.forEach((g,i)=>{const v=f['t'+i].value.trim();if(v)t[g]=v});S().titres=t;S().cfa=f.cfa.value.trim();save();ui.msg='Intitulés enregistrés.';render()},
   async addDoc(f){
     if(!['admin','rh'].includes(me().role))return;const file=f.file.files[0];if(!file)return;
-    if(file.size>1200000){ui.err='Ce fichier dépasse 1,2 Mo. Dans cette version les documents sont stockés dans le navigateur ; la version hébergée acceptera des fichiers plus lourds.';return render()}
+    if(file.size>FILEMAX){ui.err='Ce fichier dépasse '+FILEMAXT+'.'+(SB?'':' Dans cette version les documents sont stockés dans le navigateur ; la version hébergée acceptera des fichiers plus lourds.')+'';return render()}
     const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)});
     db.docs.push({id:uid(),nom:f.nom.value.trim(),cat:f.cat.value,aud:f.aud.value,name:file.name,size:file.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
     try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.docs.pop();ui.err="Espace de stockage du navigateur plein : supprimez un document ou utilisez un fichier plus léger.";return render()}
@@ -1208,7 +1430,7 @@ const F={
     if(!file&&!url){ui.err='Ajoutez un fichier ou un lien.';return render()}
     if(file&&url){ui.err='Choisissez un fichier ou un lien, pas les deux.';return render()}
     if(url&&!/^https?:\/\//i.test(url)){ui.err='Le lien doit commencer par http:// ou https://';return render()}
-    if(file&&file.size>1200000){ui.err='Ce fichier dépasse 1,2 Mo. Utilisez un lien (dossier partagé, vidéo) ou un fichier plus léger : la version hébergée acceptera des fichiers plus lourds.';return render()}
+    if(file&&file.size>FILEMAX){ui.err='Ce fichier dépasse '+FILEMAXT+'. Utilisez un lien (dossier partagé, vidéo) ou un fichier plus léger.'+(SB?'':' La version hébergée acceptera des fichiers plus lourds.');return render()}
     const c={id:uid(),moduleId:m.id,titre:f.titre.value.trim(),desc:f.desc.value.trim(),date:new Date().toISOString().slice(0,10),by:u.id,byNom:u.nom};
     if(file){c.name=file.name;c.size=file.size;c.data=await fileData(file)}else c.url=url;
     db.cours.push(c);
