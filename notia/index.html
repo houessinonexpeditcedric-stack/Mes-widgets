@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Notia — Gestion des notes</title>
+<title>Excellentia Campus — Espace en ligne</title>
 <style>
 :root{--p:#176e6a;--p2:#0f5753;--pl:#e2f3f2;--teal:#39aaa6;--or:#fe9d2a;--gold:#f2b400;--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#667085;--bd:#dde3ee;--g:#157f3b;--o:#c76a00;--r:#c62828;--gb:#e3f4e9;--ob:#fdeed9;--rb:#fbe4e4}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -168,11 +168,9 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 
 .h-back{display:flex;align-items:center;gap:.4rem;color:var(--p);text-decoration:none;font-weight:600;font-size:.92rem;border:1px solid var(--bd);border-radius:8px;padding:.4em .9em}.h-back:hover{background:var(--pl)}
 .h-land{min-height:calc(100vh - 330px);display:grid;align-items:center;background:radial-gradient(900px 420px at 80% 0%,rgba(57,170,166,.55),transparent 60%),linear-gradient(135deg,#0d4a47,#176e6a 60%,#1f8581);color:#fff;padding:3.5rem 0}
-.h-box{max-width:720px;margin:0 auto;text-align:center}.h-box h1{color:#fff;font-size:clamp(1.7rem,4vw,2.6rem);letter-spacing:-.02em}.h-box .h-lead{margin:0 auto;max-width:560px}.h-box .h-cta{justify-content:center}
+.h-box{max-width:720px;margin:0 auto;text-align:center}.h-box h1,.h-box .h-lead{text-wrap:balance}.h-box h1{color:#fff;font-size:clamp(1.7rem,4vw,2.6rem);letter-spacing:-.02em}.h-box .h-lead{margin:0 auto;max-width:560px}.h-box .h-cta{justify-content:center}
 .h-feats{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin:1.8rem 0 0;padding:0}.h-feats li{display:flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:30px;padding:.45em 1em;font-size:.9rem}
 .h-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-top:1.8rem;padding-top:1.4rem;border-top:1px solid rgba(255,255,255,.2)}.h-links .btn{display:inline-flex;align-items:center;gap:.45rem}
-.h-notia{margin-left:.3rem;padding:.15em .65em;border-radius:20px;background:var(--or);color:#1b2433;font-size:.8rem!important;font-weight:800;letter-spacing:.02em}
-@media(max-width:480px){.h-top .brand span:not(.h-notia){display:none}}
 </style>
 </head>
 <body>
@@ -182,6 +180,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 <script>
 'use strict';
 /* ========== Utilitaires ========== */
+const APP='Excellentia Campus';
 const DEMO=false; /* true = version de démonstration (comptes fictifs et accès rapide) */
 const KEY=DEMO?'notia_demo_db3':'notia_prod_db3', SKEY=DEMO?'notia_demo_session':'notia_prod_session';
 const $=s=>document.querySelector(s);
@@ -533,12 +532,12 @@ async function render(){
   pages['adm-journal']=pgJournal;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});
   const body=pages[route](u);
-  app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>Notia</span></div>
+  app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
    <nav>${NAV[u.role].map(n=>`<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
    <div class="who"><span class="av">${esc(u.nom.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase())}</span><b>${esc(u.nom)}</b><br><span class="muted" style="color:#a8dcd9">${ROLES[u.role]}</span>
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
-   <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>Notia</div><div class="page">${body}</div></div></div>`;
+   <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP}</div><div class="page">${body}</div></div></div>`;
 }
 window.addEventListener('hashchange',()=>{ui.open=false;if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
 
@@ -580,20 +579,20 @@ const siteUrl=()=>{const u=(S().siteUrl||SITE_DEF).trim();return /^https?:\/\//i
 const livretUrl=()=>{const u=(S().livretUrl||'').trim();return /^https?:\/\//i.test(u)?u:''};
 function pgHome(u){
   const s=S(),go2=u?`#${home(u.role)}`:'#connexion',site=siteUrl(),liv=livretUrl();
-  return `<header class="h-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${esc(s.nom)}</span><span class="h-notia">Notia</span></a>
+  return `<header class="h-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a>
    ${site?`<a class="h-back" href="${esc(site)}" rel="noopener">${ico('globe',16)}<span>Site de l'école</span></a>`:''}</div></header>
   <section class="h-land"><div class="h-in"><div class="h-box">
-   <span class="h-pill">${esc(s.nom)}</span><h1>Notia, votre espace en ligne</h1>
-   <p class="h-lead">Bienvenue sur Notia, l'espace en ligne de ${esc(s.nom)} : consultez vos notes, votre relevé, vos cours et les documents de l'école, depuis votre téléphone ou votre ordinateur.</p>
+   <span class="h-pill">${esc(s.nom)}</span><h1>${APP}, votre espace en ligne</h1>
+   <p class="h-lead">Bienvenue sur ${APP}, l'espace en ligne de ${esc(s.nom)} : consultez vos notes, votre relevé, vos cours et les documents de l'école, depuis votre téléphone ou votre ordinateur.</p>
    <div class="h-cta"><a class="btn cta" href="${go2}">${u?'Accéder à mon espace':'Se connecter'}</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}</div>
    ${u?'':'<p class="h-sub" style="color:#cfe9e7">Première visite ? Munissez-vous du code d\'inscription remis par l\'école.</p>'}
    <ul class="h-feats"><li>${ico('award',20)}<span>Notes et moyennes</span></li><li>${ico('book',20)}<span>Relevé officiel</span></li><li>${ico('grid',20)}<span>Cours en ligne</span></li><li>${ico('briefcase',20)}<span>Documents de l'école</span></li></ul>
    ${(liv||site)?`<div class="h-links">${liv?`<a class="btn h-ghost" href="${esc(liv)}" target="_blank" rel="noopener">${ico('book',16)} Livret d'accueil</a>`:''}${site?`<a class="btn h-ghost" href="${esc(site)}" rel="noopener">${ico('globe',16)} Retour au site de l'école</a>`:''}</div>`:''}
   </div></div></section>
-  <footer class="h-foot" id="contact"><div class="h-in h-fg"><div><div class="brand">${logo()}<span>${esc(s.nom)}</span><span class="h-notia">Notia</span></div><p class="op">${esc(s.slogan||'')}</p></div>
+  <footer class="h-foot" id="contact"><div class="h-in h-fg"><div><div class="brand">${logo()}<span>${APP}</span></div><p class="op">${esc(s.slogan||'')}</p></div>
    <div><h3>Nous contacter</h3><p><span class="fi">${ico('pin',16)}</span>${esc(s.adresse)}</p><p><span class="fi">${ico('phone',16)}</span><a href="tel:${esc((s.tel||'').replace(/\s/g,''))}">${esc(s.tel)}</a></p><p><span class="fi">${ico('mail',16)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div>
    <div><h3>Liens utiles</h3>${site?`<p><a href="${esc(site)}" rel="noopener">Site de l'école</a></p>`:''}${liv?`<p><a href="${esc(liv)}" target="_blank" rel="noopener">Livret d'accueil</a></p>`:''}<p><a href="${go2}">${u?'Mon espace':'Se connecter'}</a></p>${u?'':'<p><a href="#inscription">Créer un compte</a></p>'}<p><a href="#confidentialite">Confidentialité et données personnelles</a></p></div></div>
-   <div class="h-in h-legal">${s.mentions?`<p>${esc(s.mentions)}</p>`:''}<p>© ${new Date().getFullYear()} ${esc(s.nom)} — Espace en ligne propulsé par Notia</p></div></footer>`;
+   <div class="h-in h-legal">${s.mentions?`<p>${esc(s.mentions)}</p>`:''}<p>© ${new Date().getFullYear()} ${esc(s.nom)} — ${APP}, espace en ligne de l'école</p></div></footer>`;
 }
 function pgPrivacy(u){
   const s=S(),dpo=s.dpo||s.email||'',cons=s.conservation||"la durée de la formation, puis les relevés de notes et attestations sont archivés pour la durée nécessaire à leur délivrance et à la justification des résultats (durée fixée par l'école)";
@@ -615,11 +614,11 @@ function pgPrivacy(u){
   <h2>Combien de temps ?</h2><p>Les données sont conservées pendant ${esc(cons)}.</p>
   <h2>Vos droits</h2>
   <p>Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, la limitation ou l'opposition au traitement, ainsi que leur portabilité. Vous pouvez télécharger vos données à tout moment depuis « Mon profil ». Pour exercer vos autres droits, écrivez à <a href="mailto:${esc(dpo)}">${esc(dpo)}</a>. En cas de difficulté, vous pouvez saisir la CNIL (<a href="https://www.cnil.fr" target="_blank" rel="noopener">cnil.fr</a>).</p>
-  <h2>Cookies</h2><p>Notia n'utilise aucun cookie publicitaire ni outil de mesure d'audience. Seul le stockage technique de votre navigateur sert à maintenir votre session connectée.</p>
+  <h2>Cookies</h2><p>${APP} n'utilise aucun cookie publicitaire ni outil de mesure d'audience. Seul le stockage technique de votre navigateur sert à maintenir votre session connectée.</p>
   </div></div>`;
 }
 const isFirst=()=>DEMO?false:SB?!!ui.setup:!db.users.length;
-const brandTop=()=>`<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Notia</span></a></div>`;
+const brandTop=()=>`<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a></div>`;
 function pgForgot(){
   return `${brandTop()}<div class="auth"><div class="card"><h1>Mot de passe oublié</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <p class="muted">Indiquez l'adresse e-mail de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
@@ -633,7 +632,7 @@ function pgNewPwd(){
 }
 function pgLogin(){
   const first=isFirst();
-  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Notia</span></a></div>
+  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a></div>
   <div class="auth"><div class="card">${first?`<h1>Première utilisation</h1><p class="muted">Aucun compte n'existe encore. Créez le compte du premier administrateur (direction).</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <form data-form="setup"><div class="row"><div><label>Prénom</label><input name="prenom" required autocomplete="given-name"></div><div><label>Nom</label><input name="nom" required autocomplete="family-name"></div></div><label>Adresse e-mail</label><input name="email" type="email" required autocapitalize="off">
   <label>Mot de passe (8 caractères min.)</label><input name="pwd" type="password" minlength="8" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
@@ -652,7 +651,7 @@ function pgLogin(){
 }
 function pgSignup(){
   const req=S().codeRequis!==false;
-  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Notia</span></a></div>
+  return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a></div>
   <div class="auth"><div class="card"><h1>Créer un compte</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <p class="muted">Créez votre compte avec votre adresse e-mail. L'administration vérifie votre demande, puis active votre compte et vous attribue vos accès. Vous ne pourrez vous connecter qu'après cette validation.</p>
   <form data-form="signup"><div class="row"><div><label>Prénom</label><input name="prenom" required autocomplete="given-name"></div><div><label>Nom</label><input name="nom" required autocomplete="family-name"></div></div>
@@ -758,7 +757,7 @@ class PdfDoc{
     obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
     obj(2,`<< /Type /Pages /Count ${this.pages.length} /Kids [${this.pages.map((_,i)=>`${pageBase+i*2+1} 0 R`).join(' ')}] >>`);
     ['Helvetica','Helvetica-Bold','Helvetica-Oblique'].forEach((f,i)=>obj(3+i,`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
-    obj(imgBase-1,`<< /Title <${pdfHex(this.title)}> /Producer (Notia) >>`);
+    obj(imgBase-1,`<< /Title <${pdfHex(this.title)}> /Producer (Excellentia Campus) >>`);
     this.imgs.forEach((im,i)=>{
       offs[imgBase+i]=off;
       push(`${imgBase+i} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`);
@@ -1211,7 +1210,7 @@ function pgSettings(){
   <p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Intitulés officiels des formations</h2><p class="muted">Cités sur les attestations et les relevés (diplôme, titre professionnel, niveau…).</p><form data-form="titres"><label>Inscrit(e) auprès de (facultatif, cité dans l'attestation)</label><input name="cfa" value="${esc(s.cfa||'')}" placeholder="Ex. : CFA ExF Education">
   ${s.formations.map((f,i)=>`<label>${esc(f)}</label><input name="t${i}" value="${esc(titreOf(f))}" placeholder="Intitulé officiel (facultatif)">`).join('')}<p><button class="btn">Enregistrer</button></p></form></div>
-  <div class="card"><h2>Liens vers le site de l'école</h2><p class="muted">Affichés sur la page d'accueil de Notia.</p><form data-form="liens"><label>Adresse du site de l'école</label><input name="site" type="url" value="${esc(s.siteUrl||SITE_DEF)}" placeholder="https://…"><label>Adresse du livret d'accueil (facultatif : page ou PDF en ligne)</label><input name="livret" type="url" value="${esc(s.livretUrl||'')}" placeholder="https://…"><p><button class="btn">Enregistrer</button></p></form></div>
+  <div class="card"><h2>Liens vers le site de l'école</h2><p class="muted">Affichés sur la page d'accueil d'${APP}.</p><form data-form="liens"><label>Adresse du site de l'école</label><input name="site" type="url" value="${esc(s.siteUrl||SITE_DEF)}" placeholder="https://…"><label>Adresse du livret d'accueil (facultatif : page ou PDF en ligne)</label><input name="livret" type="url" value="${esc(s.livretUrl||'')}" placeholder="https://…"><p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Confidentialité (RGPD)</h2><p class="muted">Texte de la page « Confidentialité et données personnelles », accessible à tous depuis le pied de page et l'inscription.</p><form data-form="rgpd"><label>Adresse de contact pour les données personnelles</label><input name="dpo" type="email" value="${esc(s.dpo||s.email||'')}"><label>Durée de conservation (phrase complétant « Les données sont conservées pendant… »)</label><textarea name="conservation" rows="3">${esc(s.conservation||'')}</textarea><p><a href="#confidentialite">Voir la page</a></p><p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Sauvegarde complète</h2><p class="muted">Télécharge un fichier unique contenant toutes les données de l'école (comptes sans mots de passe, modules, notes, appréciations, archives, documents et cours avec leurs fichiers, réglages, historique). À conserver en lieu sûr : il contient des données personnelles.</p><button class="btn" data-act="backup">Télécharger la sauvegarde</button></div>
   ${DEMO?`  <div class="card"><h2>Données</h2><p class="muted">Les données sont conservées dans ce navigateur. Vous pouvez tout réinitialiser avec les données de démonstration.</p><button class="btn ko sm" data-act="reset">Réinitialiser les données</button></div>`:''}`;
@@ -1262,17 +1261,17 @@ const A={
   async backup(){
     if(me().role!=='admin')return;toast('Préparation de la sauvegarde…');
     try{if(SB){for(const d of db.docs)await ensureFile('docs',d);for(const c of db.cours)await ensureFile('cours',c)}}catch(e){toast('Sauvegarde impossible : '+(e.msg||'erreur'));return}
-    const o={notia:'sauvegarde',version:1,date:new Date().toISOString(),ecole:S().nom,donnees:{...db,users:db.users.map(u=>strip(u,['pwd']))}};
+    const o={campus:'sauvegarde',version:1,date:new Date().toISOString(),ecole:S().nom,donnees:{...db,users:db.users.map(u=>strip(u,['pwd']))}};
     delete o.donnees.cours.hasFile;
     o.donnees.docs=db.docs.map(d=>strip(d,['hasFile']));o.donnees.cours=db.cours.map(c=>strip(c,['hasFile']));
-    await saveFile(new Blob([JSON.stringify(o)],{type:'application/json'}),'notia-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json');
+    await saveFile(new Blob([JSON.stringify(o)],{type:'application/json'}),'campus-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json');
     logAct('Sauvegarde complète téléchargée','');save();
   },
   async myData(){
-    const u=me(),id=u.id,o={notia:'mes-donnees',date:new Date().toISOString(),profil:strip(u,['pwd']),
+    const u=me(),id=u.id,o={campus:'mes-donnees',date:new Date().toISOString(),profil:strip(u,['pwd']),
       notes:db.evals.filter(e=>e.apprenantId===id&&e.pub!==false),appreciations:db.apps.filter(a=>a.apprenantId===id),
       archives:db.archives.map(a=>({ay:a.ay,date:a.date,releve:a.rows.find(r=>r.userId===id)})).filter(x=>x.releve)};
-    await saveFile(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'mes-donnees-notia.json');
+    await saveFile(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'mes-donnees-campus.json');
   },
   async logout(m){if(SB){if(dirty)try{await flush()}catch(e){}dirty=false;try{if(tok)await sbRaw('/auth/v1/logout',{method:'POST'})}catch(e){}setTok(null);resetData()}setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:typeof m==='string'?m:''};go('')},
   resetPwd(t){const x=byId(db.users,t.dataset.id);if(!x||!canManage(me(),x.role))return;openModal(`<h2>Nouveau mot de passe — ${esc(x.nom)}</h2><form data-form="resetPwd" data-id="${x.id}"><label>Mot de passe provisoire</label><input name="pw" value="${randPw()}" minlength="6" required style="font-family:monospace"><p class="muted">Transmettez-le à la personne : elle pourra le changer dans « Mon profil ».</p><p class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
@@ -1474,7 +1473,7 @@ const F={
   liens(f){if(me().role!=='admin')return;S().siteUrl=f.site.value.trim();S().livretUrl=f.livret.value.trim();save();ui.msg='Liens enregistrés.';render()},
   rgpd(f){if(me().role!=='admin')return;S().dpo=f.dpo.value.trim();S().conservation=f.conservation.value.trim();save();ui.msg='Informations de confidentialité enregistrées.';render()},
   async forgot(f){
-    if(!SB){ui.err='Disponible uniquement sur la version hébergée de Notia.';return render()}
+    if(!SB){ui.err='Disponible uniquement sur la version hébergée d\'Excellentia Campus.';return render()}
     try{await sbRaw('/auth/v1/recover?redirect_to='+qe(location.origin+location.pathname),{method:'POST',auth:false,body:{email:f.email.value.trim().toLowerCase()}})}
     catch(e){if(e.code==='network'||e.status===429||e.code==='over_email_send_rate_limit'){ui.err=e.msg;return render()}}
     ui.err='';ui.msg="Si cette adresse correspond à un compte, un e-mail de réinitialisation vient d'être envoyé (pensez à vérifier les courriers indésirables).";render();

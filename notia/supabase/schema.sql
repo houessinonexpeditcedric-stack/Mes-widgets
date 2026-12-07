@@ -1,5 +1,5 @@
 -- =====================================================================
---  Notia — schéma de la base de données (Supabase / PostgreSQL)
+--  Excellentia Campus — schéma de la base de données (Supabase / PostgreSQL)
 --  À coller en entier dans Supabase > SQL Editor, puis « Run ».
 --  Peut être relancé sans risque (idempotent) : il met à jour les règles.
 -- =====================================================================

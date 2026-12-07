@@ -1,14 +1,14 @@
-# Mise en ligne de Notia avec base de données partagée (Supabase)
+# Mise en ligne de Excellentia Campus avec base de données partagée (Supabase)
 
-La version hébergée de Notia partage les données entre tous les utilisateurs (direction, enseignants, étudiants…), gère les vrais comptes
+La version hébergée de Excellentia Campus partage les données entre tous les utilisateurs (direction, enseignants, étudiants…), gère les vrais comptes
 (connexion, « mot de passe oublié ») et stocke les documents et cours. Les pages de démonstration restent des démos locales.
 
 ## 1. Préparer Supabase (une seule fois)
 
 1. **Base de données** : Supabase → *SQL Editor* → *New query* → collez tout le contenu de `supabase/schema.sql` → *Run*.
    (Le script peut être relancé sans risque.)
-2. **Authentication → Sign In / Providers → Email** : désactivez **« Confirm email »** (l'école valide elle-même les comptes dans Notia).
-3. **Authentication → URL Configuration** : *Site URL* = l'adresse où Notia sera hébergé (étape 2), et ajoutez-la aussi dans *Redirect URLs*.
+2. **Authentication → Sign In / Providers → Email** : désactivez **« Confirm email »** (l'école valide elle-même les comptes dans Excellentia Campus).
+3. **Authentication → URL Configuration** : *Site URL* = l'adresse où Excellentia Campus sera hébergé (étape 2), et ajoutez-la aussi dans *Redirect URLs*.
 4. **Authentication → Rate limits / SMTP** : le service d'e-mail par défaut est limité (quelques e-mails par heure).
    Pour une vraie utilisation (mots de passe oubliés), configurez un SMTP de l'école (*Authentication → SMTP Settings*).
 5. Gardez la région **Europe** (RGPD). N'utilisez et ne partagez **jamais** la clé `service_role` / « secret » : seule la clé *publishable* est utilisée.
