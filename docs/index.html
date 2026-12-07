@@ -467,10 +467,10 @@ async function render(){
   const u=me();
   const app=$('#app');
   const ANCH=['formations','espace','contact'];
-  if(['','connexion','inscription','mdp-oublie','nouveau-mdp',...ANCH].includes(route)){
+  if(['','connexion','inscription','mdp-oublie','nouveau-mdp','confidentialite',...ANCH].includes(route)){
     if(u&&['connexion','inscription','mdp-oublie'].includes(route)){return go(home(u.role))}
     if(route==='nouveau-mdp'&&!ui.recovery)return go('connexion');
-    app.innerHTML=route==='mdp-oublie'?pgForgot():route==='nouveau-mdp'?pgNewPwd():route==='connexion'||(route==='inscription'&&isFirst())?pgLogin():route==='inscription'?pgSignup():pgHome(u);
+    app.innerHTML=route==='confidentialite'?pgPrivacy(u):route==='mdp-oublie'?pgForgot():route==='nouveau-mdp'?pgNewPwd():route==='connexion'||(route==='inscription'&&isFirst())?pgLogin():route==='inscription'?pgSignup():pgHome(u);
     if(ANCH.includes(route))setTimeout(()=>document.getElementById(route)?.scrollIntoView({behavior:'smooth',block:'start'}),30);
     else window.scrollTo(0,0);
     return;
@@ -547,8 +547,31 @@ function pgHome(u){
    <div class="ctaband"><div><h2>Prêt à construire votre avenir ?</h2><p>Connectez-vous à votre espace ou créez votre compte apprenant.</p></div><div class="actions"><a class="btn cta" href="#connexion">Se connecter</a><a class="btn ghost" href="#inscription">Créer un compte</a></div></div></div>
    <footer class="foot" id="contact"><div class="fin"><div><div class="brand">${logo()}<span>${esc(s.nom)}</span></div><p style="opacity:.8">${esc(s.slogan||'')}</p></div>
    <div><h3>Coordonnées</h3><p><span class="fi">${ico('pin',16)}</span>${esc(s.adresse)}</p><p><span class="fi">${ico('phone',16)}</span>${esc(s.tel)}</p><p><span class="fi">${ico('mail',16)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div>
-   <div><h3>Accès</h3><p><a href="#connexion">Se connecter</a></p><p><a href="#inscription">Créer un compte</a></p></div></div>
+   <div><h3>Accès</h3><p><a href="#connexion">Se connecter</a></p><p><a href="#inscription">Créer un compte</a></p><p><a href="#confidentialite">Confidentialité et données personnelles</a></p></div></div>
    <div class="copy">© ${new Date().getFullYear()} ${esc(s.nom)} — propulsé par Notia</div></footer>`;
+}
+function pgPrivacy(u){
+  const s=S(),dpo=s.dpo||s.email||'',cons=s.conservation||"la durée de la formation, puis les relevés de notes et attestations sont archivés pour la durée nécessaire à leur délivrance et à la justification des résultats (durée fixée par l'école)";
+  const back=u?home(u.role):'';
+  return `${brandTop()}<div class="auth" style="align-items:flex-start"><div class="card" style="max-width:780px;width:100%;line-height:1.6">
+  <p><a href="#${back}">← Retour</a></p><h1>Confidentialité et données personnelles</h1>
+  ${u&&u.role==='admin'?'<div class="err" style="background:#fff7e6;border-color:#f0c36d;color:#7a5200">Réservé à la direction : ce texte est un modèle. Faites-le relire et valider par l\'école (et son délégué à la protection des données, le cas échéant) avant l\'ouverture aux utilisateurs. Vous pouvez adapter le contact et la durée de conservation dans Paramètres.</div>':''}
+  <h2>Qui est responsable de vos données ?</h2><p><b>${esc(s.nom)}</b>, ${esc(s.adresse||'')}. Contact pour toute question sur vos données : <a href="mailto:${esc(dpo)}">${esc(dpo)}</a>.</p>
+  <h2>Quelles données sont traitées, et pourquoi ?</h2>
+  <ul><li><b>Identité et contact</b> (nom, prénom, e-mail, date de naissance pour les étudiants, fonction pour le personnel) : créer et gérer votre compte, établir attestations et relevés.</li>
+  <li><b>Scolarité</b> (formation, année, mode de formation, notes, appréciations, décisions du jury) : suivi pédagogique, relevés de notes, bulletins, attestations.</li>
+  <li><b>Documents et cours</b> mis en ligne par l'école ou les enseignants : mise à disposition des étudiants et du personnel concernés.</li>
+  <li><b>Historique des actions</b> (qui a saisi, publié ou modifié une information) : sécurité et traçabilité des notes, consultable par la direction uniquement.</li></ul>
+  <p>Ces traitements reposent sur l'exécution de la formation et du contrat qui vous lie à l'école, sur ses obligations légales (délivrance des attestations et relevés) et sur son intérêt légitime à assurer la sécurité du service.</p>
+  <h2>Qui peut voir vos données ?</h2>
+  <p>Chaque personne n'accède qu'à ce que son rôle exige : l'étudiant voit ses propres notes une fois publiées ; l'enseignant voit les étudiants et les notes de ses modules ; la direction et les services habilités (RH, commercial) voient les informations nécessaires à leur mission. Vos données ne sont ni vendues ni utilisées à des fins publicitaires.</p>
+  <h2>Où sont-elles hébergées ?</h2>
+  <p>Les données sont stockées chez des prestataires techniques (sous-traitants) pour le compte de l'école : fournisseur de base de données et d'authentification (Supabase, serveurs situés dans l'Union européenne selon le paramétrage du projet) et hébergeur de la page web. Les échanges sont chiffrés (HTTPS) et les mots de passe ne sont jamais conservés en clair.</p>
+  <h2>Combien de temps ?</h2><p>Les données sont conservées pendant ${esc(cons)}.</p>
+  <h2>Vos droits</h2>
+  <p>Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, la limitation ou l'opposition au traitement, ainsi que leur portabilité. Vous pouvez télécharger vos données à tout moment depuis « Mon profil ». Pour exercer vos autres droits, écrivez à <a href="mailto:${esc(dpo)}">${esc(dpo)}</a>. En cas de difficulté, vous pouvez saisir la CNIL (<a href="https://www.cnil.fr" target="_blank" rel="noopener">cnil.fr</a>).</p>
+  <h2>Cookies</h2><p>Notia n'utilise aucun cookie publicitaire ni outil de mesure d'audience. Seul le stockage technique de votre navigateur sert à maintenir votre session connectée.</p>
+  </div></div>`;
 }
 const isFirst=()=>DEMO?false:SB?!!ui.setup:!db.users.length;
 const brandTop=()=>`<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>Notia</span></a></div>`;
@@ -597,7 +620,7 @@ function pgSignup(){
   <label>Mot de passe (6 caractères min.)</label><input name="pwd" type="password" minlength="6" required autocomplete="new-password">
   <label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Envoyer ma demande</button></p></form>
-  <p class="muted">Déjà inscrit ? <a href="#connexion">Se connecter</a></p></div></div>`;
+  <p class="muted">Déjà inscrit ? <a href="#connexion">Se connecter</a></p><p class="muted" style="font-size:.82rem">Vos données sont traitées conformément à notre <a href="#confidentialite">politique de confidentialité</a>.</p></div></div>`;
 }
 
 /* ========== Apprenant ========== */
@@ -1006,7 +1029,8 @@ function pgProfile(u){
   ${u.role!=='apprenant'?`<label>Fonction</label><input name="fonction" value="${esc(u.fonction||'')}">`:''}
   ${u.role==='apprenant'?`<label>Formation</label><input value="${esc(u.groupe||'—')}" disabled><label>Année</label><input value="${esc(u.annee||'—')}" disabled><label>Mode de formation</label><input value="${esc(u.mode||'—')}" disabled><label>Date de naissance</label><input type="date" name="naissance" value="${esc(u.naissance||'')}">`:''}
   <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="pwd" type="password" minlength="6" autocomplete="new-password">
-  <p><button class="btn">Enregistrer</button></p></form></div>`;
+  <p><button class="btn">Enregistrer</button></p></form></div>
+  <div class="card" style="max-width:480px;margin-top:1rem"><h2>Mes données</h2><p class="muted">Téléchargez une copie des informations vous concernant (profil, notes, appréciations, archives). <a href="#confidentialite">Politique de confidentialité</a></p><button class="btn sec" data-act="myData">Télécharger mes données</button></div>`;
 }
 
 /* ========== Formateur ========== */
@@ -1142,6 +1166,8 @@ function pgSettings(){
   <p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Intitulés officiels des formations</h2><p class="muted">Cités sur les attestations et les relevés (diplôme, titre professionnel, niveau…).</p><form data-form="titres"><label>Inscrit(e) auprès de (facultatif, cité dans l'attestation)</label><input name="cfa" value="${esc(s.cfa||'')}" placeholder="Ex. : CFA ExF Education">
   ${s.formations.map((f,i)=>`<label>${esc(f)}</label><input name="t${i}" value="${esc(titreOf(f))}" placeholder="Intitulé officiel (facultatif)">`).join('')}<p><button class="btn">Enregistrer</button></p></form></div>
+  <div class="card"><h2>Confidentialité (RGPD)</h2><p class="muted">Texte de la page « Confidentialité et données personnelles », accessible à tous depuis le pied de page et l'inscription.</p><form data-form="rgpd"><label>Adresse de contact pour les données personnelles</label><input name="dpo" type="email" value="${esc(s.dpo||s.email||'')}"><label>Durée de conservation (phrase complétant « Les données sont conservées pendant… »)</label><textarea name="conservation" rows="3">${esc(s.conservation||'')}</textarea><p><a href="#confidentialite">Voir la page</a></p><p><button class="btn">Enregistrer</button></p></form></div>
+  <div class="card"><h2>Sauvegarde complète</h2><p class="muted">Télécharge un fichier unique contenant toutes les données de l'école (comptes sans mots de passe, modules, notes, appréciations, archives, documents et cours avec leurs fichiers, réglages, historique). À conserver en lieu sûr : il contient des données personnelles.</p><button class="btn" data-act="backup">Télécharger la sauvegarde</button></div>
   ${DEMO?`  <div class="card"><h2>Données</h2><p class="muted">Les données sont conservées dans ce navigateur. Vous pouvez tout réinitialiser avec les données de démonstration.</p><button class="btn ko sm" data-act="reset">Réinitialiser les données</button></div>`:''}`;
 }
 
@@ -1187,6 +1213,21 @@ const A={
   jurySuggest(){if(me().role!=='admin')return;let n=0;apprenants().forEach(a=>{const g=general(a.id);if(!a.decision&&g!=null){a.decision=g>=10?'admis':'ajourne';n++}});save();toast(n?n+' décision(s) pré-remplie(s)':'Rien à pré-remplir');render()},
   pdf(){const j=ui.job;if(!j)return;toast('Génération du PDF…');makePdf(j.title,j.draw,j.opt||{}).then(b=>savePdf(b,j.name)).catch(e=>{console.error(e);toast('Erreur lors de la génération du PDF')})},
   async demo(t){await F.login({email:{value:t.dataset.e},pwd:{value:t.dataset.p}})},
+  async backup(){
+    if(me().role!=='admin')return;toast('Préparation de la sauvegarde…');
+    try{if(SB){for(const d of db.docs)await ensureFile('docs',d);for(const c of db.cours)await ensureFile('cours',c)}}catch(e){toast('Sauvegarde impossible : '+(e.msg||'erreur'));return}
+    const o={notia:'sauvegarde',version:1,date:new Date().toISOString(),ecole:S().nom,donnees:{...db,users:db.users.map(u=>strip(u,['pwd']))}};
+    delete o.donnees.cours.hasFile;
+    o.donnees.docs=db.docs.map(d=>strip(d,['hasFile']));o.donnees.cours=db.cours.map(c=>strip(c,['hasFile']));
+    await saveFile(new Blob([JSON.stringify(o)],{type:'application/json'}),'notia-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json');
+    logAct('Sauvegarde complète téléchargée','');save();
+  },
+  async myData(){
+    const u=me(),id=u.id,o={notia:'mes-donnees',date:new Date().toISOString(),profil:strip(u,['pwd']),
+      notes:db.evals.filter(e=>e.apprenantId===id&&e.pub!==false),appreciations:db.apps.filter(a=>a.apprenantId===id),
+      archives:db.archives.map(a=>({ay:a.ay,date:a.date,releve:a.rows.find(r=>r.userId===id)})).filter(x=>x.releve)};
+    await saveFile(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'mes-donnees-notia.json');
+  },
   async logout(m){if(SB){if(dirty)try{await flush()}catch(e){}dirty=false;try{if(tok)await sbRaw('/auth/v1/logout',{method:'POST'})}catch(e){}setTok(null);resetData()}setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:typeof m==='string'?m:''};go('')},
   resetPwd(t){const x=byId(db.users,t.dataset.id);if(!x||!canManage(me(),x.role))return;openModal(`<h2>Nouveau mot de passe — ${esc(x.nom)}</h2><form data-form="resetPwd" data-id="${x.id}"><label>Mot de passe provisoire</label><input name="pw" value="${randPw()}" minlength="6" required style="font-family:monospace"><p class="muted">Transmettez-le à la personne : elle pourra le changer dans « Mon profil ».</p><p class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
   setStatut(t){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)&&!canManage(me(),u.demande||u.role))return;
@@ -1384,6 +1425,7 @@ const F={
     db.users.push({id:uid(),...nameOf(f),email:em,pwd:await hash(f.pwd.value),role:d,demande:d,fonction:f.fonction.value.trim(),statut,groupe,annee,mode,codeId,valide:false});
     save();ui.err='';ui.msg=statut==='actif'?"Compte créé et activé : vous pouvez vous connecter.":"Demande envoyée. L'administration doit valider votre compte et vous attribuer vos accès avant votre première connexion.";ui.keep=true;go('connexion');
   },
+  rgpd(f){if(me().role!=='admin')return;S().dpo=f.dpo.value.trim();S().conservation=f.conservation.value.trim();save();ui.msg='Informations de confidentialité enregistrées.';render()},
   async forgot(f){
     if(!SB){ui.err='Disponible uniquement sur la version hébergée de Notia.';return render()}
     try{await sbRaw('/auth/v1/recover?redirect_to='+qe(location.origin+location.pathname),{method:'POST',auth:false,body:{email:f.email.value.trim().toLowerCase()}})}
