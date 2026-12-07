@@ -148,7 +148,9 @@ const inCur=e=>(e.ay||curAy())===curAy();
 const evs=()=>db.evals.filter(inCur);
 const ANNEES=()=>S().annees&&S().annees.length?S().annees:['1re année','2e année'];
 const MODES=()=>S().modes&&S().modes.length?S().modes:['Formation initiale','Formation continue','Alternance'];
-const modeSel=(attrs,sel,blank)=>`<select ${attrs}>${blank?`<option value="">${blank}</option>`:''}${[...new Set([...MODES(),sel])].filter(Boolean).map(m=>`<option ${m===sel?'selected':''}>${esc(m)}</option>`).join('')}</select>`;
+const modeSel=(attrs,sel,blank,none)=>`<select ${attrs}>${blank?`<option value="">${blank}</option>`:''}${none?`<option value="—" ${sel==='—'?'selected':''}>Mode non renseigné</option>`:''}${[...new Set([...MODES(),sel])].filter(Boolean).map(m=>`<option ${m===sel?'selected':''}>${esc(m)}</option>`).join('')}</select>`;
+const modeOk=(x,m)=>!m||(m==='—'?!x.mode:x.mode===m);
+const titreOf=g=>((S().titres||{})[g])||'';
 const fmtDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR'):'';
 const applies=(m,u)=>!m.annee||!u||!u.annee||m.annee===u.annee;
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -206,6 +208,17 @@ async function seed(){
   const E=(u,m,nom,note,max)=>d.evals.push({id:uid(),apprenantId:u.id,moduleId:m.id,nom,note,max,note20:note/max*20,ay:defAy(),date:'2026-11-15'});
   E(a,m1,'Contrôle 1',78,100);E(a,m1,'Projet',15.5,20);E(a,m2,'TP intégration',17,20);E(a,m3,'Oral',12,20);
   E(b,m1,'Contrôle 1',9,20);E(b,m1,'Projet',11,20);E(b,m4,'Étude de cas',13,20);E(b,m3,'Oral',14,20);
+  const NEW=[['Emma Laurent','1re année','Formation initiale',0,'2004-02-18'],['Yanis Haddad','1re année','Alternance',1,'2003-11-05'],['Chloé Girard','1re année','Formation continue',2,'1996-07-22'],['Sarah Benoit','1re année','',0,'2004-05-09'],['Hugo Lefèvre','2e année','Alternance',1,'2002-01-27'],['Léa Robert','2e année','Formation initiale',0,'2003-08-14'],['Nathan Roux','2e année','Formation continue',2,'1994-12-03']];
+  const F2=await U('Thomas Girard','formateur2@ecole.fr','demo1234','formateur','actif','','Enseignant');
+  const m5=M('Comptabilité',2,F2.id,'1re année'),m6=M('Droit des affaires',2,F2.id,'2e année'),m7=M('Communication professionnelle',1,f.id),m8=M('Excel avancé',2,F2.id);
+  const grpOf=i=>i===2?'Excel':i===6?'Ressources humaines et paie':'BTS Gestion de la PME (apprentissage)';
+  const nn=(i,j)=>Math.round((7+((i*37+j*53+11)%12)+((i+j)%3)*0.5)*2)/2;
+  for(const [i,x] of NEW.entries()){const u=await U(x[0],x[0].split(' ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'@exemple.fr','demo1234','apprenant','actif',grpOf(i),'',x[1]);u.mode=x[2];u.naissance=x[4];
+    d.modules.filter(m=>!m.annee||m.annee===x[1]).forEach((m,j)=>{[['Contrôle',20],['Projet',20]].forEach((e,k)=>{const n=Math.min(20,nn(i+k,j+k));E(u,m,e[0]+' '+(k+1),n,20)})});
+    if(i%2===0)u.valide=true}
+  E(a,m5,'Contrôle 1',13,20);E(a,m5,'Examen',14.5,20);E(a,m7,'Présentation orale',16,20);E(a,m8,'TP tableur',18,20);E(b,m6,'Étude de cas',12,20);E(b,m6,'Examen',10.5,20);E(b,m7,'Dossier',15,20);E(b,m8,'TP tableur',13,20);
+  a.valide=true;
+  d.settings.cfa='CFA ExF Education';d.settings.titres={'BTS Gestion de la PME (apprentissage)':'Brevet de technicien supérieur Gestion de la PME','Ressources humaines et paie':'Titre professionnel Assistant Ressources Humaines'};
   d.codes.push({id:uid(),code:'DEMO-BTS1',formation:'BTS Gestion de la PME (apprentissage)',annee:'1re année',mode:'Alternance',max:0,uses:0,actif:true},{id:uid(),code:'DEMO-BTS2',formation:'BTS Gestion de la PME (apprentissage)',annee:'2e année',max:0,uses:0,actif:true});
   d.archives.push({ay:'2025-2026',date:'2026-07-04',rows:[{userId:b.id,nom:'Lucas Bernard',groupe:'BTS Gestion de la PME (apprentissage)',annee:'1re année',valide:true,moyenne:12.75,modules:[{nom:'Algorithmique',coef:3,avg:12.5},{nom:'HTML / CSS',coef:2,avg:14},{nom:'Anglais technique',coef:1,avg:11}]}]});
   if(!DEMO){d.users=[];d.modules=[];d.evals=[];d.codes=[];d.archives=[]}
@@ -549,7 +562,7 @@ function pdfSignature(doc,A,y,lab){
 function drawRel(doc,A,d){
   let y=pdfHeader(doc,A,d.final?'Relevé de notes':'Relevé de notes intermédiaire','Année scolaire '+d.ay+(d.final?'':' - au '+new Date().toLocaleDateString('fr-FR')));
   const L=(a,b)=>{doc.text(a,15,y,{size:10,color:'#667085'});doc.text(b,48,y,{size:11,bold:true});y+=6.5};
-  L('Apprenant :',d.nom);L('Formation :',d.groupe||'-');if(d.annee)L('Année d\'études :',d.annee);if(d.mode)L('Mode :',d.mode);
+  L('Apprenant :',d.nom);L('Formation :',d.groupe||'-');if(d.annee)L('Année d\'études :',d.annee);if(d.titre)L('Intitulé :',d.titre);if(d.mode)L('Mode :',d.mode);
   y+=3;
   const tc=d.ms.reduce((a,x)=>a+x.coef,0);
   y=pdfTable(doc,15,y,[{w:112},{w:32,align:'r'},{w:36,align:'r'}],['Module','Coefficient','Note /20'],[
@@ -603,12 +616,12 @@ async function savePdf(blob,name){
 
 function relData(aid){
   const u=byId(db.users,aid),ms=moduleAvgs(aid).filter(x=>x.avg!=null);
-  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),ms:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg})),g:general(aid),valide:u.valide,mode:u.mode||''};
+  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),ms:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg})),g:general(aid),valide:u.valide,mode:u.mode||'',titre:titreOf(u.groupe)};
 }
 function releve(aid,printBtn){return relHtml(relData(aid),printBtn)}
 const sig=(lab)=>`<div class="sigrow"><div>Fait à ${esc(ville()||'…')}, le ${new Date().toLocaleDateString('fr-FR')}</div><div class="sigbox"><span>${esc(lab||S().signataire||'La Direction')}</span>${S().signature?`<img src="${S().signature}" alt="Cachet et signature">`:'<div class="sigph">Cachet et signature</div>'}</div></div>`;
 const attIntro=()=>{const s=S();return (s.dirigeant?`Je soussigné(e), ${s.dirigeant}, agissant en qualité de représentant(e) légal(e) de l'organisme ${s.nom}`:`La direction de ${s.nom}`)+(s.adresse?`, dont le siège social est situé au ${s.adresse}`:'')+', atteste que :'};
-const attBody=(u,h)=>{const b=t=>h?`<b>${esc(t)}</b>`:t,pre=u.mode?`en ${u.mode.toLowerCase()} : `:'en formation ';return `est inscrit(e) pour l'année scolaire ${b(curAy())}, ${h?esc(pre):pre}${b(u.groupe||'—')}${u.annee?' ('+b(u.annee)+')':''}.`};
+const attBody=(u,h)=>{const b=t=>h?`<b>${esc(t)}</b>`:t,x=t=>h?esc(t):t,pre=u.mode?`en ${u.mode.toLowerCase()} : `:'en formation ',t=titreOf(u.groupe),c=S().cfa;return `est inscrit(e) ${c?x('auprès de '+c+' '):''}pour l'année scolaire ${b(curAy())}, ${x(pre)}${b(u.groupe||'—')}${u.annee?' ('+b(u.annee)+')':''}${t?x(', préparant : '+t):''}.`};
 const ATT_END="Cette attestation est délivrée pour servir et valoir ce que de droit, notamment dans le cadre de procédures administratives ou d'inscription auprès d'établissements ou organismes.";
 function attestHtml(u){
   const s=S();
@@ -624,7 +637,7 @@ function relHtml(d,printBtn){
   const s=S(),ms=d.ms,g=d.g,tc=ms.reduce((a,x)=>a+x.coef,0);
   return `<div class="rel"><div class="hd"><div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(s.nom)}</b><br><span class="muted">${esc(s.adresse)}</span></div></div>
    <div style="text-align:right"><h2 style="margin:0">Relevé de notes${d.final?'':' intermédiaire'}</h2><span class="muted">Année scolaire ${esc(d.ay)}${d.final?'':' · au '+new Date().toLocaleDateString('fr-FR')}</span></div></div>
-   <p><b>Apprenant :</b> ${esc(d.nom)}<br><b>Formation :</b> ${esc(d.groupe||'—')}${d.annee?' — '+esc(d.annee):''}${d.mode?'<br><b>Mode de formation :</b> '+esc(d.mode):''}</p>
+   <p><b>Apprenant :</b> ${esc(d.nom)}<br><b>Formation :</b> ${esc(d.groupe||'—')}${d.annee?' — '+esc(d.annee):''}${d.titre?'<br><b>Intitulé :</b> '+esc(d.titre):''}${d.mode?'<br><b>Mode de formation :</b> '+esc(d.mode):''}</p>
    <div class="tw"><table><tr><th>Module</th><th class="n">Coefficient</th><th class="n">Note /20</th></tr>
    ${ms.map(x=>`<tr><td>${esc(x.nom)}</td><td class="n">${fmtN(x.coef)}</td><td class="n">${chip(x.avg)}</td></tr>`).join('')||'<tr><td colspan=3 class="muted">Aucune note.</td></tr>'}
    <tr><th>Total</th><th class="n">${fmtN(tc)}</th><th></th></tr></table></div>
@@ -636,7 +649,7 @@ function relHtml(d,printBtn){
 }
 const DEC={admis:'Admis',redouble:'Redoublement',ajourne:'Non admis'};
 const decOf=r=>r.decision?DEC[r.decision]:r.moyenne==null?'—':r.moyenne>=10?'Admis':'Non admis';
-const snapData=(a,r)=>({nom:r.nom,groupe:r.groupe,annee:r.annee,ay:a.ay,ms:r.modules,g:r.moyenne,valide:r.valide,mode:r.mode||'',final:true,decision:r.decision?DEC[r.decision]:decOf(r),avis:r.avis||''});
+const snapData=(a,r)=>({nom:r.nom,groupe:r.groupe,annee:r.annee,ay:a.ay,ms:r.modules,g:r.moyenne,valide:r.valide,mode:r.mode||'',titre:titreOf(r.groupe),final:true,decision:r.decision?DEC[r.decision]:decOf(r),avis:r.avis||''});
 function pgDocs(u){
   return `<h1>Mes documents</h1><div class="grid">
   <div class="card"><h3>Attestation d'inscription</h3><p class="muted">Atteste de votre inscription pour l'année scolaire ${esc(curAy())}.</p><button class="btn" data-act="attest" data-id="${u.id}">Voir l'attestation</button></div>
@@ -648,8 +661,8 @@ function pgMyReleve(u){
   return `<h1>Mon relevé</h1>`+(mine.length?`<div class="noprint" style="margin-bottom:1rem"><label>Année scolaire</label><select data-change="relay" style="max-width:260px"><option value="">${esc(curAy())} (en cours)</option>${mine.map(x=>`<option ${x.a.ay===ui.ray?'selected':''}>${esc(x.a.ay)}</option>`).join('')}</select></div>`:'')+(cur?relHtml(snapData(cur.a,cur.r),true):releve(u.id,true));
 }
 function juryCard(){
-  const l=apprenants().filter(a=>!ui.vm||a.mode===ui.vm);
-  return `<div class="card"><h2>Jury de fin d'année</h2><p class="muted">Saisissez la décision du jury pour chaque étudiant avant de clôturer l'année. La décision figure sur le relevé final ; seuls les étudiants « Admis » passent à l'année supérieure.</p><p>${modeSel('data-change="vmode" style="max-width:240px"',ui.vm||'','Tous les modes de formation')}</p><p><button class="btn sec" data-act="jurySuggest">Pré-remplir d'après la moyenne (≥ 10 : Admis, sinon Non admis)</button> <span class="muted">Les décisions déjà saisies ne sont pas modifiées ; vous pouvez ajuster chaque ligne.</span></p>
+  const l=apprenants().filter(a=>modeOk(a,ui.vm));
+  return `<div class="card"><h2>Jury de fin d'année</h2><p class="muted">Saisissez la décision du jury pour chaque étudiant avant de clôturer l'année. La décision figure sur le relevé final ; seuls les étudiants « Admis » passent à l'année supérieure.</p><p>${modeSel('data-change="vmode" style="max-width:240px"',ui.vm||'','Tous les modes de formation',true)}</p><p><button class="btn sec" data-act="jurySuggest">Pré-remplir d'après la moyenne (≥ 10 : Admis, sinon Non admis)</button> <span class="muted">Les décisions déjà saisies ne sont pas modifiées ; vous pouvez ajuster chaque ligne.</span></p>
   <div class="tw"><table class="vt"><tr><th>Étudiant</th><th class="n">Moyenne</th><th>Décision</th><th>Avis (facultatif)</th></tr>
   ${l.map(a=>{const g=general(a.id);return `<tr><td>${esc(a.nom)}<br><small class="muted">${esc(a.groupe||'')}${a.annee?' · '+esc(a.annee):''}${a.mode?' · '+esc(a.mode):''}</small></td><td class="n">${chip(g)}</td>
   <td><select data-change="jdec" data-id="${a.id}"><option value="">${g==null?'— À décider —':'— À décider (suggestion : '+(g>=10?'Admis':'Non admis')+') —'}</option>${Object.entries(DEC).map(([k,v])=>`<option value="${k}" ${a.decision===k?'selected':''}>${v}</option>`).join('')}</select></td>
@@ -732,9 +745,10 @@ function pgUsers(u,title){
   const grp=x=>`<select data-groupeof="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select>`;
   const mod=x=>modeSel(`data-modeof="${x.id}"`,x.mode||'','— Mode —');
   const list=db.users.filter(x=>mg.includes(x.role)),pend=db.users.filter(x=>x.statut==='en_attente'&&mg.includes(x.demande||x.role));
-  const q=(ui.q||'').toLowerCase(),shown=list.filter(x=>(!q||(x.nom+' '+x.email).toLowerCase().includes(q))&&(!ui.ya||x.annee===ui.ya)&&(!ui.ym||x.mode===ui.ym));
+  const q=(ui.q||'').toLowerCase(),shown=list.filter(x=>(!q||(x.nom+' '+x.email).toLowerCase().includes(q))&&(!ui.ya||x.annee===ui.ya)&&(!ui.ym||(x.role==='apprenant'&&modeOk(x,ui.ym))));
   return banner(u,esc(title))+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${ui.msg}</div>`:''}
   <div class="actions" style="margin-bottom:1rem">${mg.map(k=>`<span class="tag">${ROLES[k]} : ${list.filter(x=>x.role===k&&x.statut==='actif').length}</span>`).join('')}</div>
+  ${mg.includes('apprenant')&&list.some(x=>x.role==='apprenant'&&!x.mode)?`<div class="card"><h3>Mode de formation à renseigner</h3><p class="muted">${list.filter(x=>x.role==='apprenant'&&!x.mode).length} étudiant(s) n'ont pas encore de mode de formation. Utilisez le filtre « Mode non renseigné » pour les retrouver, ou appliquez un mode à tous en une fois.</p><div class="row"><div>${modeSel('id="bulkmode"','')}</div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="bulkMode">Appliquer aux étudiants sans mode</button></div></div></div>`:''}
   <div class="card"><h2>Demandes de compte en attente (${pend.length})</h2><p class="muted">Choisissez le rôle à attribuer, puis activez le compte. Le rôle demandé par la personne est présélectionné.</p><div class="tw"><table class="vt">
   <tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle attribué</th><th>Formation / année / mode</th><th></th></tr>
   ${pend.map(x=>{const d=x.demande||x.role;return `<tr><td>${esc(x.nom)}${x.codeId?' <span class="tag valide">code ✓</span>':''}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||'—')}</td><td><select style="min-width:150px" data-roleof="${x.id}">${opts(mg.includes(d)?d:mg[0])}</select></td><td>${grp(x)} ${ann(x)} ${mod(x)}</td><td class="actions"><button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button><button class="btn sm ko" data-act="setStatut" data-id="${x.id}" data-v="refuse">Refuser</button></td></tr>`}).join('')||'<tr><td colspan=6 class="muted">Aucune demande en attente.</td></tr>'}</table></div></div>
@@ -747,7 +761,7 @@ function pgUsers(u,title){
   <div class="row"><div><label>Mot de passe provisoire</label><input name="pwd" id="newpwd" minlength="6" required></div><div style="align-self:end;flex:0 0 auto"><button type="button" class="btn sec" data-act="genpw">Générer</button></div></div>
   ${isAdm?`<div id="newmods" style="display:none"><label>Modules à attribuer (enseignant)</label><div>${db.modules.map(m=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="mods" value="${m.id}" style="width:auto">${esc(m.nom)}</label>`).join('')||'<span class="muted">Créez d\'abord des modules.</span>'}</div></div>`:''}
   <p><button class="btn">Créer le compte</button></p></form></div>
-  <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes')}</div>`:''}</div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / année / mode</th><th></th></tr>
+  <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}</div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / année / mode</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
   <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label>`:'—'}</td>
   <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
@@ -771,9 +785,9 @@ function pgAdmNotes(){
   <div class="card">${evalTable(es,true)}</div>`;
 }
 function pgValid(){
-  const aps=apprenants().filter(a=>(!ui.vy||a.annee===ui.vy)&&(!ui.vm||a.mode===ui.vm));
+  const aps=apprenants().filter(a=>(!ui.vy||a.annee===ui.vy)&&modeOk(a,ui.vm));
   return `<h1>Validation des relevés</h1>
-  <div class="card"><div class="row"><div><label>Année d'études</label><select data-change="vy"><option value="">Toutes</option>${ANNEES().map(a=>`<option ${a===ui.vy?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div><label>Mode de formation</label>${modeSel('data-change="vmode"',ui.vm||'','Tous les modes')}</div>
+  <div class="card"><div class="row"><div><label>Année d'études</label><select data-change="vy"><option value="">Toutes</option>${ANNEES().map(a=>`<option ${a===ui.vy?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div><label>Mode de formation</label>${modeSel('data-change="vmode"',ui.vm||'','Tous les modes',true)}</div>
   <div style="align-self:end;flex:2" class="actions"><button class="btn sec" data-act="batchRel">Relevés validés (voir / imprimer)</button><button class="btn sec" data-act="exportMoy">Exporter les moyennes (Excel)</button></div></div></div>
   <div class="card"><h3>Bulletin de classe</h3><div class="row"><div><label>Formation</label><select id="bf"><option value="">Toutes</option>${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div><div><label>Mode</label>${modeSel('id="bm"','','Tous')}</div><div><label>Année d'études</label><select id="ba"><option value="">Toutes</option>${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="bulletin">Voir le bulletin</button></div></div></div>
   <div class="card"><div class="tw"><table class="vt"><tr><th>Apprenant</th><th>Formation</th><th class="n">Moyenne</th><th>Statut</th><th>Actions</th></tr>
@@ -800,6 +814,8 @@ function pgSettings(){
   <label>Formations proposées (une par ligne)</label><textarea name="formations" rows="4">${esc(s.formations.join('\n'))}</textarea>
   <div class="row"><div><label>Adresse</label><input name="adresse" value="${esc(s.adresse)}"></div><div><label>Téléphone</label><input name="tel" value="${esc(s.tel)}"></div><div><label>E-mail</label><input name="email" value="${esc(s.email)}"></div></div>
   <p><button class="btn">Enregistrer</button></p></form></div>
+  <div class="card"><h2>Intitulés officiels des formations</h2><p class="muted">Cités sur les attestations et les relevés (diplôme, titre professionnel, niveau…).</p><form data-form="titres"><label>Inscrit(e) auprès de (facultatif, cité dans l'attestation)</label><input name="cfa" value="${esc(s.cfa||'')}" placeholder="Ex. : CFA ExF Education">
+  ${s.formations.map((f,i)=>`<label>${esc(f)}</label><input name="t${i}" value="${esc(titreOf(f))}" placeholder="Intitulé officiel (facultatif)">`).join('')}<p><button class="btn">Enregistrer</button></p></form></div>
   ${DEMO?`  <div class="card"><h2>Données</h2><p class="muted">Les données sont conservées dans ce navigateur. Vous pouvez tout réinitialiser avec les données de démonstration.</p><button class="btn ko sm" data-act="reset">Réinitialiser les données</button></div>`:''}`;
 }
 
@@ -819,6 +835,7 @@ const A={
   menu(){ui.open=!ui.open;render()},
   close:closeModal,
   print(){window.print()},
+  bulkMode(){const v=$('#bulkmode').value;if(!v||!MANAGE[me().role].includes('apprenant'))return;let n=0;apprenants().forEach(a=>{if(!a.mode){a.mode=v;n++}});save();ui.msg=n+' étudiant(s) : '+v+'.';render()},
   jurySuggest(){if(me().role!=='admin')return;let n=0;apprenants().forEach(a=>{const g=general(a.id);if(!a.decision&&g!=null){a.decision=g>=10?'admis':'ajourne';n++}});save();toast(n?n+' décision(s) pré-remplie(s)':'Rien à pré-remplir');render()},
   pdf(){const j=ui.job;if(!j)return;toast('Génération du PDF…');makePdf(j.title,j.draw,j.opt||{}).then(b=>savePdf(b,j.name)).catch(e=>{console.error(e);toast('Erreur lors de la génération du PDF')})},
   async demo(t){await F.login({email:{value:t.dataset.e},pwd:{value:t.dataset.p}})},
@@ -860,11 +877,11 @@ const A={
   },
   exportUsers(){const m=me(),l=db.users.filter(x=>canManage(m,x.role));
     exportRows('utilisateurs',[['Nom','Prénom','E-mail','Rôle','Fonction','Formation','Année','Mode de formation','Date de naissance','Statut'],...l.map(x=>[pn(x).nom,pn(x).prenom,x.email,ROLES[x.role],x.fonction||'',x.groupe||'',x.annee||'',x.mode||'',fmtDate(x.naissance),stLabel[x.statut]])])},
-  exportMoy(){if(me().role!=='admin')return;const l=apprenants().filter(a=>(!ui.vy||a.annee===ui.vy)&&(!ui.vm||a.mode===ui.vm)),mods=db.modules;
+  exportMoy(){if(me().role!=='admin')return;const l=apprenants().filter(a=>(!ui.vy||a.annee===ui.vy)&&modeOk(a,ui.vm)),mods=db.modules;
     exportRows('moyennes-'+curAy(),[['Étudiant','Formation','Année','Mode de formation',...mods.map(m=>m.nom+' (coef '+fmtN(m.coef)+')'),'Moyenne générale','Résultat','Mention','Validé'],...l.map(a=>{const ma=moduleAvgs(a.id),g=general(a.id);return [a.nom,a.groupe||'',a.annee||'',a.mode||'',...mods.map(m=>num2(ma.find(x=>x.m.id===m.id)?.avg)),num2(g),g==null?'':g>=10?'≥ 10 à ce jour':'< 10 à ce jour','',a.valide?'Oui':'Non']})])},
   exportArchive(t){if(me().role!=='admin')return;const a=db.archives.find(x=>x.ay===t.dataset.ay),names=[...new Set(a.rows.flatMap(r=>r.modules.map(m=>m.nom)))];
     exportRows('archive-'+a.ay,[['Étudiant','Formation','Année',...names,'Moyenne générale','Décision du jury','Avis du jury','Validé'],...a.rows.map(r=>[r.nom,r.groupe||'',r.annee||'',...names.map(n=>num2(r.modules.find(m=>m.nom===n)?.avg)),num2(r.moyenne),decOf(r),r.avis||'',r.valide?'Oui':'Non'])])},
-  batchRel(){if(me().role!=='admin')return;const l=apprenants().filter(a=>a.valide&&(!ui.vy||a.annee===ui.vy)&&(!ui.vm||a.mode===ui.vm));if(!l.length)return toast('Aucun relevé validé à afficher');
+  batchRel(){if(me().role!=='admin')return;const l=apprenants().filter(a=>a.valide&&(!ui.vy||a.annee===ui.vy)&&modeOk(a,ui.vm));if(!l.length)return toast('Aucun relevé validé à afficher');
     openModal('<div class="batch">'+l.map(a=>releve(a.id,false)).join('')+'</div>'+modalBtns('',batchJob(l.map(a=>relData(a.id)),'Releves_'+curAy())))},
   batchArchive(t){if(me().role!=='admin')return;const a=db.archives.find(x=>x.ay===t.dataset.ay);openModal('<div class="batch">'+a.rows.map(r=>relHtml(snapData(a,r),false)).join('')+'</div>'+modalBtns('',batchJob(a.rows.map(r=>snapData(a,r)),'Releves_archive_'+a.ay)))},
   bulletin(){
@@ -985,6 +1002,7 @@ const F={
     db.modules.forEach(m=>{if(sel.includes(m.id))m.formateurId=id;else if(m.formateurId===id)m.formateurId=null});save();closeModal();render()},
   addModule(f){const c=num(f.coef.value);if(!(c>0)){ui.err='Le coefficient doit être supérieur à 0.';return render()}
     db.modules.push({id:uid(),nom:f.nom.value.trim(),coef:c,formateurId:f.fid.value||null,annee:f.annee.value});save();ui.err='';render()},
+  titres(f){const t={};S().formations.forEach((g,i)=>{const v=f['t'+i].value.trim();if(v)t[g]=v});S().titres=t;S().cfa=f.cfa.value.trim();save();ui.msg='Intitulés enregistrés.';render()},
   settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
     codeRequis:f.codeRequis.checked,autoCode:f.autoCode.checked,modes:f.modes.value.split('\n').map(x=>x.trim()).filter(Boolean),annees:f.annees.value.split('\n').map(x=>x.trim()).filter(Boolean),formations:f.formations.value.split('\n').map(x=>x.trim()).filter(Boolean)});save();ui.msg='Paramètres enregistrés.';render()},
   addEval(f){
