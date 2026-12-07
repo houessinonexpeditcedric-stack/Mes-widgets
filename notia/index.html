@@ -627,6 +627,10 @@ const HERO_SVG=`<svg viewBox="0 0 400 300" role="img" aria-label="Illustration :
 </svg>`;
 const forWho=[['Salariés','users','Développez vos compétences et faites évoluer votre carrière.'],['Entreprises','briefcase','Des formations sur-mesure pour vos équipes.'],['Indépendants','bulb','Gagnez en autonomie et structurez votre activité.'],["Demandeurs d'emploi",'award','Un accompagnement vers un nouvel emploi.']];
 const SITE_DEF='https://www.excellentia-formation.fr/';
+const appUrl=()=>location.href.split('#')[0];
+const codeMsg=c=>`Bonjour,\n\nBienvenue à ${S().nom||'Excellentia Formation'} ! Pour accéder à votre espace en ligne ${APP}, créez votre compte à l'adresse suivante :\n${appUrl()}\n\n1. Cliquez sur « Créer mon compte ».\n2. Renseignez vos informations.\n3. Saisissez votre code d'inscription : ${c.code}\n\nCe code correspond à votre formation : ${c.formation} (${c.annee}).\nMerci de ne pas le communiquer à des personnes extérieures à l'école.\n\nCordialement,\n${S().signataire||"L'équipe pédagogique"}`;
+function showCodeMsg(id){const c=db.codes.find(x=>x.id===id);if(!c)return;const m=codeMsg(c);
+ openModal(`<h2>Message à envoyer à l'étudiant</h2><p class="muted">Code et lien de connexion prêts à l'emploi. Saisissez l'adresse e-mail de l'étudiant puis ouvrez votre messagerie, ou copiez le message.</p><label>E-mail de l'étudiant</label><input id="cmTo" type="email" placeholder="prenom.nom@exemple.fr" autocapitalize="off"><label>Message</label><textarea id="cmTxt" rows="13" style="width:100%">${esc(m)}</textarea><p style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn" data-act="cmMail">Ouvrir ma messagerie</button><button class="btn sec" data-act="cmCopy">Copier le message</button><button class="btn sec" data-act="close">Fermer</button></p>`)}
 const siteUrl=()=>{const u=(S().siteUrl||SITE_DEF).trim();return /^https?:\/\//i.test(u)?u:''};
 const livretUrl=()=>{const u=(S().livretUrl||'').trim();return /^https?:\/\//i.test(u)?u:''};
 function pgHome(u){
@@ -1199,7 +1203,7 @@ function pgUsers(u,title){
   ${mg.includes('apprenant')?`<div class="card"><h2>Codes d'inscription</h2><p class="muted">Remettez un code à chaque étudiant : il fixe sa formation et son année à l'inscription.</p>
   <form data-form="addCode"><div class="row"><div><label>Formation</label><select name="formation">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div><div><label>Année</label><select name="annee">${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div><label>Mode de formation</label>${modeSel('name="mode"','','— Non précisé —')}</div><div><label>Utilisations max. (facultatif)</label><input name="max" inputmode="numeric" placeholder="illimité"></div><div style="align-self:end;flex:0 0 auto"><button class="btn">Générer un code</button></div></div></form>
   <div class="tw"><table class="vt"><tr><th>Code</th><th>Formation / année</th><th class="n">Utilisations</th><th>État</th><th></th></tr>
-  ${db.codes.map(c=>`<tr><td><b style="font-family:monospace;font-size:1.05rem;letter-spacing:.05em">${esc(c.code)}</b></td><td>${esc(c.formation)} · ${esc(c.annee)}${c.mode?' · '+esc(c.mode):''}</td><td class="n">${c.uses}${c.max?' / '+c.max:''}</td><td><span class="tag ${c.actif?'actif':'refuse'}">${c.actif?'Actif':'Désactivé'}</span></td><td class="actions"><button class="btn sm sec" data-act="toggleCode" data-id="${c.id}">${c.actif?'Désactiver':'Activer'}</button><button class="btn sm ko" data-act="delCode" data-id="${c.id}">Suppr.</button></td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun code pour le moment.</td></tr>'}</table></div></div>`:''}
+  ${db.codes.map(c=>`<tr><td><b style="font-family:monospace;font-size:1.05rem;letter-spacing:.05em">${esc(c.code)}</b></td><td>${esc(c.formation)} · ${esc(c.annee)}${c.mode?' · '+esc(c.mode):''}</td><td class="n">${c.uses}${c.max?' / '+c.max:''}</td><td><span class="tag ${c.actif?'actif':'refuse'}">${c.actif?'Actif':'Désactivé'}</span></td><td class="actions"><button class="btn sm" data-act="codeMsg" data-id="${c.id}">Message</button><button class="btn sm sec" data-act="toggleCode" data-id="${c.id}">${c.actif?'Désactiver':'Activer'}</button><button class="btn sm ko" data-act="delCode" data-id="${c.id}">Suppr.</button></td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun code pour le moment.</td></tr>'}</table></div></div>`:''}
   <div class="card"><h2>Créer un compte (accès générés par l'administration)</h2><form data-form="addUser"><div class="row"><div><label>Prénom</label><input name="prenom" required></div><div><label>Nom</label><input name="nom" required></div><div><label>E-mail</label><input name="email" type="email" required autocapitalize="off"></div>
   <div><label>Fonction</label><input name="fonction"></div><div><label>Service</label>${svcSel('name="service"','')}</div><div><label>Rôle</label><select name="role" data-change="newrole">${opts(mg[mg.length>1?mg.indexOf('formateur')>=0?mg.indexOf('formateur'):0:0])}</select></div></div>
   <div class="row"><div><label>Mot de passe provisoire</label><input name="pwd" id="newpwd" minlength="6" required></div><div style="align-self:end;flex:0 0 auto"><button type="button" class="btn sec" data-act="genpw">Générer</button></div></div>
@@ -1354,6 +1358,9 @@ const A={
     <form data-form="closeYear">
     <p class="actions" style="margin-top:1rem"><button class="btn ko" ${apprenants().some(a=>!a.decision)?'disabled':''}>Clôturer l'année</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
   viewSnap(t){const a=db.archives.find(x=>x.ay===t.dataset.ay),r=a.rows[+t.dataset.i];const d=snapData(a,r);openModal(relHtml(d,false)+modalBtns('',relJob(d)))},
+  codeMsg(t){showCodeMsg(t.dataset.id)},
+  cmCopy(){const t=$('#cmTxt').value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Message copié')).catch(()=>{$('#cmTxt').select();toast('Sélectionnez le texte puis copiez-le')})},
+  cmMail(){const to=$('#cmTo').value.trim(),t=$('#cmTxt').value;location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent("Votre code d'inscription – "+APP)+'&body='+encodeURIComponent(t)},
   toggleCode(t){const c=byId(db.codes,t.dataset.id);c.actif=!c.actif;save();render()},
   async delCode(t){if(!await ask('Supprimer ce code ? Les comptes déjà créés avec ce code ne sont pas modifiés.'))return;db.codes=db.codes.filter(c=>c.id!==t.dataset.id);save();render()},
   rmSig(){S().signature='';save();ui.msg='Cachet retiré.';render()},
@@ -1470,8 +1477,8 @@ const F={
     if(!canManage(me(),'apprenant'))return;
     const al='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(8);crypto.getRandomValues(a);const raw=[...a].map(x=>al[x%al.length]).join('');
     logAct('Code d\'inscription créé',f.formation.value+' · '+f.annee.value);
-    db.codes.push({id:uid(),code:raw.slice(0,4)+'-'+raw.slice(4),formation:f.formation.value,annee:f.annee.value,mode:f.mode.value,max:parseInt(f.max.value)||0,uses:0,actif:true});
-    save();render();
+    const nc={id:uid(),code:raw.slice(0,4)+'-'+raw.slice(4),formation:f.formation.value,annee:f.annee.value,mode:f.mode.value,max:parseInt(f.max.value)||0,uses:0,actif:true};db.codes.push(nc);
+    save();render();showCodeMsg(nc.id);
   },
   async setup(f){
     if(SB){
