@@ -302,7 +302,59 @@ async function seed(){
     await mc(m1,'Chapitre 2 - Fonctions','Découper un programme en fonctions.',['1. Définir une fonction','2. Paramètres et retour','3. Exercices corrigés']);
     await mc(m2,'Introduction au HTML','Structure d\'une page web.',['1. Balises principales','2. Titres, listes, liens','3. Formulaires']);
     await mc(m5,'Les écritures comptables','Principe de la partie double.',['1. Débit et crédit','2. Journal et grand livre','3. Exemples']);
-    d.cours.push({id:uid(),moduleId:m3.id,titre:'Vocabulaire professionnel en anglais',desc:'Fiche de révision en ligne.',url:'https://www.example.org/vocabulaire',date:'2026-10-02',by:null,byNom:'Direction'});}
+    d.cours.push({id:uid(),moduleId:m3.id,titre:'Vocabulaire professionnel en anglais',desc:'Fiche de révision en ligne.',url:'https://www.example.org/vocabulaire',date:'2026-10-02',by:null,byNom:'Direction'});
+  /* ----- Démonstration enrichie (jamais créée en production) ----- */
+  const FM=d.settings.formations,T1=await St('Hugo Martel','formateur5@ecole.fr','formateur','Enseignant','Enseignement'),T2=await St('Aïcha Diop','formateur6@ecole.fr','formateur','Enseignante','Enseignement');
+  const MF=(nom,coef,fid,fi)=>{const m=M(nom,coef,fid,'');m.formations=[FM[fi]];return m};
+  const m11=MF('Préparation au TOEIC',3,T1.id,1),m12=MF('Anglais des affaires',2,T1.id,1),m13=MF('Savoir-être et management',2,T2.id,4),m14=MF('Raisonnement et calcul professionnel',2,T2.id,4),m15=MF('Étude de marché',2,P3.id,5),m16=MF('Business plan et financement',3,F2.id,5),m17=MF('Expression orale et écrite',3,T2.id,6),m18=MF('Culture et vie quotidienne',1,T1.id,6);
+  const used=new Set(d.users.map(x=>x.email));
+  const mail=n=>{const b=n.split(' ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');let e=b+'@exemple.fr',k=1;while(used.has(e))e=b+(++k)+'@exemple.fr';used.add(e);return e};
+  const EX=[['Noah Fontaine',1,'Formation continue','1995-06-14'],['Maya Lopez',1,'Formation continue','1990-03-02'],['Ibrahim Sow',1,'Alternance','2002-12-19'],['Jade Perrot',2,'Formation continue','1988-08-25'],['Mehdi Touati',2,'Formation initiale','2001-01-30'],['Lina Marchand',3,'Formation continue','1992-10-11'],['Théo Brun',3,'Alternance','2003-07-07'],['Sofia Costa',4,'Formation continue','1985-05-21'],['Adam Kone',4,'Formation continue','1993-09-09'],['Camille Aubert',4,'Formation initiale','2000-04-16'],['Rayan Belkacem',5,'Formation continue','1991-02-12'],['Eva Schmitt',5,'Formation continue','1987-11-28'],['Nathan Joly',5,'Formation initiale','2002-06-03'],['Zoé Navarro',6,'Formation initiale','2001-03-23'],['Tom Bailly',6,'Formation continue','1994-12-01'],['Anaïs Collin',6,'Formation continue','1989-07-15']];
+  const ST=[];
+  for(const [i,x] of EX.entries()){const u=await U(x[0],mail(x[0]),'demo1234','apprenant','actif',FM[x[1]],'','1re année');u.mode=x[2];u.naissance=x[3];ST.push(u);
+    let dr=false;d.modules.filter(m=>applies(m,u)).forEach((m,j)=>{[['Contrôle',20],['Projet',20]].forEach((e,k)=>{E(u,m,e[0]+' '+(k+1),Math.min(20,nn(i+k+20,j+k)),20);if((i+j+k)%9===0){d.evals[d.evals.length-1].pub=false;dr=true}})});
+    if(i%3===0&&!dr)u.valide=true}
+  const txt=g=>g>=15?'Très bon travail, des résultats solides et réguliers.':g>=12?'Bon travail, continuez ainsi.':g>=10?'Résultats corrects, à consolider par un travail plus régulier.':'Résultats fragiles : un accompagnement est recommandé.';
+  d.apps=[];
+  [a,b,...d.users.filter(x=>x.role==='apprenant'&&x.statut==='actif'&&x!==a&&x!==b).slice(0,14)].forEach(u=>{d.modules.filter(m=>applies(m,u)).slice(0,3).forEach(m=>{const es=d.evals.filter(e=>e.apprenantId===u.id&&e.moduleId===m.id);if(!es.length)return;const g=es.reduce((s,e)=>s+e.note20,0)/es.length;d.apps.push({id:uid(),apprenantId:u.id,moduleId:m.id,ay:defAy(),text:txt(g)})})});
+  /* demandes d'inscription en attente */
+  const pd=await U('Maëlle Rivière','maelle@exemple.fr','demo1234','apprenant','en_attente',BTS,'','1re année');pd.demande='apprenant';pd.mode='Alternance';
+  const pf=await U('Pierre Duval','pierre.duval@exemple.fr','demo1234','formateur','en_attente','','Enseignant vacataire');pf.demande='formateur';
+  const pc=await U('Laetitia Noël','laetitia@exemple.fr','demo1234','commercial','en_attente','','Conseillère en formation');pc.demande='commercial';
+  const pr=await U('Kévin Dumas','kevin@exemple.fr','demo1234','apprenant','refuse','Excel','','1re année');pr.demande='apprenant';
+  /* jury de fin d'année : décisions déjà prises pour une partie des étudiants */
+  b.decision='admis';b.avis='Année validée, bon investissement en gestion de projet.';
+  d.users.filter(x=>x.role==='apprenant'&&x.annee==='2e année'&&x!==b).forEach((u,i)=>{if(i%2===0){u.decision=i%4===0?'admis':'redouble';u.avis=i%4===0?'Félicitations du jury.':'Redoublement conseillé : résultats insuffisants en gestion.'}});
+  /* codes d'inscription */
+  FM.slice(1).forEach((f,i)=>d.codes.push({id:uid(),code:['ANGL','EXCL','RHPA','CLEA','CREA','FLEX'][i]+'-'+(2026+i),formation:f,annee:'1re année',mode:i%2?'Formation continue':'Alternance',max:20,uses:[6,3,2,9,4,1][i],actif:true}));
+  d.codes.push({id:uid(),code:'ANCIEN-2025',formation:BTS,annee:'1re année',mode:'Alternance',max:30,uses:30,actif:false});
+  /* archives des années précédentes */
+  const AR=(nom,g,an,moy,dec,avis,mods)=>({userId:uid(),nom,groupe:g,annee:an,valide:true,mode:'Alternance',moyenne:moy,decision:dec,avis,modules:mods.map(x=>({nom:x[0],coef:x[1],avg:x[2],appr:x[3]||''}))});
+  const MS=[['Algorithmique',3],['HTML / CSS',2],['Anglais technique',1]];
+  d.archives[0].rows.push(AR('Manon Leclerc',BTS,'2e année',14.2,'admis','Très bon parcours.',MS.map(m=>[m[0],m[1],14.2])),AR('Dylan Perez',BTS,'2e année',9.1,'redouble','Redoublement conseillé.',MS.map(m=>[m[0],m[1],9.1])),AR('Salma Idrissi',BTS,'1re année',11.6,'admis','Résultats corrects.',MS.map(m=>[m[0],m[1],11.6])),AR('Victor Henry',FM[2],'1re année',16.4,'admis','Excellent.',[['Fonctions Excel avancées',3,16.4,'Excellent travail.']]));
+  d.archives.unshift({ay:'2024-2025',date:'2025-07-03',rows:[AR('Clara Dupuis',BTS,'2e année',13.8,'admis','Bon dossier.',MS.map(m=>[m[0],m[1],13.8])),AR('Rémi Garcia',BTS,'1re année',8.7,'ajourne','Résultats insuffisants.',MS.map(m=>[m[0],m[1],8.7])),AR('Inaya Fofana',FM[3],'1re année',12.9,'admis','Assidue et sérieuse.',[['Paie et gestion RH',3,12.9]])]});
+  /* documents et cours supplémentaires */
+  await mk('Charte informatique','Règlement et livrets','tous',['Utilisation du matériel et des comptes','Confidentialité des données','Bon usage d\'Internet']);
+  await mk('Procédure de réclamation','Règlement et livrets','tous',['1. Adresser sa demande à la direction','2. Réponse sous 15 jours','3. Recours possibles']);
+  await mk('Plan d\'accès à l\'école','Planning et calendrier','tous',['3 chemin du Pigeonnier de la Cépière','Bus et métro à proximité','Parking visiteurs']);
+  await mk('Trame de rapport de stage','Ressources pédagogiques','apprenant',['1. Présentation de l\'entreprise','2. Missions réalisées','3. Bilan personnel']);
+  await mk('Note de service : rentrée','Administratif','staff',['Réunion de rentrée le 1er septembre','Remise des emplois du temps','Planning des salles']);
+  await mk('Guide du formateur','Ressources pédagogiques','formateur',['Saisie et publication des notes','Dépôt de cours en ligne','Appréciations par module']);
+  await mk('Grille d\'évaluation des projets','Ressources pédagogiques','formateur',['Critères : fond, forme, soutenance','Barème sur 20','Modèle d\'appréciation']);
+  await mc(m2,'TP : mise en page responsive','Exercices sur les grilles et les médias.',['1. Flexbox','2. Grid','3. Media queries']);
+  await mc(m4,'Planifier un projet','Méthode et outils de planification.',['1. Cahier des charges','2. Diagramme de Gantt','3. Suivi des risques']);
+  await mc(m6,'Le contrat de travail','Notions essentielles.',['1. CDI et CDD','2. Période d\'essai','3. Rupture du contrat']);
+  await mc(m8,'Tableaux croisés dynamiques','Analyser des données.',['1. Créer un TCD','2. Champs calculés','3. Segments']);
+  await mc(m10,'Fonctions de recherche','RECHERCHEX et fonctions imbriquées.',['1. RECHERCHEV','2. RECHERCHEX','3. Cas pratiques']);
+  await mc(m11,'Listening : stratégies','Réussir la partie écoute du TOEIC.',['1. Parties 1 à 4','2. Pièges fréquents','3. Test blanc']);
+  await mc(m13,'Communiquer en équipe','Bases du savoir-être professionnel.',['1. Écoute active','2. Gérer un conflit','3. Posture professionnelle']);
+  await mc(m15,'Analyser son marché','Cibles et concurrents.',['1. Segmentation','2. Concurrence','3. Étude de la demande']);
+  await mc(m17,'Conjugaison : le passé composé','Fiche et exercices.',['1. Auxiliaires être et avoir','2. Accord du participe','3. Exercices']);
+  d.cours.push({id:uid(),moduleId:m12.id,titre:'Podcast : English at work',desc:'Épisodes pour s\'entraîner à l\'oral.',url:'https://www.example.org/english-at-work',date:'2026-10-12',by:T1.id,byNom:T1.nom},{id:uid(),moduleId:m16.id,titre:'Modèle de business plan (lien)',desc:'Trame en ligne à compléter.',url:'https://www.example.org/business-plan',date:'2026-10-20',by:F2.id,byNom:F2.nom});
+  /* historique des actions */
+  const LG=[['2026-09-01T08:40','Direction ExF','Code d\'inscription créé','BTS Gestion de la PME · 1re année'],['2026-09-01T09:05','Direction ExF','Module créé','Algorithmique'],['2026-09-02T10:12','Marc Rousseau','Compte créé','Awa Diallo'],['2026-09-02T10:20','Marc Rousseau','Compte créé','Lucas Bernard'],['2026-09-08T14:30','Sophie Lambert','Document publié','Règlement intérieur'],['2026-09-15T11:02','Claire Martin','Cours ajouté','Algorithmique · Chapitre 1 - Variables et boucles'],['2026-10-05T16:45','Claire Martin','Note saisie (brouillon)','Awa Diallo · Algorithmique · Contrôle 1'],['2026-10-06T09:10','Claire Martin','Note publiée','Awa Diallo · Algorithmique · Contrôle 1'],['2026-10-12T15:20','Thomas Girard','Note saisie (brouillon)','Lucas Bernard · Droit des affaires · Étude de cas'],['2026-10-13T08:55','Thomas Girard','Note publiée','Lucas Bernard · Droit des affaires · Étude de cas'],['2026-10-20T10:00','Hugo Martel','Import de notes','12 note(s) importée(s) en brouillon'],['2026-10-21T09:30','Hugo Martel','Note publiée','Préparation au TOEIC · Contrôle 1'],['2026-11-03T14:00','Hélène Faure','Relevé validé','Awa Diallo'],['2026-11-04T11:15','Direction ExF','Compte activé','Maëlle Rivière (en attente)'],['2026-11-09T16:00','Direction ExF','Formations du module modifiées','Excel avancé'],['2026-11-16T10:40','Camille Perrin','Import d\'étudiants','5 compte(s) créé(s)'],['2026-11-18T09:00','Direction ExF','Mode de formation attribué','Chloé Girard : Formation continue'],['2026-11-25T13:25','Nora Benhamou','Note saisie (brouillon)','Contrôle 2 · Fonctions Excel avancées'],['2026-12-01T10:10','Direction ExF','Notes publiées en lot','Fonctions Excel avancées · 8 note(s)'],['2026-12-02T15:30','Direction ExF','Décision du jury','Lucas Bernard : Admis']];
+  d.log=LG.map(l=>({id:uid(),t:new Date(l[0]).toISOString(),by:l[1],act:l[2],detail:l[3]}));
+  }
   if(!DEMO){d.users=[];d.modules=[];d.evals=[];d.codes=[];d.archives=[];d.docs=[];d.cours=[]}
   return d;
 }
