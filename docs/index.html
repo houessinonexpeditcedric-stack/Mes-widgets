@@ -165,6 +165,12 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .h-fg{display:grid;grid-template-columns:1.1fr 1.4fr 1fr;gap:2rem}@media(max-width:800px){.h-fg{grid-template-columns:1fr}}
 .h-foot .fi{display:inline-block;vertical-align:middle;margin-right:.5rem;color:var(--or)}
 .h-legal{margin-top:1.6rem;border-top:1px solid rgba(255,255,255,.14);padding-top:1rem;font-size:.78rem;opacity:.75;text-align:center}.h-legal p{margin:.3rem 0}
+
+.h-back{display:flex;align-items:center;gap:.4rem;color:var(--p);text-decoration:none;font-weight:600;font-size:.92rem;border:1px solid var(--bd);border-radius:8px;padding:.4em .9em}.h-back:hover{background:var(--pl)}
+.h-land{min-height:calc(100vh - 330px);display:grid;align-items:center;background:radial-gradient(900px 420px at 80% 0%,rgba(57,170,166,.55),transparent 60%),linear-gradient(135deg,#0d4a47,#176e6a 60%,#1f8581);color:#fff;padding:3.5rem 0}
+.h-box{max-width:720px;margin:0 auto;text-align:center}.h-box h1{color:#fff;font-size:clamp(1.7rem,4vw,2.6rem);letter-spacing:-.02em}.h-box .h-lead{margin:0 auto;max-width:560px}.h-box .h-cta{justify-content:center}
+.h-feats{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin:1.8rem 0 0;padding:0}.h-feats li{display:flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:30px;padding:.45em 1em;font-size:.9rem}
+.h-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-top:1.8rem;padding-top:1.4rem;border-top:1px solid rgba(255,255,255,.2)}.h-links .btn{display:inline-flex;align-items:center;gap:.45rem}
 </style>
 </head>
 <body>
@@ -567,41 +573,24 @@ const HERO_SVG=`<svg viewBox="0 0 400 300" role="img" aria-label="Illustration :
  <path d="M40 244c-4-30 6-52 20-62-2 18 0 36-6 62z" fill="#2fa59f"/><path d="M58 244c6-24 20-40 34-46-6 16-10 30-16 46z" fill="#1f8581"/>
 </svg>`;
 const forWho=[['Salariés','users','Développez vos compétences et faites évoluer votre carrière.'],['Entreprises','briefcase','Des formations sur-mesure pour vos équipes.'],['Indépendants','bulb','Gagnez en autonomie et structurez votre activité.'],["Demandeurs d'emploi",'award','Un accompagnement vers un nouvel emploi.']];
+const SITE_DEF='https://www.excellentia-formation.fr/';
+const siteUrl=()=>{const u=(S().siteUrl||SITE_DEF).trim();return /^https?:\/\//i.test(u)?u:''};
+const livretUrl=()=>{const u=(S().livretUrl||'').trim();return /^https?:\/\//i.test(u)?u:''};
 function pgHome(u){
-  const s=S(),go2=u?`#${home(u.role)}`:'#connexion';
-  const steps=[['Créez votre compte','Avec le code d\'inscription remis par l\'école.','user'],['Validation par l\'école','L\'administration vérifie votre demande et active votre accès.','award'],['Accédez à votre espace','Notes, relevés, cours et documents, 24 h/24.','grid']];
-  const trust=[['cal','Depuis 2008','Au service de la formation professionnelle'],['book','CFA','Centre de formation d\'apprentis'],['pin','Toulouse','Formations en présentiel et à distance'],['briefcase','Sur-mesure','Parcours adaptés aux entreprises']];
+  const s=S(),go2=u?`#${home(u.role)}`:'#connexion',site=siteUrl(),liv=livretUrl();
   return `<header class="h-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${esc(s.nom)}</span></a>
-   <nav class="h-nav"><a href="#formations">Formations</a><a href="#parcours">Inscription</a><a href="#espace">Espace en ligne</a><a href="#contact">Contact</a></nav>
-   <a class="btn h-btn" href="${go2}">${u?'Mon espace':'Se connecter'}</a></div></header>
-  <section class="h-hero"><div class="h-in h-hg"><div>
-    <span class="h-pill">Formation professionnelle · Toulouse</span><h1>${esc(s.nom)}</h1>
-    ${s.slogan?`<p class="h-slogan">${esc(s.slogan)}</p>`:''}<p class="h-lead">${esc(s.description)}</p>
-    <p class="h-cta"><a class="btn cta" href="#formations">Découvrir nos formations</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}</p></div>
-    <aside class="h-card"><div class="h-ch"><span class="ico w">${ico('lock',20)}</span><div><b>Votre espace en ligne</b><br><span>Accès sécurisé étudiants et personnel</span></div></div>
-     <ul><li>${ico('award',18)}<span>Mes notes et moyennes</span></li><li>${ico('book',18)}<span>Mon relevé officiel</span></li><li>${ico('grid',18)}<span>Cours et documents</span></li></ul>
-     <a class="btn cta" href="${go2}" style="display:block;text-align:center">${u?'Accéder à mon espace':'Se connecter'}</a>
-     ${u?'':'<p class="h-sub">Pas encore de compte ? <a href="#inscription">Inscrivez-vous</a></p>'}</aside></div></section>
-  <section class="h-trust"><div class="h-in h-tg">${trust.map(t=>`<div><span class="ico">${ico(t[0],22)}</span><div><b>${t[1]}</b><span>${t[2]}</span></div></div>`).join('')}</div></section>
-  <main class="h-main">
-   <section class="h-sec"><div class="h-in"><span class="h-eyebrow">Un accompagnement pour chacun</span><h2>Pour qui ?</h2>
-    <div class="h-g4">${forWho.map(w=>`<div class="h-who"><span class="ico big">${ico(w[1],26)}</span><h3>${w[0]}</h3><p>${w[2]}</p></div>`).join('')}</div></div></section>
-   <section class="h-sec alt" id="formations"><div class="h-in"><span class="h-eyebrow">Notre offre</span><h2>Nos formations</h2><p class="h-intro">Des parcours concrets, animés par des professionnels, du diplôme à la certification.</p>
-    <div class="h-forms">${s.formations.map((f,i)=>`<div class="h-form"><span class="ico b${i%3}">${ico(fIco(f),24)}</span><div><h3>${esc(f)}</h3>${titreOf(f)&&titreOf(f)!==f?`<p>${esc(titreOf(f))}</p>`:'<p>Formation professionnelle</p>'}</div></div>`).join('')}</div></div></section>
-   <section class="h-sec" id="parcours"><div class="h-in"><span class="h-eyebrow">Simple et rapide</span><h2>Comment accéder à votre espace ?</h2>
-    <div class="h-steps">${steps.map((t,i)=>`<div class="h-step"><span class="h-num">${i+1}</span><span class="ico">${ico(t[2],22)}</span><h3>${t[0]}</h3><p>${t[1]}</p></div>`).join('')}</div></div></section>
-   <section class="h-sec alt" id="espace"><div class="h-in h-split"><div><span class="h-eyebrow">Notia</span><h2 style="text-align:left">Un espace en ligne pour toute l'école</h2>
-     <div class="feat"><span class="ico">${ico('book',22)}</span><div><b>Étudiants</b><br><span class="muted">Notes sur 20, moyenne par module, appréciations, relevé officiel et cours en ligne.</span></div></div>
-     <div class="feat"><span class="ico">${ico('grid',22)}</span><div><b>Enseignants</b><br><span class="muted">Saisie des notes de vos modules, dépôt de cours, moyennes de la classe.</span></div></div>
-     <div class="feat"><span class="ico">${ico('award',22)}</span><div><b>Administration</b><br><span class="muted">Inscriptions, modules, validation des relevés, jury de fin d'année, annuaire du personnel.</span></div></div></div>
-    <div class="mock"><div class="mh"><b>Relevé de notes</b><span class="stamp s">✔ Validé</span></div>
-     <div class="mr"><span>Gestion de projet</span>${chip(15.5)}</div><div class="mr"><span>Anglais professionnel</span>${chip(12)}</div><div class="mr"><span>Excel</span>${chip(17)}</div><div class="mr"><span>Droit du travail</span>${chip(8.5)}</div>
-     <div class="mf"><span>Moyenne générale</span><b>${chip(13.5)} / 20</b></div></div></div></section>
-   <section class="h-sec"><div class="h-in"><div class="ctaband"><div><h2>Prêt à construire votre avenir ?</h2><p>Connectez-vous à votre espace ou créez votre compte avec votre code d'inscription.</p></div><div class="actions"><a class="btn cta" href="${go2}">${u?'Mon espace':'Se connecter'}</a>${u?'':'<a class="btn ghost" href="#inscription">Créer un compte</a>'}</div></div></div></section>
-  </main>
+   ${site?`<a class="h-back" href="${esc(site)}" rel="noopener">${ico('globe',16)}<span>Site de l'école</span></a>`:''}</div></header>
+  <section class="h-land"><div class="h-in"><div class="h-box">
+   <span class="h-pill">Espace en ligne</span><h1>Bienvenue sur votre espace ${esc(s.nom)}</h1>
+   <p class="h-lead">Consultez vos notes, votre relevé, vos cours et les documents de l'école, depuis votre téléphone ou votre ordinateur.</p>
+   <div class="h-cta"><a class="btn cta" href="${go2}">${u?'Accéder à mon espace':'Se connecter'}</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}</div>
+   ${u?'':'<p class="h-sub" style="color:#cfe9e7">Première visite ? Munissez-vous du code d\'inscription remis par l\'école.</p>'}
+   <ul class="h-feats"><li>${ico('award',20)}<span>Notes et moyennes</span></li><li>${ico('book',20)}<span>Relevé officiel</span></li><li>${ico('grid',20)}<span>Cours en ligne</span></li><li>${ico('briefcase',20)}<span>Documents de l'école</span></li></ul>
+   ${(liv||site)?`<div class="h-links">${liv?`<a class="btn h-ghost" href="${esc(liv)}" target="_blank" rel="noopener">${ico('book',16)} Livret d'accueil</a>`:''}${site?`<a class="btn h-ghost" href="${esc(site)}" rel="noopener">${ico('globe',16)} Retour au site de l'école</a>`:''}</div>`:''}
+  </div></div></section>
   <footer class="h-foot" id="contact"><div class="h-in h-fg"><div><div class="brand">${logo()}<span>${esc(s.nom)}</span></div><p class="op">${esc(s.slogan||'')}</p></div>
    <div><h3>Nous contacter</h3><p><span class="fi">${ico('pin',16)}</span>${esc(s.adresse)}</p><p><span class="fi">${ico('phone',16)}</span><a href="tel:${esc((s.tel||'').replace(/\s/g,''))}">${esc(s.tel)}</a></p><p><span class="fi">${ico('mail',16)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div>
-   <div><h3>Accès rapide</h3><p><a href="#formations">Nos formations</a></p><p><a href="${go2}">${u?'Mon espace':'Se connecter'}</a></p>${u?'':'<p><a href="#inscription">Créer un compte</a></p>'}<p><a href="#confidentialite">Confidentialité et données personnelles</a></p></div></div>
+   <div><h3>Liens utiles</h3>${site?`<p><a href="${esc(site)}" rel="noopener">Site de l'école</a></p>`:''}${liv?`<p><a href="${esc(liv)}" target="_blank" rel="noopener">Livret d'accueil</a></p>`:''}<p><a href="${go2}">${u?'Mon espace':'Se connecter'}</a></p>${u?'':'<p><a href="#inscription">Créer un compte</a></p>'}<p><a href="#confidentialite">Confidentialité et données personnelles</a></p></div></div>
    <div class="h-in h-legal">${s.mentions?`<p>${esc(s.mentions)}</p>`:''}<p>© ${new Date().getFullYear()} ${esc(s.nom)} — Espace en ligne propulsé par Notia</p></div></footer>`;
 }
 function pgPrivacy(u){
@@ -1048,7 +1037,7 @@ function importCard(kind){
   <div class="actions"><input type="file" id="${stu?'impStuFile':'impNotesFile'}" accept=".csv,.txt" style="max-width:280px"><button class="btn sm sec" data-act="${stu?'impStuTpl':'impNotesTpl'}">Télécharger le modèle</button></div></div>`;
 }
 function pgDocs(u){
-  return `<h1>Mes documents</h1><div class="grid">
+  return `<h1>Mes documents</h1><div class="grid">${livretUrl()?`<div class="card"><h3>Livret d'accueil</h3><p class="muted">Informations pratiques, règlement et contacts de l'école.</p><a class="btn sec" href="${esc(livretUrl())}" target="_blank" rel="noopener">Ouvrir le livret</a></div>`:''}
   <div class="card"><h3>Attestation d'inscription</h3><p class="muted">Atteste de votre inscription pour l'année scolaire ${esc(curAy())}.</p><button class="btn" data-act="attest" data-id="${u.id}">Voir l'attestation</button></div>
   <div class="card"><h3>Relevé de notes</h3><p class="muted">${u.valide?'Validé par l\'établissement : imprimable.':'En attente de validation par l\'établissement.'}</p><a class="btn sec" href="#app-releve">Ouvrir mon relevé</a></div>
   <div class="card"><h3>Mes notes (Excel)</h3><p class="muted">Toutes vos évaluations de l'année en cours.</p><button class="btn sec" data-act="exportNotes" data-who="${u.id}">Exporter</button></div></div>
@@ -1220,6 +1209,7 @@ function pgSettings(){
   <p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Intitulés officiels des formations</h2><p class="muted">Cités sur les attestations et les relevés (diplôme, titre professionnel, niveau…).</p><form data-form="titres"><label>Inscrit(e) auprès de (facultatif, cité dans l'attestation)</label><input name="cfa" value="${esc(s.cfa||'')}" placeholder="Ex. : CFA ExF Education">
   ${s.formations.map((f,i)=>`<label>${esc(f)}</label><input name="t${i}" value="${esc(titreOf(f))}" placeholder="Intitulé officiel (facultatif)">`).join('')}<p><button class="btn">Enregistrer</button></p></form></div>
+  <div class="card"><h2>Liens vers le site de l'école</h2><p class="muted">Affichés sur la page d'accueil de Notia.</p><form data-form="liens"><label>Adresse du site de l'école</label><input name="site" type="url" value="${esc(s.siteUrl||SITE_DEF)}" placeholder="https://…"><label>Adresse du livret d'accueil (facultatif : page ou PDF en ligne)</label><input name="livret" type="url" value="${esc(s.livretUrl||'')}" placeholder="https://…"><p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Confidentialité (RGPD)</h2><p class="muted">Texte de la page « Confidentialité et données personnelles », accessible à tous depuis le pied de page et l'inscription.</p><form data-form="rgpd"><label>Adresse de contact pour les données personnelles</label><input name="dpo" type="email" value="${esc(s.dpo||s.email||'')}"><label>Durée de conservation (phrase complétant « Les données sont conservées pendant… »)</label><textarea name="conservation" rows="3">${esc(s.conservation||'')}</textarea><p><a href="#confidentialite">Voir la page</a></p><p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Sauvegarde complète</h2><p class="muted">Télécharge un fichier unique contenant toutes les données de l'école (comptes sans mots de passe, modules, notes, appréciations, archives, documents et cours avec leurs fichiers, réglages, historique). À conserver en lieu sûr : il contient des données personnelles.</p><button class="btn" data-act="backup">Télécharger la sauvegarde</button></div>
   ${DEMO?`  <div class="card"><h2>Données</h2><p class="muted">Les données sont conservées dans ce navigateur. Vous pouvez tout réinitialiser avec les données de démonstration.</p><button class="btn ko sm" data-act="reset">Réinitialiser les données</button></div>`:''}`;
@@ -1479,6 +1469,7 @@ const F={
     db.users.push({id:uid(),...nameOf(f),email:em,pwd:await hash(f.pwd.value),role:d,demande:d,fonction:f.fonction.value.trim(),statut,groupe,annee,mode,codeId,valide:false});
     save();ui.err='';ui.msg=statut==='actif'?"Compte créé et activé : vous pouvez vous connecter.":"Demande envoyée. L'administration doit valider votre compte et vous attribuer vos accès avant votre première connexion.";ui.keep=true;go('connexion');
   },
+  liens(f){if(me().role!=='admin')return;S().siteUrl=f.site.value.trim();S().livretUrl=f.livret.value.trim();save();ui.msg='Liens enregistrés.';render()},
   rgpd(f){if(me().role!=='admin')return;S().dpo=f.dpo.value.trim();S().conservation=f.conservation.value.trim();save();ui.msg='Informations de confidentialité enregistrées.';render()},
   async forgot(f){
     if(!SB){ui.err='Disponible uniquement sur la version hébergée de Notia.';return render()}
