@@ -171,6 +171,8 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .h-box{max-width:720px;margin:0 auto;text-align:center}.h-box h1{color:#fff;font-size:clamp(1.7rem,4vw,2.6rem);letter-spacing:-.02em}.h-box .h-lead{margin:0 auto;max-width:560px}.h-box .h-cta{justify-content:center}
 .h-feats{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin:1.8rem 0 0;padding:0}.h-feats li{display:flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:30px;padding:.45em 1em;font-size:.9rem}
 .h-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-top:1.8rem;padding-top:1.4rem;border-top:1px solid rgba(255,255,255,.2)}.h-links .btn{display:inline-flex;align-items:center;gap:.45rem}
+.h-notia{margin-left:.3rem;padding:.15em .65em;border-radius:20px;background:var(--or);color:#1b2433;font-size:.8rem!important;font-weight:800;letter-spacing:.02em}
+@media(max-width:480px){.h-top .brand span:not(.h-notia){display:none}}
 </style>
 </head>
 <body>
@@ -578,17 +580,17 @@ const siteUrl=()=>{const u=(S().siteUrl||SITE_DEF).trim();return /^https?:\/\//i
 const livretUrl=()=>{const u=(S().livretUrl||'').trim();return /^https?:\/\//i.test(u)?u:''};
 function pgHome(u){
   const s=S(),go2=u?`#${home(u.role)}`:'#connexion',site=siteUrl(),liv=livretUrl();
-  return `<header class="h-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${esc(s.nom)}</span></a>
+  return `<header class="h-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${esc(s.nom)}</span><span class="h-notia">Notia</span></a>
    ${site?`<a class="h-back" href="${esc(site)}" rel="noopener">${ico('globe',16)}<span>Site de l'école</span></a>`:''}</div></header>
   <section class="h-land"><div class="h-in"><div class="h-box">
-   <span class="h-pill">Espace en ligne</span><h1>Bienvenue sur votre espace ${esc(s.nom)}</h1>
-   <p class="h-lead">Consultez vos notes, votre relevé, vos cours et les documents de l'école, depuis votre téléphone ou votre ordinateur.</p>
+   <span class="h-pill">${esc(s.nom)}</span><h1>Notia, votre espace en ligne</h1>
+   <p class="h-lead">Bienvenue sur Notia, l'espace en ligne de ${esc(s.nom)} : consultez vos notes, votre relevé, vos cours et les documents de l'école, depuis votre téléphone ou votre ordinateur.</p>
    <div class="h-cta"><a class="btn cta" href="${go2}">${u?'Accéder à mon espace':'Se connecter'}</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}</div>
    ${u?'':'<p class="h-sub" style="color:#cfe9e7">Première visite ? Munissez-vous du code d\'inscription remis par l\'école.</p>'}
    <ul class="h-feats"><li>${ico('award',20)}<span>Notes et moyennes</span></li><li>${ico('book',20)}<span>Relevé officiel</span></li><li>${ico('grid',20)}<span>Cours en ligne</span></li><li>${ico('briefcase',20)}<span>Documents de l'école</span></li></ul>
    ${(liv||site)?`<div class="h-links">${liv?`<a class="btn h-ghost" href="${esc(liv)}" target="_blank" rel="noopener">${ico('book',16)} Livret d'accueil</a>`:''}${site?`<a class="btn h-ghost" href="${esc(site)}" rel="noopener">${ico('globe',16)} Retour au site de l'école</a>`:''}</div>`:''}
   </div></div></section>
-  <footer class="h-foot" id="contact"><div class="h-in h-fg"><div><div class="brand">${logo()}<span>${esc(s.nom)}</span></div><p class="op">${esc(s.slogan||'')}</p></div>
+  <footer class="h-foot" id="contact"><div class="h-in h-fg"><div><div class="brand">${logo()}<span>${esc(s.nom)}</span><span class="h-notia">Notia</span></div><p class="op">${esc(s.slogan||'')}</p></div>
    <div><h3>Nous contacter</h3><p><span class="fi">${ico('pin',16)}</span>${esc(s.adresse)}</p><p><span class="fi">${ico('phone',16)}</span><a href="tel:${esc((s.tel||'').replace(/\s/g,''))}">${esc(s.tel)}</a></p><p><span class="fi">${ico('mail',16)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div>
    <div><h3>Liens utiles</h3>${site?`<p><a href="${esc(site)}" rel="noopener">Site de l'école</a></p>`:''}${liv?`<p><a href="${esc(liv)}" target="_blank" rel="noopener">Livret d'accueil</a></p>`:''}<p><a href="${go2}">${u?'Mon espace':'Se connecter'}</a></p>${u?'':'<p><a href="#inscription">Créer un compte</a></p>'}<p><a href="#confidentialite">Confidentialité et données personnelles</a></p></div></div>
    <div class="h-in h-legal">${s.mentions?`<p>${esc(s.mentions)}</p>`:''}<p>© ${new Date().getFullYear()} ${esc(s.nom)} — Espace en ligne propulsé par Notia</p></div></footer>`;
