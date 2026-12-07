@@ -332,7 +332,7 @@ function pgSignup(){
   <p class="muted">Créez votre compte avec votre adresse e-mail. L'administration vérifie votre demande, puis active votre compte et vous attribue vos accès. Vous ne pourrez vous connecter qu'après cette validation.</p>
   <form data-form="signup"><div class="row"><div><label>Prénom</label><input name="prenom" required autocomplete="given-name"></div><div><label>Nom</label><input name="nom" required autocomplete="family-name"></div></div>
   <label>Adresse e-mail</label><input name="email" type="email" required autocomplete="email" autocapitalize="off">
-  <label>Vous êtes</label><select name="demande" data-change="signrole"><option value="apprenant">Étudiant (apprenant)</option><option value="formateur">Enseignant (formateur)</option><option value="rh">Ressources humaines</option><option value="commercial">Service commercial</option><option value="admin">Direction</option><option value="autre">Autre</option></select>
+  <label>Vous êtes</label><select name="demande" data-change="signrole"><option value="apprenant">Étudiant (apprenant)</option><option value="formateur">Enseignant (formateur)</option><option value="commercial">Service commercial</option><option value="autre">Autre</option></select>
   <div id="fnc" style="display:none"><label>Fonction (facultatif)</label><input name="fonction" placeholder="Ex. : Responsable RH, Conseiller commercial…"></div>
   <div id="fgrp"><label>Formation</label><select name="groupe">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div>
   <label>Mot de passe (6 caractères min.)</label><input name="pwd" type="password" minlength="6" required autocomplete="new-password">
@@ -580,7 +580,7 @@ const F={
     const em=f.email.value.trim().toLowerCase();
     if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
     if(db.users.some(x=>x.email.toLowerCase()===em)){ui.err='Cet e-mail est déjà utilisé.';return render()}
-    const d=f.demande.value;
+    const d=['apprenant','formateur','commercial','autre'].includes(f.demande.value)?f.demande.value:'apprenant';
     db.users.push({id:uid(),...nameOf(f),email:em,pwd:await hash(f.pwd.value),role:d,demande:d,fonction:f.fonction.value.trim(),statut:'en_attente',groupe:d==='apprenant'?f.groupe.value:'',valide:false});
     save();ui.err='';ui.msg="Demande envoyée. L'administration doit valider votre compte et vous attribuer vos accès avant votre première connexion.";ui.keep=true;go('connexion');
   },
