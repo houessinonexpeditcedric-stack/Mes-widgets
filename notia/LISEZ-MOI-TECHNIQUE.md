@@ -1,0 +1,57 @@
+# Excellentia Campus : documentation technique
+
+Plateforme de gestion des notes de **Excellentia Formation** (Toulouse). Ce document permet à un développeur de reprendre le projet sans l'auteur.
+
+## Vue d'ensemble
+- **Une seule page** : `notia/index.html` (HTML, CSS et JavaScript sans framework, sans étape de compilation).
+- **Trois versions générées** à partir de ce fichier :
+  | Fichier | Génération | Usage |
+  |---|---|---|
+  | `notia/demo.html` | `./make-demo.sh` | Démonstration avec données fictives, stockage dans le navigateur |
+  | `docs/index.html` | `./make-site.sh` | **Version hébergée** (GitHub Pages), connectée à Supabase |
+  | `notia/index.html` | (source) | Version locale vide, sans serveur |
+- **Base de données et comptes** : Supabase (PostgreSQL, authentification, règles de sécurité par ligne).
+- **Hébergement du site** : GitHub Pages, dossier `docs/`.
+
+## Modifier le site (marche à suivre)
+1. Modifier `notia/index.html`.
+2. Régénérer : `cd notia && ./make-demo.sh && ./make-site.sh`.
+3. Tester (voir plus bas), puis commit.
+4. Publier : fusionner dans la branche **`production`** (c'est la seule publiée par GitHub Pages).
+
+> Ne jamais modifier `docs/index.html` ou `notia/demo.html` à la main : ils sont écrasés à chaque génération.
+
+## Branches
+- `production` : publiée par GitHub Pages (*Settings → Pages → Deploy from a branch → production, dossier /docs*). Ne recevoir que du code testé.
+- Branche de travail (par exemple `ccr-…`) : développement.
+- `main` : ancien projet Android « Mes widgets », sans rapport avec la plateforme.
+
+## Configuration Supabase
+- Valeurs publiques dans `notia/supabase/config.env` : `SB_URL` et `SB_KEY` (clé **publishable**). **Ne jamais mettre la clé `service_role` ni une clé secrète dans le dépôt ou dans le site.**
+- Installation d'une base neuve : `notia/supabase/INSTALLATION.md`, puis exécuter `schema.sql` dans *SQL Editor*.
+- Scripts complémentaires (déjà inclus dans `schema.sql`, utiles pour une base existante) : `grants.sql` (droits d'accès aux tables), `dossier.sql` (dossier de l'étudiant).
+- Réglages à faire dans Supabase : *Authentication → Providers → Email → Confirm email* désactivé, et *URL Configuration* (Site URL et Redirect URLs = adresse du site).
+- L'envoi des e-mails (mot de passe oublié) utilise le service par défaut de Supabase, limité en volume : prévoir un SMTP propre à l'école.
+
+## Architecture du code (`notia/index.html`)
+- **État** : objet `db` en mémoire (`users`, `modules`, `evals`, `apps`, `codes`, `archives`, `docs`, `cours`, `log`) et `S()` pour les paramètres.
+- **Synchronisation** : `save()` marque l'état modifié, `flush()` envoie à Supabase uniquement les lignes changées (comparaison avec `snap`), `pull()` relit à la connexion puis toutes les 60 s. Liste blanche d'écriture par rôle : `WR`.
+- **Interface** : délégation d'événements. `data-act="x"` appelle `A.x`, `data-form="x"` appelle `F.x`. `render()` redessine la page, `openModal()` ouvre une fenêtre.
+- **Rôles** : `admin` (direction), `rh`, `commercial`, `formateur`, `apprenant`, `autre`. Navigation : `NAV`. Droits de gestion : `MANAGE` et `canManage()`.
+- **PDF** : classe `PdfDoc` écrite à la main (sans bibliothèque) : relevés, attestations, bulletins, conventions (`convDraw`).
+- **Documents d'un étudiant** : stockés dans la table `docs` avec `aud = 'u:<id de l'étudiant>'` (dossier personnel).
+- **Sécurité** : les règles de visibilité sont **doublées côté serveur** (politiques RLS dans `schema.sql`). Toute nouvelle fonction doit être protégée dans les deux endroits.
+- Constantes à connaître : `DEMO` (version de démonstration), `APP` (nom affiché), `SB` (vrai si Supabase configuré), clés de stockage `notia_prod_db3`, `notia_demo_db3` (ne pas renommer : cela ferait perdre les données locales).
+
+## Tests
+Scripts Playwright dans `notia/tests/` (Node.js, `npm i playwright`). Ils ouvrent `demo.html` et le site généré dans un navigateur et vérifient les parcours :
+`supabase-mock.js` (connexion et synchronisation simulées), `parcours-roles.js`, `confidentialite.js`, `message-code.js`, `dossier.js`, `conventions.js`.
+Les chemins de fichiers sont à adapter à votre poste. Les tests ne contactent jamais le vrai Supabase.
+
+## Données et conformité
+- Les données personnelles (RGPD) sont dans Supabase. Le texte de la page de confidentialité est un **modèle** à faire valider par l'école ou son DPO.
+- Sauvegarde complète : menu Paramètres, « Sauvegarde ». À faire régulièrement et à conserver hors de la plateforme.
+- Les textes juridiques des conventions (`convDraw`) doivent être validés par l'école.
+
+## Si le projet change de mains
+Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domaine. Mettre à jour *URL Configuration* dans Supabase si l'adresse change.

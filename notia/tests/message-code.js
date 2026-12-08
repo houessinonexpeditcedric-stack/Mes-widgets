@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file:///home/user/Mes-widgets/notia/demo.html#connexion');await p.waitForTimeout(600);await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(700);
+await p.evaluate(()=>location.hash='#adm-utilisateurs');await p.waitForTimeout(400);
+await p.click('form[data-form=addCode] button.btn');await p.waitForTimeout(400);
+console.log('modal open',await p.evaluate(()=>document.querySelector('#modal').classList.contains('open')));
+console.log(await p.inputValue('#cmTxt'));
+await p.fill('#cmTo','test@ex.fr');
+await p.click('[data-act=close]');await p.waitForTimeout(200);
+await p.click('[data-act=codeMsg] >> nth=0');await p.waitForTimeout(300);
+console.log('reopen',await p.evaluate(()=>document.querySelector('#modal').classList.contains('open')));
+console.log('errs',errs);await b.close()})();
