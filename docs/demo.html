@@ -490,11 +490,14 @@ async function sbLoadPublic(){
   try{const st=await rest('settings?select=key,data&is_public=eq.true',{auth:false});st.forEach(r=>Object.assign(db.settings,r.data))}catch(e){ui.err=e.msg||''}
   try{ui.setup=!!await rpc('needs_setup',{},false)}catch(e){}
 }
-setInterval(async()=>{
+/* Actualisation : toutes les 5 min si l'onglet est visible, et au retour sur l'onglet après plus d'1 min (limite la consommation de données) */
+async function refreshNow(){
   if(!SB||!tok||!me()||dirty||pushing||document.hidden)return;
   const before=JSON.stringify(snap);
   try{await pull();if(JSON.stringify(snap)!==before){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!$('#modal').classList.contains('open'))render()}}catch(e){}
-},60000);
+}
+setInterval(refreshNow,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPull>60000)refreshNow()});
 window.addEventListener('beforeunload',e=>{if(SB&&(dirty||pushing)){e.preventDefault();e.returnValue=''}});
 
 function save(){if(SB)return markDirty();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}

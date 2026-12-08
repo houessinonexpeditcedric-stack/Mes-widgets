@@ -35,7 +35,7 @@ Plateforme de gestion des notes de **Excellentia Formation** (Toulouse). Ce docu
 
 ## Architecture du code (`notia/index.html`)
 - **État** : objet `db` en mémoire (`users`, `modules`, `evals`, `apps`, `codes`, `archives`, `docs`, `cours`, `log`) et `S()` pour les paramètres.
-- **Synchronisation** : `save()` marque l'état modifié, `flush()` envoie à Supabase uniquement les lignes changées (comparaison avec `snap`), `pull()` relit à la connexion puis toutes les 60 s. Liste blanche d'écriture par rôle : `WR`.
+- **Synchronisation** : `save()` marque l'état modifié, `flush()` envoie à Supabase uniquement les lignes changées (comparaison avec `snap`), `pull()` relit à la connexion puis toutes les 5 min (et au retour sur l’onglet). Liste blanche d'écriture par rôle : `WR`.
 - **Interface** : délégation d'événements. `data-act="x"` appelle `A.x`, `data-form="x"` appelle `F.x`. `render()` redessine la page, `openModal()` ouvre une fenêtre.
 - **Rôles** : `admin` (direction), `rh`, `commercial`, `formateur`, `apprenant`, `autre`. Navigation : `NAV`. Droits de gestion : `MANAGE` et `canManage()`.
 - **PDF** : classe `PdfDoc` écrite à la main (sans bibliothèque) : relevés, attestations, bulletins, conventions (`convDraw`).
