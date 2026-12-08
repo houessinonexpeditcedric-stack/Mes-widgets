@@ -1,0 +1,22 @@
+// Afficher/masquer le mot de passe + dater les anciens codes (demo.html)
+const {chromium}=require('playwright'),path=require('path');
+const URL='file://'+path.resolve(__dirname,'../demo.html');
+(async()=>{const b=await chromium.launch(),p=await (await b.newContext({viewport:{width:1000,height:900}})).newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
+const ok=(n,c)=>console.log((c?'OK  ':'FAIL')+' '+n);
+await p.goto(URL+'#connexion');await p.waitForTimeout(500);
+const t=async()=>p.$eval('input[name=pwd]',i=>i.type);
+ok('masqué au départ',await t()==='password');
+await p.fill('input[name=pwd]','secret123');await p.click('.eye');ok('affiché après clic',await t()==='text'&&await p.$eval('input[name=pwd]',i=>i.value)==='secret123');
+ok('bouton devient Masquer',(await p.innerText('.eye'))==='Masquer');
+await p.click('.eye');ok('masqué à nouveau',await t()==='password');
+await p.screenshot({path:(process.env.OUT||'/tmp/')+'mdp.png'});
+await p.goto(URL+'#inscription');await p.waitForTimeout(500);ok('inscription : 2 boutons',(await p.$$('.eye')).length===2);
+await p.goto(URL+'#connexion');await p.waitForTimeout(300);await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(500);
+await p.evaluate(()=>location.hash='#adm-utilisateurs');await p.waitForTimeout(400);
+const n=await p.evaluate(()=>{db.codes.forEach(c=>delete c.exp);db.codes.push({id:'x1',code:'OLD-1',formation:'Excel',annee:'1re année',max:0,uses:0,actif:true});save();render();return db.codes.filter(c=>!c.exp).length});
+await p.waitForTimeout(300);
+ok('anciens codes détectés ('+n+')',(await p.innerText('.page')).includes('sans date limite'));
+await p.click('[data-act=codesFix]');await p.waitForTimeout(300);
+ok('tous datés à +5 jours',await p.evaluate(()=>db.codes.every(c=>c.exp===addD(isoD(new Date()),5))));
+ok('bouton disparu',!(await p.innerText('.page')).includes('sans date limite'));
+await b.close();console.log('erreurs',errs)})();
