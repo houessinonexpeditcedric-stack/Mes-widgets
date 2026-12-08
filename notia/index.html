@@ -24,7 +24,10 @@ label{display:block;font-weight:600;font-size:.9rem;margin:.7rem 0 .25rem}
 input,select,textarea{width:100%;padding:.55em .7em;border:1px solid var(--bd);border-radius:8px;font:inherit;background:#fff}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--p2);border-color:transparent}
 .row{display:flex;gap:.8rem;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
-.tw{overflow-x:auto}
+.tw{overflow:auto;max-height:75vh}
+@supports not selector(::-webkit-scrollbar){.tw{scrollbar-color:var(--p) #e5ebf3}}
+.tw::-webkit-scrollbar{height:16px;width:16px}.tw::-webkit-scrollbar-track{background:#e5ebf3;border-radius:8px}.tw::-webkit-scrollbar-thumb{background:var(--p);border-radius:8px;border:3px solid #e5ebf3}.tw::-webkit-scrollbar-corner{background:#e5ebf3}
+.tw th{position:sticky;top:0;z-index:1;background:#fff;box-shadow:0 1px 0 var(--bd)}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--bd);white-space:nowrap}
 th{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mu)}
@@ -125,7 +128,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .stamp{border:3px solid var(--g);color:var(--g);padding:.4em 1em;border-radius:8px;font-weight:800;transform:rotate(-3deg);display:inline-block}
 .stamp.w{border-color:var(--o);color:var(--o)}
 @media print{body.mopen #app{display:none!important}body.mopen #modal{position:static!important;display:block!important;background:none;padding:0}body.mopen #modal .box{max-width:none;box-shadow:none;padding:0}.batch .rel{break-after:page}.rel{break-inside:avoid}
-.side,.mbar,.top,.noprint,#toast,footer{display:none!important}.main{margin:0}.page{padding:0}body{background:#fff}.rel{border:0}}
+.side,.mbar,.top,.noprint,#toast,footer{display:none!important}.tw{max-height:none!important;overflow:visible!important}.main{margin:0}.page{padding:0}body{background:#fff}.rel{border:0}}
 
 /* ===== Page d'accueil (v2) ===== */
 .h-in{max-width:1080px;margin:0 auto;padding:0 1.2rem}
