@@ -999,11 +999,134 @@ function dosTable(id,edit){const l=dosOf(id);
   return `<div class="tw"><table class="vt"><tr><th>Document</th><th>Entreprise / tuteur</th><th>Période</th><th>Statut</th><th></th></tr>${l.map(d=>`<tr><td><b>${esc(d.type||d.nom)}</b><br><small class="muted">${esc(d.name)} · ${kb(d.size)}</small></td><td>${esc(d.entreprise||'—')}${d.tuteur?'<br><small class="muted">Tuteur : '+esc(d.tuteur)+'</small>':''}</td><td>${d.debut?esc(fmtDate(d.debut))+' → '+esc(d.fin?fmtDate(d.fin):'…'):'—'}</td><td><span class="tag ${d.statut==='Signée'?'valide':d.statut==='Terminée'?'actif':'attente'}">${esc(d.statut||'—')}</span></td><td class="actions"><button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>${edit?`<button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document dans le dossier.</td></tr>'}</table></div>`}
 function dosModal(id){const a=byId(db.users,id);if(!a)return;
   openModal(`<h2>Dossier de ${esc(a.nom)}</h2><p class="muted">${esc(a.groupe||'')} ${esc(a.annee||'')}. Visible uniquement par l'étudiant, la direction et le service commercial.</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${dosTable(id,true)}
-  <form data-form="addDossier"><input type="hidden" name="uid" value="${esc(id)}"><h3>Ajouter un document</h3><div class="row"><div><label>Type</label><select name="type">${DOS_TYPES.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div><div><label>Statut</label><select name="statut">${DOS_ST.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div></div>
+  <form data-form="addDossier"><input type="hidden" name="uid" value="${esc(id)}">${me().role==='admin'?`<p><button type="button" class="btn" data-act="convModal" data-id="${esc(id)}">Générer une convention (stage ou alternance)</button></p>`:''}<h3>Ajouter un document</h3><div class="row"><div><label>Type</label><select name="type">${DOS_TYPES.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div><div><label>Statut</label><select name="statut">${DOS_ST.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div></div>
   <div class="row"><div><label>Entreprise d'accueil</label><input name="entreprise"></div><div><label>Tuteur</label><input name="tuteur"></div></div>
   <div class="row"><div><label>Début</label><input type="date" name="debut"></div><div><label>Fin</label><input type="date" name="fin"></div></div>
   <label>Fichier (PDF, image ou Word — ${FILEMAXT} maximum)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" required>
   <p class="actions"><button class="btn">Ajouter au dossier</button><button type="button" class="btn sec" data-act="close">Fermer</button></p></form>`)}
+
+/* ----- Conventions (stage / alternance) : réservées à la direction ----- */
+const wdays=(a,b)=>{if(!a||!b)return 0;let d=new Date(a+'T12:00:00'),e=new Date(b+'T12:00:00'),n=0;if(e<d)return 0;for(;d<=e;d.setDate(d.getDate()+1)){const k=d.getDay();if(k&&k<6)n++}return n};
+function mkW(doc,A,title,sub){
+  let y=pdfHeader(doc,A,title,sub);const bot=doc.H-24,W=doc.W-30;
+  const nl=h=>{if(y+h>bot){doc.addPage();y=pdfHeader(doc,A,title,sub)}};
+  return{
+    gap(n){y+=n},
+    h(t){nl(16);y+=3;doc.text(t,15,y,{size:11,bold:true});y+=6.5},
+    u(t){nl(9);y+=1;doc.text(t,15,y,{size:10,bold:true,color:'#176e6a'});y+=5.8},
+    p(t,o={}){doc.wrap(t,W-(o.ind||0),10,!!o.bold).forEach(l=>{nl(5.2);doc.text(l,15+(o.ind||0),y,{size:10,bold:!!o.bold});y+=5.2});y+=1.6},
+    li(t){this.p('•  '+t,{ind:4})},
+    kv(k,v){const ls=doc.wrap(v||'…………………………',W-48,10,true);nl(5.4*ls.length);doc.text(k+' :',15,y,{size:10,color:'#667085'});ls.forEach(l=>{doc.text(l,63,y,{size:10,bold:true});y+=5.4})},
+    sign(boxes){const bw=(W-8)/3;nl(62);y+=4;boxes.forEach((b,i)=>{const x=15+i*(bw+4);doc.text(b[0],x+bw/2,y,{size:9,bold:true,align:'c'});doc.text(b[1],x+bw/2,y+4.2,{size:7.5,color:'#667085',align:'c'});
+      if(b[2]&&A.sig){const mw=Math.min(bw-8,22*A.sig.ratio),mh=mw/A.sig.ratio;doc.image(A.sig,x+bw/2-mw/2,y+8,mw,Math.min(mh,24))}else doc.rect(x,y+7,bw,28,{stroke:'#c4cbd8',dash:true,lw:.3});
+      doc.text('Fait à '+(ville()||'………………'),x+2,y+39,{size:8.5});doc.text('Le : ……/……/………',x+2,y+44,{size:8.5})});y+=50}
+  };
+}
+const convFmt=d=>d?fmtDate(d):'……/……/………';
+function convDraw(doc,A,c){
+  const s=S(),alt=c.type==='alternance',w=mkW(doc,A,alt?'Convention de formation':'Convention de stage',alt?'Formation en alternance':'Formation continue');
+  const nj=wdays(c.debut,c.fin);
+  w.p('ENTRE LES SOUSSIGNÉS',{bold:true});
+  w.u(alt?"Entreprise d'accueil (employeur)":"Organisme d'accueil");
+  w.kv('Nom',c.entreprise);w.kv('Représenté par',c.repr+(c.reprFn?' – '+c.reprFn:''));w.kv('Adresse',c.eAdr);w.kv('SIRET',c.siret);
+  w.u('Organisme de formation');
+  w.kv('Nom',s.nom);w.kv('Représenté par',c.ecoleRepr||s.dirigeant||'');w.kv('En qualité de',c.ecoleFn);
+  const mt=(s.mentions||'').match(/SIRET\s*:\s*([\d ]+)/i);w.kv('SIRET',mt?mt[1].trim():'');w.kv('Adresse',s.adresse);w.kv('Courriel',s.email);w.kv('Téléphone',s.tel);
+  w.u(alt?"L'alternant(e)":'Le / la stagiaire (apprenant·e)');
+  w.kv('Nom',c.nom);w.kv('Prénom',c.prenom);w.kv('Adresse',c.sAdr);w.kv('Téléphone',c.sTel);w.kv('Courriel',c.sMail);w.kv('Formation préparée',c.formation);
+  w.kv(alt?'Période':'Période de stage','du '+convFmt(c.debut)+' au '+convFmt(c.fin));
+  if(!alt){
+    w.h("Article 1 : objet de la convention");
+    w.p("La présente convention définit les modalités d'accueil de l'apprenant dans le cadre d'une période de formation en milieu professionnel réalisée au titre de la formation continue. Cette période de stage a pour objectif de permettre la validation des compétences prévues au référentiel de la formation suivie.");
+    w.h("Article 2 : versement d'une gratification");
+    w.p("Au sein d'une même entreprise, lorsque la durée du stage est supérieure à deux mois, consécutifs ou non, au cours d'une même année scolaire ou universitaire, une gratification est due au stagiaire. Le montant de la gratification est fixé par convention de branche ou accord professionnel étendu, par la réglementation en vigueur. Cette gratification n'a pas le caractère d'un salaire au sens de l'article L.3221-3 du code du travail.");
+    w.h("Article 3 : conditions du stage");
+    w.p("Outre les clauses générales figurant à la présente convention et que les parties, par leur signature ci-dessous, acceptent sans restriction, les conditions particulières de déroulement du stage sont les suivantes :");
+    w.u("Encadrement : les responsables du stage");
+    w.p("Au sein de l'organisme d'accueil : "+(c.tFn||'………………'),{bold:true});w.kv('Nom, prénom',c.tuteur);w.kv('Courriel',c.tMail);w.kv('Téléphone',c.tTel);
+    w.p("Au sein de l'établissement "+s.nom+" :",{bold:true});w.kv('Nom, prénom',c.ecoleRepr||s.dirigeant||'');w.kv('Courriel',s.email);w.kv('Téléphone',s.tel);
+    w.u("Nature et durée du stage");
+    w.p("Période de formation en entreprise. Le stage se déroulera du "+convFmt(c.debut)+" au "+convFmt(c.fin)+(nj?', soit '+nj+' jours ouvrés':'')+'.');
+    w.u("Modalités du stage");
+    w.p((c.modal==='Temps complet'?'☒':'☐')+' Temps complet    '+(c.modal==='Temps partiel'?'☒':'☐')+' Temps partiel    '+(c.modal==='Alternance'?'☒':'☐')+' Alternance');
+    w.kv('Volume horaire',(c.heures||'……')+' heures par semaine');w.kv('Lieu du stage',c.lieu);w.kv('Aménagements particuliers',c.amen||'Néant');
+    w.u("Gratification");
+    w.p("Le stage donne lieu au versement de gratification : "+(c.grat==='Oui'?'☒ Oui   ☐ Non':'☐ Oui   ☒ Non'));
+    if(c.grat==='Oui')w.p("Montant : "+(c.montant||'………')+" € mensuels"+(c.avantages?', dont avantages en nature : '+c.avantages:'')+'.');
+    if(c.avantages&&c.grat!=='Oui')w.p("Avantages en nature : "+c.avantages+'.');
+    w.h("Article 4 : statut du stagiaire");
+    w.p("L'apprenant(e), pendant la durée de son stage dans l'organisme d'accueil demeure apprenant(e) de l'établissement.");
+    w.p("Durant son stage, l'apprenant(e) est soumis(e) à la discipline et au règlement intérieur de l'organisme d'accueil, notamment en ce qui concerne les horaires, et les règles d'hygiène et de sécurité en vigueur.");
+    w.p("En cas de manquement, le responsable de l'organisme d'accueil peut mettre fin au stage de l'apprenant(e), après avoir prévenu le responsable du stage de l'établissement.");
+    w.p("Toute modification de date entraînera la rédaction d'un avenant à la convention en cours. Toute absence, notamment dans le cadre d'obligations attestées par l'établissement d'enseignement, sera justifiée par le responsable de formation.");
+    w.h("Article 5 : protection sociale");
+    w.p("Pendant la durée de son stage, le stagiaire continue à bénéficier du régime de sécurité sociale auquel il est affilié (assurance maladie, maternité et éventuellement prestations familiales) : il (elle) conserve son statut apprenant.");
+    w.p("Les stages effectués à l'étranger doivent avoir été signalés préalablement au départ de l'étudiant(e) et avoir reçu l'agrément de la Sécurité Sociale.");
+    w.li("Lorsque la gratification est inférieure ou égale au montant obligatoire fixé par la réglementation en vigueur, les sommes versées ne sont pas soumises à cotisation sociale. L'étudiant(e) continue à bénéficier de la législation sur les accidents de travail au titre de l'article L 412-8-2 du Code de la sécurité sociale, régime étudiant ;");
+    w.li("Au-delà du plafond, les sommes versées prennent le caractère d'une rémunération, et les cotisations sociales sont alors perçues sur le différentiel entre le montant de la gratification et le montant obligatoire. L'étudiant(e) bénéficie de la couverture légale en application des dispositions des articles L 411-1 et suivants du Code de la sécurité sociale.");
+    w.p("En cas d'accident survenant à l'étudiant(e), soit au cours des travaux dans l'organisme, soit au cours du trajet, soit sur les lieux rendus utiles pour les besoins de son stage, l'organisme d'accueil effectue toutes les démarches nécessaires auprès de la Caisse Primaire d'Assurance Maladie et informe l'établissement dans les meilleurs délais.");
+    w.h("Article 6 : responsabilité civile et assurances");
+    w.p("L'apprenant(e) doit contracter une assurance garantissant sa responsabilité civile dans le cadre de stages effectués au cours de sa formation et en fournit une attestation.");
+    w.h("Article 7 : fin de stage : rapport-évaluation");
+    w.p("L'apprenant(e) est tenu(e) de compléter son (ses) expérience(s) sur le dossier professionnel et de le remettre à "+s.nom+". Le chef d'entreprise délivre à l'intéressé une attestation de stage.");
+    w.h("Article 8 : devoir de réserve et confidentialité");
+    w.p("L'apprenant(e) s'engage à ne divulguer, en aucun cas, les informations confidentielles qu'il pourrait recueillir à l'occasion de ses travaux lors de sa présence dans l'organisme d'accueil. Les éventuels rapports, communications ou publications ne pourront être diffusés sans l'accord préalable de l'organisme d'accueil.");
+    w.h("Article 9 : absence et interruption du stage");
+    w.p("Au cours du stage, le stagiaire pourra bénéficier de congés sous réserve que la durée minimale du stage soit respectée. Pour toute autre interruption temporaire du stage (maladie, maternité, absence injustifiée…), l'organisme d'accueil avertira le responsable de l'établissement par courrier.");
+    w.p("En cas de volonté de l'une des trois parties à la présente convention d'interrompre définitivement le stage, celui-ci devra immédiatement en informer les deux autres parties par écrit. Les raisons invoquées seront examinées en étroite concertation au terme de laquelle la décision définitive d'interruption du stage pourra être prise.");
+  }else{
+    w.h("Article 1 : objet de la convention");
+    w.p("La présente convention précise les modalités de la formation en alternance de l'alternant(e) entre l'entreprise d'accueil et "+s.nom+", en vue de la préparation de la formation indiquée ci-dessus. Elle complète le contrat d'apprentissage ou de professionnalisation conclu entre l'entreprise et l'alternant(e), qui reste le document de référence pour le statut et la rémunération.");
+    w.h("Article 2 : durée et rythme de l'alternance");
+    w.p("La formation se déroule du "+convFmt(c.debut)+" au "+convFmt(c.fin)+(nj?' ('+nj+' jours ouvrés)':'')+'.');
+    w.kv("Rythme d'alternance",c.rythme||'');w.kv("Durée hebdomadaire en entreprise",(c.heures||'……')+' heures');w.kv("Lieu d'exercice en entreprise",c.lieu);w.kv('Aménagements particuliers',c.amen||'Néant');
+    w.h("Article 3 : encadrement");
+    w.p("Maître d'apprentissage / tuteur au sein de l'entreprise : "+(c.tFn||'………………'),{bold:true});w.kv('Nom, prénom',c.tuteur);w.kv('Courriel',c.tMail);w.kv('Téléphone',c.tTel);
+    w.p("Référent pédagogique au sein de "+s.nom+" :",{bold:true});w.kv('Nom, prénom',c.ecoleRepr||s.dirigeant||'');w.kv('Courriel',s.email);w.kv('Téléphone',s.tel);
+    w.h("Article 4 : engagements de l'entreprise");
+    w.li("confier à l'alternant(e) des missions en relation avec la formation préparée et lui permettre d'acquérir les compétences visées au référentiel ;");
+    w.li("désigner un tuteur disposant du temps et des compétences nécessaires ;");
+    w.li("libérer l'alternant(e) pour les périodes de formation et les évaluations organisées par l'organisme de formation ;");
+    w.li("respecter la durée du travail et les règles d'hygiène et de sécurité applicables.");
+    w.h("Article 5 : engagements de l'organisme de formation");
+    w.li("dispenser les enseignements prévus au programme de la formation ;");
+    w.li("assurer le suivi pédagogique, les évaluations et la liaison avec le tuteur ;");
+    w.li("informer l'entreprise des absences et des résultats de l'alternant(e) ;");
+    w.li("organiser les épreuves et les certifications de la formation.");
+    w.h("Article 6 : engagements de l'alternant(e)");
+    w.li("suivre avec assiduité les enseignements et accomplir les missions confiées en entreprise ;");
+    w.li("respecter le règlement intérieur de l'entreprise et celui de l'organisme de formation ;");
+    w.li("justifier toute absence auprès de l'entreprise et de l'organisme de formation ;");
+    w.li("renseigner le livret ou le dossier de suivi de l'alternance et le remettre à "+s.nom+".");
+    w.h("Article 7 : rémunération et protection sociale");
+    w.p("La rémunération est fixée par le contrat conclu avec l'entreprise, dans le respect de la réglementation en vigueur. L'alternant(e) bénéficie de la protection sociale applicable à son statut, notamment en matière d'accident du travail, y compris pendant les périodes de formation et sur le trajet.");
+    w.h("Article 8 : assurances");
+    w.p("L'alternant(e) et l'entreprise sont couverts par les assurances requises par leur statut. L'alternant(e) fournit, si elle lui est demandée, une attestation de responsabilité civile.");
+    w.h("Article 9 : évaluation et suivi");
+    w.p("Des points de suivi sont organisés entre le tuteur, le référent pédagogique et l'alternant(e). Une appréciation de l'entreprise est portée au dossier de l'alternant(e) en fin de période et l'organisme de formation en tient compte dans l'évaluation des compétences.");
+    w.h("Article 10 : confidentialité");
+    w.p("L'alternant(e) s'engage à ne divulguer aucune information confidentielle de l'entreprise recueillie à l'occasion de ses travaux. Les rapports et publications ne peuvent être diffusés qu'avec l'accord de l'entreprise.");
+    w.h("Article 11 : interruption et rupture");
+    w.p("Toute modification de date ou de rythme fait l'objet d'un avenant. En cas de volonté de l'une des parties d'interrompre la formation en alternance, elle en informe immédiatement les deux autres par écrit. Les conditions de rupture du contrat de travail restent régies par le contrat et par la réglementation en vigueur.");
+  }
+  w.h("Cachets et signatures");
+  w.sign([[alt?"Pour l'entreprise":"Pour l'organisme d'accueil","(Cachet, nom et signature du représentant)",false],["Pour "+s.nom,"(Cachet, nom et signature du représentant)",true],[alt?"Pour l'alternant(e)":"Pour le stagiaire","(Nom et signature)",false]]);
+}
+const convBlob=c=>makePdf(c.type==='alternance'?'Convention de formation en alternance':'Convention de stage',(doc,A)=>convDraw(doc,A,c));
+function convModal(id){const a=byId(db.users,id);if(!a||me().role!=='admin')return;const p=(a.nom||'').trim().split(/\s+/);
+  const f=(n,l,v,t)=>`<div><label>${l}</label><input name="${n}" ${t?`type="${t}"`:''} value="${esc(v||'')}"></div>`;
+  openModal(`<h2>Générer une convention</h2><p class="muted">Pour ${esc(a.nom)}. Le PDF est téléchargé et ajouté au dossier avec le statut « À signer ». Réservé à la direction.</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
+  <form data-form="genConv"><input type="hidden" name="uid" value="${esc(id)}">
+  <div class="row"><div><label>Type de convention</label><select name="type"><option value="stage">Convention de stage – formation continue</option><option value="alternance">Convention de formation en alternance</option></select></div></div>
+  <h3>Entreprise d'accueil</h3><div class="row">${f('entreprise',"Nom de l'entreprise")}${f('siret','SIRET')}</div><div class="row">${f('repr','Représentant(e)')}${f('reprFn','Fonction du représentant')}</div>${f('eAdr',"Adresse de l'entreprise")}
+  <h3>Tuteur / maître de stage</h3><div class="row">${f('tuteur','Nom, prénom')}${f('tFn','Fonction')}</div><div class="row">${f('tMail','Courriel')}${f('tTel','Téléphone')}</div>
+  <h3>Stagiaire / alternant(e)</h3><div class="row">${f('nom','Nom',p.slice(-1)[0]||'')}${f('prenom','Prénom',p.slice(0,-1).join(' '))}</div><div class="row">${f('sAdr','Adresse')}${f('sTel','Téléphone')}</div>${f('sMail','Courriel',a.email)}
+  <h3>Déroulement</h3><div class="row">${f('debut','Début','','date')}${f('fin','Fin','','date')}</div><div class="row">${f('heures','Heures par semaine','35')}<div><label>Modalité (stage)</label><select name="modal"><option>Temps complet</option><option>Temps partiel</option><option>Alternance</option></select></div></div>
+  ${f('rythme',"Rythme d'alternance (alternance)",'ex. 2 semaines en centre, 2 semaines en entreprise')}${f('lieu','Lieu précis du stage / de la mission')}${f('amen','Aménagements particuliers (horaires décalés, nuit…)')}
+  <div class="row"><div><label>Gratification (stage)</label><select name="grat"><option>Non</option><option>Oui</option></select></div>${f('montant','Montant mensuel (€)')}</div>${f('avantages','Avantages en nature (repas, transport…)')}
+  <h3>École</h3><div class="row">${f('ecoleRepr',"Représentant(e) de l'école",S().dirigeant)}${f('ecoleFn','Qualité','Dirigeant(e)')}</div>
+  <input type="hidden" name="formation" value="${esc(a.groupe||'')}">
+  <p class="actions"><button class="btn">Générer le PDF</button><button type="button" class="btn sec" data-act="dossier" data-id="${esc(id)}">Retour au dossier</button></p></form>`)}
 function pgLib(u){
   const up=['admin','rh'].includes(u.role);
   return banner(u,'Documents de l\'école')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
@@ -1325,6 +1448,7 @@ const A={
   async coursDel(t){const c=byId(db.cours,t.dataset.id),u=me();if(!c||u.role==='apprenant'||(u.role!=='admin'&&c.by!==u.id))return;if(!await ask('Supprimer ce cours ?'))return;db.cours=db.cours.filter(x=>x.id!==c.id);save();render()},
   async docDl(t){const d=byId(db.docs,t.dataset.id);if(!d||!docSee(d,me()))return;await ensureFile('docs',d);if(!d.data)return;const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:d.data.slice(5,d.data.indexOf(';'))}),d.name)},
   dossier(t){if(!canDos(me()))return;dosModal(t.dataset.id)},
+  convModal(t){if(me().role!=='admin')return;convModal(t.dataset.id)},
   async docDel(t){const d0=byId(db.docs,t.dataset.id);if(!d0)return;const ok=isDos(d0)?canDos(me()):['admin','rh'].includes(me().role);if(!ok)return;const was=isDos(d0)?d0.aud.slice(2):null;if(!await ask('Supprimer ce document ?'))return;db.docs=db.docs.filter(x=>x.id!==t.dataset.id);save();render();if(was)dosModal(was)},
   bulkMode(){const v=$('#bulkmode').value;if(!v||!MANAGE[me().role].includes('apprenant'))return;let n=0;apprenants().forEach(a=>{if(!a.mode){a.mode=v;n++}});save();ui.msg=n+' étudiant(s) : '+v+'.';render()},
   jurySuggest(){if(me().role!=='admin')return;let n=0;apprenants().forEach(a=>{const g=general(a.id);if(!a.decision&&g!=null){a.decision=g>=10?'admis':'ajourne';n++}});save();toast(n?n+' décision(s) pré-remplie(s)':'Rien à pré-remplir');render()},
@@ -1587,6 +1711,22 @@ const F={
     db.docs.push({id:uid(),nom:f.nom.value.trim(),cat:f.cat.value,aud:f.aud.value,name:file.name,size:file.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
     try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.docs.pop();ui.err="Espace de stockage du navigateur plein : supprimez un document ou utilisez un fichier plus léger.";return render()}
     ui.err='';ui.msg='Document publié.';render()},
+  async genConv(f){
+    if(me().role!=='admin')return;const id=f.uid.value,a=byId(db.users,id);if(!a||a.role!=='apprenant')return;
+    const c={};[...f.elements].forEach(e=>{if(e.name)c[e.name]=e.value.trim()});
+    if(!c.entreprise||!c.debut||!c.fin){ui.err="Renseignez au moins l'entreprise, la date de début et la date de fin.";return convModal(id)}
+    if(c.fin<c.debut){ui.err='La date de fin est antérieure à la date de début.';return convModal(id)}
+    ui.err='';toast('Génération du PDF…');
+    try{
+      const blob=await convBlob(c),alt=c.type==='alternance',typ=alt?"Contrat d'alternance":'Convention de stage';
+      const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
+      const name=`${alt?'Convention_alternance':'Convention_stage'}_${fslug(a.nom)}.pdf`;
+      db.docs.push({id:uid(),aud:'u:'+id,nom:typ+' – '+a.nom,cat:'Dossier',type:typ,statut:'À signer',entreprise:c.entreprise,tuteur:c.tuteur,debut:c.debut,fin:c.fin,name,size:blob.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
+      logAct('Convention générée',typ+' · '+a.nom+' · '+c.entreprise);
+      try{if(!SB)localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.docs.pop();ui.err='Espace de stockage du navigateur plein : la convention est seulement téléchargée.'}
+      save();await saveFile(blob,name);render();dosModal(id);
+    }catch(e){console.error(e);ui.err='Génération impossible : '+(e.message||e);convModal(id)}
+  },
   async addDossier(f){
     if(!canDos(me()))return;const id=f.uid.value,a=byId(db.users,id);const file=f.file.files[0];if(!a||a.role!=='apprenant'||!file)return;ui.err='';
     if(file.size>FILEMAX){ui.err='Ce fichier dépasse '+FILEMAXT+'.';return dosModal(id)}
