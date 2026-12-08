@@ -21,7 +21,7 @@ ok('codeOk faux si expiré',await p.evaluate(id=>!codeOk(byId(db.codes,id)),c.id
 /* inscription avec code expiré refusée */
 await p.evaluate(()=>{localStorage.removeItem('notia_demo_session')});await p.goto(URL+'#inscription');await p.waitForTimeout(400);
 await p.evaluate(()=>{});
-const res=await p.evaluate(async(code)=>{const f=document.querySelector('form[data-form=signup]');if(!f)return 'noform';f.prenom.value='Test';f.nom.value='Expire';f.email.value='expire@exemple.fr';f.pwd.value='abcdef12';if(f.pwd2)f.pwd2.value='abcdef12';f.code.value=code;f.requestSubmit();await new Promise(r=>setTimeout(r,500));return document.querySelector('.err')?document.querySelector('.err').textContent:'pas d erreur'},c.code);
+const res=await p.evaluate(async(code)=>{const f=document.querySelector('form[data-form=signup]');if(!f)return 'noform';f.prenom.value='Test';f.nom.value='Expire';f.email.value='expire@exemple.fr';f.pwd.value='Tulipe-47-Rivage';if(f.pwd2)f.pwd2.value='Tulipe-47-Rivage';f.code.value=code;f.requestSubmit();await new Promise(r=>setTimeout(r,500));return document.querySelector('.err')?document.querySelector('.err').textContent:'pas d erreur'},c.code);
 ok('inscription refusée avec code expiré : '+res,/pas valide|plus disponible/.test(res));
 /* prolonger */
 await p.evaluate(()=>{});await p.goto(URL+'#connexion');await p.waitForTimeout(300);await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(500);

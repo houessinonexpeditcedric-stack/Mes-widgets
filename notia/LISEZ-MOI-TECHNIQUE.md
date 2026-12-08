@@ -71,3 +71,10 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 - Appliqué par la base (`check_code` et `handle_new_user`, script `supabase/codes-validite.sql` pour une base existante), pas seulement par l'écran. Un code expiré, complet ou désactivé est refusé.
 - La liste des codes affiche l'état (Actif, Expiré, Complet, Désactivé) et un bouton « Prolonger » (5 jours à partir d'aujourd'hui).
 - Tests : `tests/codes-validite.js` et `tests/rls-codes-validite.sql`.
+
+## Mots de passe
+
+- Règle appliquée par l'écran (fonctions `pwProblems` / `pwError`) à la création de compte, au nouveau mot de passe, au changement dans « Mon profil », à la création et à la réinitialisation par la Direction : 10 caractères minimum, au moins une lettre et un chiffre, pas de mot courant (password, azerty…), ni nom, prénom ou e-mail. Un indicateur en direct s'affiche sous le champ. Les mots de passe générés (12 caractères) respectent toujours la règle.
+- Bouton « Afficher / Masquer » sur chaque champ mot de passe (fonction `eyes`).
+- Côté Supabase, à régler dans le tableau de bord : Authentication → Sign In / Providers → Email → longueur minimale du mot de passe (10) et exigences de caractères, afin que la règle ne puisse pas être contournée en appelant l'API directement.
+- Tests : `tests/mdp-regles.js`, `tests/mdp-voir.js`.

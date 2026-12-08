@@ -656,7 +656,7 @@ const CODE_JOURS=5;
 function eyes(){document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.dataset.eye=1;const w=document.createElement('span');w.className='pw';i.parentNode.insertBefore(w,i);w.appendChild(i);
   const b=document.createElement('button');b.type='button';b.className='eye';b.textContent='Afficher';b.setAttribute('aria-label','Afficher ou masquer le mot de passe');
   b.onclick=e=>{e.preventDefault();const h=i.type==='password';i.type=h?'text':'password';b.textContent=h?'Masquer':'Afficher'};w.appendChild(b)})}
-new MutationObserver(eyes).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver(()=>{eyes();pwHints()}).observe(document.documentElement,{childList:true,subtree:true});
 const codeExp=c=>c.exp&&isoD(new Date())>c.exp,codeFull=c=>!!(c.max&&c.uses>=c.max),codeOk=c=>!!(c&&c.actif&&!codeExp(c)&&!codeFull(c));
 const codeMsg=c=>`Bonjour,\n\nBienvenue à ${S().nom||'Excellentia Formation'} ! Pour accéder à votre espace en ligne ${APP}, créez votre compte à l'adresse suivante :\n${appUrl()}\n\n1. Cliquez sur « Créer mon compte ».\n2. Renseignez vos informations.\n3. Saisissez votre code d'inscription : ${c.code}\n\nCe code correspond à votre formation : ${c.formation} (${c.annee}).\n${c.exp?`Ce code est valable jusqu'au ${fmtDate(c.exp)}.\n`:''}${c.max===1?"Il est personnel et ne peut servir qu'une seule fois.\n":''}Merci de ne pas le communiquer à des personnes extérieures à l'école.\n\nCordialement,\n${S().signataire||"L'équipe pédagogique"}`;
 function showCodeMsg(id){const c=db.codes.find(x=>x.id===id);if(!c)return;const m=codeMsg(c);
@@ -713,7 +713,7 @@ function pgForgot(){
 }
 function pgNewPwd(){
   return `${brandTop()}<div class="auth"><div class="card"><h1>Nouveau mot de passe</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
-  <form data-form="newPwd"><label>Nouveau mot de passe (6 caractères min.)</label><input name="pwd" type="password" minlength="6" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
+  <form data-form="newPwd"><label>Nouveau mot de passe (10 caractères min.)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Enregistrer</button></p></form></div></div>`;
 }
 function pgLogin(){
@@ -721,7 +721,7 @@ function pgLogin(){
   return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a></div>
   <div class="auth"><div class="card">${first?`<h1>Première utilisation</h1><p class="muted">Aucun compte n'existe encore. Créez le compte du premier administrateur (direction).</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <form data-form="setup"><div class="row"><div><label>Prénom</label><input name="prenom" required autocomplete="given-name"></div><div><label>Nom</label><input name="nom" required autocomplete="family-name"></div></div><label>Adresse e-mail</label><input name="email" type="email" required autocapitalize="off">
-  <label>Mot de passe (8 caractères min.)</label><input name="pwd" type="password" minlength="8" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
+  <label>Mot de passe (10 caractères min.)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Créer le compte administrateur</button></p></form>`:`<h1>Connexion</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <form data-form="login"><label>E-mail</label><input name="email" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
   <label>Mot de passe</label><input name="pwd" type="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off">
@@ -747,7 +747,7 @@ function pgSignup(){
   <div id="fgrp"><label>Code d'inscription${req?'':' (facultatif)'}</label><input name="code" ${req?'required':''} data-req="${req?1:0}" placeholder="Ex. : ABCD-EFGH" autocapitalize="characters" autocomplete="off" spellcheck="false">
   <p class="muted" style="margin:.2rem 0 0;font-size:.82rem">Code remis par l'école : il détermine votre formation et votre année.${DEMO?' <b>Démonstration : DEMO-BTS1 ou DEMO-BTS2</b>':''}</p>
   ${req?'':`<label>Formation (si vous n'avez pas de code)</label><select name="groupe">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select><label>Année</label><select name="annee">${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select><label>Mode de formation</label>${modeSel('name="mode"','')}`}</div>
-  <label>Mot de passe (6 caractères min.)</label><input name="pwd" type="password" minlength="6" required autocomplete="new-password">
+  <label>Mot de passe (10 caractères min.)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password">
   <label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Envoyer ma demande</button></p></form>
   <p class="muted">Déjà inscrit ? <a href="#connexion">Se connecter</a></p><p class="muted" style="font-size:.82rem">Vos données sont traitées conformément à notre <a href="#confidentialite">politique de confidentialité</a>.</p></div></div>`;
@@ -1261,7 +1261,24 @@ function impPreview(kind,res){
   <div class="tw" style="max-height:320px;overflow:auto"><table class="vt"><tr>${cols.map(c=>`<th>${c}</th>`).join('')}<th>Contrôle</th></tr>${res.rows.slice(0,200).map(r=>`<tr><td>${r.line}</td>${line(r)}<td>${r.errs.length?`<span class="tag refuse">${esc(r.errs.join(' ; '))}</span>`:'<span class="tag valide">OK</span>'}</td></tr>`).join('')}</table></div>
   <p class="actions" style="margin-top:1rem">${ok.length?`<button class="btn" data-act="${kind==='stu'?'impStuGo':'impNotesGo'}">${kind==='stu'?'Créer '+ok.length+' compte(s)':'Importer '+ok.length+' note(s)'}</button>`:''}<button class="btn sec" data-act="close">Annuler</button></p>${ko?'<p class="muted">Les lignes en erreur ne seront pas importées : corrigez le fichier et recommencez pour les ajouter.</p>':''}`);
 }
-const randPw=()=>{const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint32Array(10);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join('')};
+/* Règle des mots de passe : 10 caractères minimum, une lettre, un chiffre, pas de mot courant ni d'élément d'identité */
+const PW_BAD=['motdepasse','password','azerty','qwerty','123456','abcdef','excellentia','campus','admin','bienvenue','000000','111111'];
+const pwNorm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function pwProblems(pw,f){
+  const p=[],low=pwNorm(pw),g=n=>f&&f[n]&&f[n].value;
+  if(pw.length<10)p.push('10 caractères minimum');
+  if(!/[A-Za-zÀ-ÿ]/.test(pw))p.push('ajoutez une lettre');
+  if(!/\d/.test(pw))p.push('ajoutez un chiffre');
+  if(PW_BAD.some(w=>low.includes(w)))p.push("évitez un mot courant (password, azerty, nom de l'école…)");
+  const em=g('email')||(me()&&me().email)||'',ctx=[em.split('@')[0],g('prenom'),g('nom')].map(pwNorm).filter(x=>x.length>=4);
+  if(ctx.some(x=>low.includes(x)))p.push('évitez votre nom, prénom ou e-mail');
+  return p;
+}
+const pwError=(pw,f)=>{const p=pwProblems(pw,f);return p.length?'Mot de passe refusé : '+p.join(' ; ')+'.':''};
+const randPw=()=>{const L='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ',D='23456789',c=L+D;let w;do{const a=new Uint32Array(12);crypto.getRandomValues(a);w=[...a].map(x=>c[x%c.length]).join('')}while(!/\d/.test(w)||!/[A-Za-z]/.test(w)||pwProblems(w).length);return w};
+function pwHints(){document.querySelectorAll('input[minlength="10"]:not([data-hint])').forEach(i=>{i.dataset.hint=1;const h=document.createElement('small');h.className='pwh';const a=i.closest('.pw')||i;a.insertAdjacentElement('afterend',h);
+  const upd=()=>{if(!i.value){h.style.color='var(--mu)';h.textContent='10 caractères minimum, avec une lettre et un chiffre.';return}const p=pwProblems(i.value,i.form);h.style.color=p.length?'var(--o)':'var(--g)';h.textContent=p.length?'À corriger : '+p.join(' ; ')+'.':'✓ Mot de passe conforme.'};
+  i.addEventListener('input',upd);upd()})}
 function importCard(kind){
   const stu=kind==='stu';
   return `<div class="card"><h2>${stu?'Importer des étudiants':'Importer des notes'} (fichier Excel / CSV)</h2><p class="muted">${stu?'Colonnes : Prénom, Nom, E-mail, Formation, Année, Mode, Date de naissance.':'Colonnes : E-mail de l\'étudiant, Module, Évaluation, Note, Barème, Date.'} Dans Excel : <i>Fichier → Enregistrer sous → CSV UTF-8</i>, puis choisissez ce fichier. Un aperçu avec contrôle de chaque ligne s'affiche avant tout enregistrement.</p>
@@ -1303,7 +1320,7 @@ function pgProfile(u){
   <label>E-mail</label><input value="${esc(u.email)}" disabled>
   ${u.role!=='apprenant'?`<label>Fonction</label><input name="fonction" value="${esc(u.fonction||'')}">`:''}
   ${u.role==='apprenant'?`<label>Formation</label><input value="${esc(u.groupe||'—')}" disabled><label>Année</label><input value="${esc(u.annee||'—')}" disabled><label>Mode de formation</label><input value="${esc(u.mode||'—')}" disabled><label>Date de naissance</label><input type="date" name="naissance" value="${esc(u.naissance||'')}">`:''}
-  <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="pwd" type="password" minlength="6" autocomplete="new-password">
+  <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="pwd" type="password" minlength="10" autocomplete="new-password">
   <p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card" style="max-width:480px;margin-top:1rem"><h2>Mes données</h2><p class="muted">Téléchargez une copie des informations vous concernant (profil, notes, appréciations, archives). <a href="#confidentialite">Politique de confidentialité</a></p><button class="btn sec" data-act="myData">Télécharger mes données</button></div>`;
 }
@@ -1536,7 +1553,7 @@ function pgUsers(u,title){
   ${db.codes.map(c=>`<tr><td><b style="font-family:monospace;font-size:1.05rem;letter-spacing:.05em">${esc(c.code)}</b></td><td>${esc(c.formation)} · ${esc(c.annee)}${c.mode?' · '+esc(c.mode):''}</td><td class="n">${c.uses}${c.max?' / '+c.max:''}${c.max===1?' <small class="muted">(unique)</small>':''}</td><td>${c.exp?(codeExp(c)?'expiré le ':'jusqu\'au ')+fmtDate(c.exp):'<span class="muted">sans limite</span>'}</td><td>${!c.actif?'<span class="tag refuse">Désactivé</span>':codeExp(c)?'<span class="tag refuse">Expiré</span>':codeFull(c)?'<span class="tag en_attente">Complet</span>':'<span class="tag actif">Actif</span>'}</td><td class="actions"><button class="btn sm" data-act="codeMsg" data-id="${c.id}">Message</button>${c.exp?`<button class="btn sm sec" data-act="extCode" data-id="${c.id}" title="Valable 5 jours de plus à partir d'aujourd'hui">Prolonger</button>`:''}<button class="btn sm sec" data-act="toggleCode" data-id="${c.id}">${c.actif?'Désactiver':'Activer'}</button><button class="btn sm ko" data-act="delCode" data-id="${c.id}">Suppr.</button></td></tr>`).join('')||'<tr><td colspan=6 class="muted">Aucun code pour le moment.</td></tr>'}</table></div></div>`:''}
   <div class="card"><h2>Créer un compte (accès générés par l'administration)</h2><form data-form="addUser"><div class="row"><div><label>Prénom</label><input name="prenom" required></div><div><label>Nom</label><input name="nom" required></div><div><label>E-mail</label><input name="email" type="email" required autocapitalize="off"></div>
   <div><label>Fonction</label><input name="fonction"></div><div><label>Service</label>${svcSel('name="service"','')}</div><div><label>Rôle</label><select name="role" data-change="newrole">${opts(mg[mg.length>1?mg.indexOf('formateur')>=0?mg.indexOf('formateur'):0:0])}</select></div></div>
-  <div class="row"><div><label>Mot de passe provisoire</label><input name="pwd" id="newpwd" minlength="6" required></div><div style="align-self:end;flex:0 0 auto"><button type="button" class="btn sec" data-act="genpw">Générer</button></div></div>
+  <div class="row"><div><label>Mot de passe provisoire</label><input name="pwd" id="newpwd" minlength="10" required></div><div style="align-self:end;flex:0 0 auto"><button type="button" class="btn sec" data-act="genpw">Générer</button></div></div>
   ${isAdm?`<div id="newmods" style="display:none"><label>Modules à attribuer (enseignant)</label><div>${db.modules.map(m=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="mods" value="${m.id}" style="width:auto">${esc(m.nom)}</label>`).join('')||'<span class="muted">Créez d\'abord des modules.</span>'}</div></div>`:''}
   <p><button class="btn">Créer le compte</button></p></form></div>
   <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}<div>${svcSel('data-change="ys"',ui.ys||'','Tous les services')}</div></div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / service</th><th></th></tr>
@@ -1670,12 +1687,12 @@ const A={
     await saveFile(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'mes-donnees-campus.json');
   },
   async logout(m){if(SB){if(dirty)try{await flush()}catch(e){}dirty=false;try{if(tok)await sbRaw('/auth/v1/logout',{method:'POST'})}catch(e){}setTok(null);resetData()}setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:typeof m==='string'?m:''};go('')},
-  resetPwd(t){const x=byId(db.users,t.dataset.id);if(!x||!canManage(me(),x.role))return;openModal(`<h2>Nouveau mot de passe — ${esc(x.nom)}</h2><form data-form="resetPwd" data-id="${x.id}"><label>Mot de passe provisoire</label><input name="pw" value="${randPw()}" minlength="6" required style="font-family:monospace"><p class="muted">Transmettez-le à la personne : elle pourra le changer dans « Mon profil ».</p><p class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
+  resetPwd(t){const x=byId(db.users,t.dataset.id);if(!x||!canManage(me(),x.role))return;openModal(`<h2>Nouveau mot de passe — ${esc(x.nom)}</h2><form data-form="resetPwd" data-id="${x.id}"><label>Mot de passe provisoire</label><input name="pw" value="${randPw()}" minlength="10" required style="font-family:monospace"><p class="muted">Transmettez-le à la personne : elle pourra le changer dans « Mon profil ».</p><p class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
   setStatut(t){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)&&!canManage(me(),u.demande||u.role))return;
     if(t.dataset.v==='actif'){const r=document.querySelector(`[data-roleof="${u.id}"]`),g=document.querySelector(`[data-groupeof="${u.id}"]`),an=document.querySelector(`[data-anneeof="${u.id}"]`);if(an&&u.role!=='autre')u.annee=an.value;const mo=document.querySelector(`[data-modeof="${u.id}"]`);if(mo)u.mode=mo.value;const sv=document.querySelector(`[data-serviceof="${u.id}"]`);if(sv)u.service=sv.value;
       if(r){if(!canManage(me(),r.value))return;u.role=r.value}if(g&&u.role==='apprenant')u.groupe=g.value;if(u.role!=='apprenant')u.groupe=''}
     u.statut=t.dataset.v;logAct(t.dataset.v==='actif'?'Compte activé':'Compte désactivé/refusé',u.nom+' ('+ROLES[u.role]+')');ui.err='';save();render()},
-  genpw(){const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint32Array(10);crypto.getRandomValues(a);$('#newpwd').value=[...a].map(x=>c[x%c.length]).join('')},
+  genpw(){const e=$('#newpwd');e.value=randPw();e.dispatchEvent(new Event('input'))},
   modForms(t){if(me().role!=='admin')return;const m=byId(db.modules,t.dataset.id);
     openModal(`<h2>Formations du module « ${esc(m.nom)} »</h2><p class="muted">Aucune case cochée : le module concerne toutes les formations.</p><form data-form="modFormsSave" data-id="${m.id}">${S().formations.map(f=>`<label style="font-weight:400"><input type="checkbox" name="formations" value="${esc(f)}" style="width:auto" ${mForms(m).includes(f)?'checked':''}> ${esc(f)}</label>`).join('')}
     <p class="actions" style="margin-top:1rem"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
@@ -1835,7 +1852,7 @@ const F={
   },
   async setup(f){
     if(SB){
-      if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
+      if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}{const pe=pwError(f.pwd.value,f);if(pe){ui.err=pe;return render()}}
       const em=f.email.value.trim().toLowerCase();
       try{
         let j=await sbSignup(em,f.pwd.value,{...nameOf(f),fonction:'Direction',demande:'autre'});
@@ -1847,13 +1864,13 @@ const F={
       return;
     }
     if(db.users.length)return render();
-    if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
+    if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}{const pe=pwError(f.pwd.value,f);if(pe){ui.err=pe;return render()}}
     const u={id:uid(),...nameOf(f),email:f.email.value.trim().toLowerCase(),pwd:await hash(f.pwd.value),role:'admin',statut:'actif',groupe:'',fonction:'Direction',valide:false};
     db.users.push(u);save();ui.err='';setS(u.id);go(home('admin'));
   },
   async signup(f){
     if(SB){
-      if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
+      if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}{const pe=pwError(f.pwd.value,f);if(pe){ui.err=pe;return render()}}
       const em=f.email.value.trim().toLowerCase(),d=['apprenant','formateur','commercial','autre'].includes(f.demande.value)?f.demande.value:'apprenant',code=(f.code&&f.code.value||'').trim().toUpperCase();
       try{
         if(d==='apprenant'){
@@ -1866,7 +1883,7 @@ const F={
       return;
     }
     const em=f.email.value.trim().toLowerCase();
-    if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
+    if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}{const pe=pwError(f.pwd.value,f);if(pe){ui.err=pe;return render()}}
     if(db.users.some(x=>x.email.toLowerCase()===em)){ui.err='Cet e-mail est déjà utilisé.';return render()}
     const d=['apprenant','formateur','commercial','autre'].includes(f.demande.value)?f.demande.value:'apprenant';
     let groupe='',annee='',mode='',codeId=null,statut='en_attente';
@@ -1891,20 +1908,22 @@ const F={
     ui.err='';ui.msg="Si cette adresse correspond à un compte, un e-mail de réinitialisation vient d'être envoyé (pensez à vérifier les courriers indésirables).";render();
   },
   async newPwd(f){
-    if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}
+    if(f.pwd.value!==f.pwd2.value){ui.err='Les mots de passe ne correspondent pas.';return render()}{const pe=pwError(f.pwd.value,f);if(pe){ui.err=pe;return render()}}
     try{await sbRaw('/auth/v1/user',{method:'PUT',body:{password:f.pwd.value}})}catch(e){ui.err=e.msg;return render()}
     setTok(null);setS(null);ui.recovery=false;ui.err='';ui.msg='Mot de passe modifié : vous pouvez vous connecter.';ui.keep=true;go('connexion');
   },
   async resetPwd(f){
-    const x=byId(db.users,f.dataset.id);if(!x||!canManage(me(),x.role))return;const pw=f.pw.value;
+    const x=byId(db.users,f.dataset.id);if(!x||!canManage(me(),x.role))return;const pw=f.pw.value;{const pe=pwError(pw,f);if(pe){toast(pe);return}}
     if(SB){try{await rpc('admin_set_password',{p_user:x.id,p_password:pw})}catch(e){toast(e.msg);return}}else{x.pwd=await hash(pw);save()}
     logAct('Mot de passe réinitialisé',x.nom);closeModal();ui.err='';ui.msg=`Mot de passe de <b>${esc(x.nom)}</b> modifié. Mot de passe provisoire : <b>${esc(pw)}</b> — à lui transmettre.`;render();
   },
   async profile(f){
+    if(f.pwd.value){const pe=pwError(f.pwd.value,f);if(pe){ui.err=pe;return render()}}
     const u=me();Object.assign(u,nameOf(f));if(f.fonction)u.fonction=f.fonction.value.trim();if(f.naissance)u.naissance=f.naissance.value;if(f.pwd.value){if(SB){try{await sbRaw('/auth/v1/user',{method:'PUT',body:{password:f.pwd.value}})}catch(e){ui.err=e.msg;return render()}}else u.pwd=await hash(f.pwd.value)}save();ui.msg='Profil mis à jour.';ui.err='';render();
   },
   async addUser(f){
     const em=f.email.value.trim().toLowerCase(),pw=f.pwd.value;
+    {const pe=pwError(pw,f);if(pe){ui.err=pe;return render()}}
     if(db.users.some(x=>x.email.toLowerCase()===em)){ui.err='Cet e-mail est déjà utilisé.';return render()}
     let id=uid();const role=f.role.value;if(!canManage(me(),role))return;
     if(SB){try{id=await rpc('admin_create_user',{p_email:em,p_password:pw,p_role:role,p_data:{...nameOf(f),fonction:f.fonction.value.trim(),service:role==='apprenant'?'':f.service.value,groupe:role==='apprenant'?(S().formations[0]||''):'',annee:role==='apprenant'?ANNEES()[0]:'',demande:role}});await pull()}catch(e){ui.err=e.msg;return render()}}
