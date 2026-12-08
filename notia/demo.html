@@ -548,9 +548,9 @@ function classAvg(mid,aids){
 const NAV={
   apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-cours','Mes cours'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
   formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
-  rh:[['rh-personnel','Personnel'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
-  commercial:[['com-etudiants','Étudiants & inscriptions'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
-  autre:[['aut-accueil','Accueil'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
+  rh:[['rh-personnel','Personnel'],['rh-attestations','Attestations'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
+  commercial:[['com-etudiants','Étudiants & inscriptions'],['com-attestations','Attestations'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
+  autre:[['aut-accueil','Accueil'],['aut-attestations','Attestations'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
   admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
@@ -582,7 +582,7 @@ async function render(){
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
   pages['adm-journal']=pgJournal;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
-  ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});
+  ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>pages[x+'-attestations']=pgAtt);
   const body=pages[route](u);
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
    <nav>${NAV[u.role].map(n=>`<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
@@ -1127,6 +1127,11 @@ function convModal(id){const a=byId(db.users,id);if(!a||me().role!=='admin')retu
   <h3>École</h3><div class="row">${f('ecoleRepr',"Représentant(e) de l'école",S().dirigeant)}${f('ecoleFn','Qualité','Dirigeant(e)')}</div>
   <input type="hidden" name="formation" value="${esc(a.groupe||'')}">
   <p class="actions"><button class="btn">Générer le PDF</button><button type="button" class="btn sec" data-act="dossier" data-id="${esc(id)}">Retour au dossier</button></p></form>`)}
+function pgAtt(u){
+  const q=(ui.q||'').toLowerCase(),l=apprenants().filter(a=>a.statut==='actif'&&(!q||(a.nom+' '+a.email+' '+(a.groupe||'')).toLowerCase().includes(q)));
+  return banner(u,"Attestations d'inscription")+`<div class="card"><p class="muted">Éditez l'attestation d'inscription d'un étudiant (PDF ou impression). Les notes ne sont pas accessibles depuis cette page.</p><input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="usearch" value="${esc(ui.q||'')}">
+  <div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Formation / année</th><th></th></tr>${l.map(a=>`<tr><td>${esc(a.nom)}<br><small class="muted">${esc(a.email)}</small></td><td>${esc(a.groupe||'—')} · ${esc(a.annee||'')}</td><td class="actions"><button class="btn sm" data-act="attest" data-id="${a.id}">Attestation</button></td></tr>`).join('')||'<tr><td colspan=3 class="muted">Aucun étudiant.</td></tr>'}</table></div></div>`;
+}
 function pgLib(u){
   const up=['admin','rh'].includes(u.role);
   return banner(u,'Documents de l\'école')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
@@ -1504,7 +1509,7 @@ const A={
   toggleCode(t){const c=byId(db.codes,t.dataset.id);c.actif=!c.actif;save();render()},
   async delCode(t){if(!await ask('Supprimer ce code ? Les comptes déjà créés avec ce code ne sont pas modifiés.'))return;db.codes=db.codes.filter(c=>c.id!==t.dataset.id);save();render()},
   rmSig(){S().signature='';save();ui.msg='Cachet retiré.';render()},
-  attest(t){const u=byId(db.users,t.dataset.id),m=me();if(!u||u.role!=='apprenant'||u.statut!=='actif')return;if(m.role==='apprenant'&&m.id!==u.id)return;if(m.role!=='apprenant'&&!canManage(m,'apprenant'))return;openModal(attestHtml(u)+modalBtns('',{title:"Attestation d'inscription",name:`Attestation_${fslug(u.nom)}_${fslug(curAy())}.pdf`,draw:(doc,A)=>drawAtt(doc,A,u)}))},
+  attest(t){const u=byId(db.users,t.dataset.id),m=me();if(!u||u.role!=='apprenant'||u.statut!=='actif')return;if(m.role==='apprenant'&&m.id!==u.id)return;if(!['apprenant','admin','rh','commercial','autre'].includes(m.role))return;if(m.role!=='apprenant')logAct('Attestation éditée',u.nom);openModal(attestHtml(u)+modalBtns('',{title:"Attestation d'inscription",name:`Attestation_${fslug(u.nom)}_${fslug(curAy())}.pdf`,draw:(doc,A)=>drawAtt(doc,A,u)}))},
   exportNotes(t){
     const m=me(),w=t.dataset.who,md=t.dataset.mod;let l=evsAll();if(m.role==='apprenant')l=l.filter(e=>e.pub!==false);
     if(w){if(m.role==='apprenant'&&w!==m.id)return;if(m.role!=='apprenant'&&m.role!=='admin')return;l=l.filter(e=>e.apprenantId===w)}
