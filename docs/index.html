@@ -103,7 +103,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .shell{display:flex;min-height:100vh}
 .side{width:244px;background:var(--p);color:#fff;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:20;transition:transform .2s}
 .side .brand{color:#fff;padding:1rem}
-.side nav{flex:1;padding:.4rem .6rem;overflow:auto}
+.side nav{flex:1;min-height:0;padding:.4rem .6rem;overflow-y:auto;overscroll-behavior:contain}
 .side nav a{display:block;color:#d3efed;text-decoration:none;padding:.6rem .8rem;border-radius:8px;margin-bottom:2px}
 .side nav a:hover{background:rgba(255,255,255,.1)}.side nav a.on{background:#fff;color:var(--p);font-weight:700}
 .side .who{padding:.8rem 1rem;border-top:1px solid rgba(255,255,255,.15);font-size:.85rem}
@@ -622,7 +622,7 @@ const NAV={
   rh:[['rh-personnel','Personnel'],['rh-attestations','Attestations'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
   commercial:[['com-etudiants','Étudiants & inscriptions'],['com-attestations','Attestations'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-attestations','Attestations'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -651,7 +651,7 @@ async function render(){
   if(!route.startsWith(PREFIX[u.role])||!navOf(u).some(n=>n[0]===route)){return go(home(u.role))}
   const pages={'app-tableau':pgDash,'app-notes':pgMyNotes,'app-releve':pgMyReleve,'app-documents':pgDocs,'app-profil':pgProfile,
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
-    'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
+    'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'adm-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
   pages['adm-journal']=pgJournal;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>pages[x+'-attestations']=pgAtt);['app','for','adm','rh','com','aut'].forEach(x=>pages[x+'-planning']=pgPlanning);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
@@ -659,7 +659,7 @@ async function render(){
   const body=pages[route](u),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
    <nav>${navOf(u).map(n=>{const k=TC[n[0]];return `<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}${k?`<span class="nb" title="${esc(k.t.join(' · '))}">${k.n}</span>`:''}</a>`}).join('')}</nav>
-   <div class="who">${avatar(u)}<b>${esc(u.nom)}</b><br><span class="rchip ${u.role}">${ROLES[u.role]}</span>${(u.service||u.fonction)&&(u.service||u.fonction)!==ROLES[u.role]&&(u.service||u.fonction)!=='Direction'?`<br><small style="color:#a8dcd9">${esc(u.service||u.fonction)}</small>`:''}
+   <div class="who"><a href="#${PREFIX[u.role]}profil" title="Mon profil" style="color:inherit;text-decoration:none">${avatar(u)}<b>${esc(u.nom)}</b></a><br><span class="rchip ${u.role}">${ROLES[u.role]}</span>${(u.service||u.fonction)&&(u.service||u.fonction)!==ROLES[u.role]&&(u.service||u.fonction)!=='Direction'?`<br><small style="color:#a8dcd9">${esc(u.service||u.fonction)}</small>`:''}
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
    <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}</div><div class="page">${body}</div></div></div>`;
@@ -825,15 +825,48 @@ const barc=n=>n>=14?'#157f3b':n>=10?'#e08a00':'#c62828';
 const bar=n=>n==null?'':`<div class="bar"><i style="width:${Math.max(2,n/20*100)}%;background:${barc(n)}"></i></div>`;
 const ring=g=>{const c=2*Math.PI*50;return `<svg width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="50" fill="none" stroke="#e5ebf3" stroke-width="13"/><circle cx="64" cy="64" r="50" fill="none" stroke="${g==null?'#e5ebf3':barc(g)}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${g==null?c:c*(1-g/20)}" transform="rotate(-90 64 64)"/><text x="64" y="64" text-anchor="middle" font-size="26" font-weight="800" fill="#1b2433">${g==null?'—':fmt(g)}</text><text x="64" y="86" text-anchor="middle" font-size="13" fill="#667085">sur 20</text></svg>`};
 /* Avatars illustrés : choisis par la personne (homme ou femme, trois teintes de peau) */
-const AV_SKIN={1:'#f6d3b3',2:'#d9a066',3:'#8d5a3b'},AV_HAIR='#2b2118';
+const AV_SKIN={1:['#fbe3c8','#efc9a3'],2:['#e0a96d','#cf935a'],3:['#9a6240','#835132']},AV_HAIR='#5a3825',AV_HAIR_F='#3d2a1e';
 const AV_CODES=['h1','h2','h3','f1','f2','f3'],AV_LAB={h:'Homme',f:'Femme'};
 function avSvg(c){
-  const sk=AV_SKIN[c[1]],face=`<circle cx="28" cy="29" r="1.2" fill="${AV_HAIR}"/><circle cx="36" cy="29" r="1.2" fill="${AV_HAIR}"/><path d="M28.5 33c2 2 5 2 7 0" stroke="${AV_HAIR}" fill="none" stroke-width="1.2" stroke-linecap="round"/>`;
-  if(c[0]==='h')return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#cfe9e7"/><path d="M6 64c0-14 11-21 26-21s26 7 26 21z" fill="#176e6a"/><path d="M26 46l6 7 6-7z" fill="#fff"/><rect x="27" y="36" width="10" height="11" rx="4" fill="${sk}"/><circle cx="32" cy="27" r="11.5" fill="${sk}"/><path d="M20.5 27c-1-10 5-16 11.5-16s12.5 6 11.5 16c-2-5-5-8-11.5-8s-9.500 3-11.500 8z" fill="${AV_HAIR}"/>${face}</svg>`;
-  return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#fde6c8"/><path d="M17 31c0-14 6-21 15-21s15 7 15 21v15c0 3-4 5-7 3H24c-3 2-7 0-7-3z" fill="${AV_HAIR}"/><path d="M8 64c0-14 11-20 24-20s24 6 24 20z" fill="#f08a0c"/><rect x="27" y="37" width="10" height="10" rx="4" fill="${sk}"/><circle cx="32" cy="28" r="10.5" fill="${sk}"/><path d="M21.500 27c4-1 9-5 10.500-10 2 5 7 9 10.500 10-1-8-5-12-10.500-12S22.500 19 21.500 27z" fill="${AV_HAIR}"/>${face}</svg>`;
+  const [sk,sh]=AV_SKIN[c[1]];
+  if(c[0]==='h')return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#f7b500"/>
+   <path d="M4 64c0-13 9-20 28-20s28 7 28 20z" fill="#4a4e57"/><path d="M20 49c3-6 7-8 12-8s9 2 12 8c-4 4-8 5-12 5s-8-1-12-5z" fill="#393c44"/>
+   <rect x="27" y="35" width="10" height="12" rx="4" fill="${sh}"/><rect x="28.500" y="51" width="2" height="13" rx="1" fill="#fff"/><rect x="33.500" y="51" width="2" height="13" rx="1" fill="#fff"/>
+   <ellipse cx="32" cy="26" rx="10" ry="12" fill="${sk}"/>
+   <path d="M21.500 25c-2-9 3-15 10.500-15 8 0 12 6 10.500 15-1.500-2.500-3-4-5-5-4 3-10 4-16 5z" fill="${AV_HAIR}"/><path d="M26 11c1-3 4-4 7-3-1 1-1 2-2 3z" fill="${AV_HAIR}"/></svg>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#39aaa6"/>
+   <path d="M18 31c0-14 5-21 14-21s14 7 14 21v19H18z" fill="${AV_HAIR_F}"/>
+   <path d="M5 64c0-13 9-19 27-19s27 6 27 19z" fill="#f4f1ea"/><path d="M24 46h16l-8 9z" fill="#e3ded3"/>
+   <rect x="27" y="36" width="10" height="11" rx="4" fill="${sh}"/>
+   <ellipse cx="32" cy="27" rx="9.500" ry="11.500" fill="${sk}"/>
+   <path d="M21.500 27c5-1 9-5 10.500-11 2 6 6 10 10.500 11-1-9-5-14-10.500-14S22.500 18 21.500 27z" fill="${AV_HAIR_F}"/></svg>`;
 }
 const photoOk=u=>!!(u&&typeof u.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(u.photo));
 const avOk=u=>!!(u&&typeof u.avatar==='string'&&/^[hf][123]$/.test(u.avatar));
+/* Éditeur de photo : cercle de recadrage, déplacement, zoom, rotation */
+function photoEdit(im){
+  const N=280;let rot=0,zoom=1,ox=0,oy=0;
+  openModal(`<h2>Modifier la photo</h2><div style="text-align:center"><canvas id="phc" width="${N}" height="${N}" tabindex="0" aria-label="Zone de recadrage" style="max-width:100%;border-radius:14px;touch-action:none;cursor:grab;background:#e5ebf3"></canvas></div>
+  <label for="phz">Zoom</label><input type="range" id="phz" min="100" max="300" value="100" style="width:100%">
+  <p class="muted" style="margin:.4rem 0">Faites glisser la photo pour la placer dans le cercle, puis réglez le zoom.</p>
+  <p><button type="button" class="btn sm sec" id="phr">⟳ Pivoter</button> <button type="button" class="btn sm sec" id="phx">Recentrer</button></p>
+  <p class="actions"><button type="button" class="btn" id="phs">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`);
+  const cv=$('#phc'),dims=()=>rot%2?[im.height,im.width]:[im.width,im.height];
+  const scale=()=>N/Math.min(...dims())*zoom;
+  const clamp=()=>{const [w,h]=dims(),sc=scale(),mx=Math.max(0,(w*sc-N)/2),my=Math.max(0,(h*sc-N)/2);ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy))};
+  const paint=(c,size,showMask)=>{const k=size/N,g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,size,size);g.save();g.translate(size/2+ox*k,size/2+oy*k);g.rotate(rot*Math.PI/2);g.scale(scale()*k,scale()*k);g.drawImage(im,-im.width/2,-im.height/2);g.restore();
+    if(showMask){g.save();g.fillStyle='rgba(15,23,42,.55)';g.beginPath();g.rect(0,0,size,size);g.arc(size/2,size/2,size/2-2,0,Math.PI*2,true);g.fill('evenodd');g.restore();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2;g.beginPath();g.arc(size/2,size/2,size/2-2,0,Math.PI*2);g.stroke()}};
+  const draw=()=>{clamp();paint(cv,N,true)};draw();
+  let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox,oy};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const k=N/cv.getBoundingClientRect().width;ox=drag.ox+(e.clientX-drag.x)*k;oy=drag.oy+(e.clientY-drag.y)*k;draw()});
+  const end=()=>{drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  cv.addEventListener('keydown',e=>{const d={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(d){e.preventDefault();ox+=d[0];oy+=d[1];draw()}});
+  $('#phz').oninput=e=>{zoom=e.target.value/100;draw()};
+  $('#phr').onclick=()=>{rot=(rot+1)%4;ox=oy=0;draw()};
+  $('#phx').onclick=()=>{zoom=1;$('#phz').value=100;ox=oy=0;draw()};
+  $('#phs').onclick=()=>{const u=me();if(!u)return;const o=document.createElement('canvas');o.width=o.height=256;paint(o,256,false);u.photo=o.toDataURL('image/jpeg',.82);delete u.avatarSkip;logAct('Photo de profil modifiée',u.nom);save();closeModal();ui.err='';ui.msg='Photo enregistrée.';render()};
+}
 const initials=n=>String(n||'').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const avatar=(u,cls='')=>`<span class="av ${cls}" title="${esc(u&&u.nom||'')}">${photoOk(u)?`<img src="${esc(u.photo)}" alt="Photo de ${esc(u&&u.nom||'')}">`:avOk(u)?avSvg(u.avatar):esc(initials(u&&u.nom))}</span>`;
 const avPicker=u=>`<div class="avp">${AV_CODES.map(c=>`<button type="button" data-act="setAvatar" data-v="${c}" class="${!photoOk(u)&&u.avatar===c?'on':''}" title="${AV_LAB[c[0]]}" aria-label="${AV_LAB[c[0]]}, teinte ${c[1]}">${avSvg(c)}</button>`).join('')}<button type="button" data-act="setAvatar" data-v="n" class="ini ${!photoOk(u)&&!avOk(u)?'on':''}" title="Mes initiales" aria-label="Mes initiales">${esc(initials(u.nom))}</button></div>`;
@@ -1856,9 +1889,7 @@ document.addEventListener('change',e=>{
   if(t.id==='photoFile'&&t.files[0]){const f=t.files[0],u=me();t.value='';if(!u)return;
     if(!/^image\/(jpeg|png|webp)$/.test(f.type)){ui.err='Format non pris en charge : utilisez une image JPEG, PNG ou WebP.';ui.msg='';return render()}
     if(f.size>12*1024*1024){ui.err='Image trop lourde (12 Mo maximum).';ui.msg='';return render()}
-    const r=new FileReader();r.onload=()=>{const im=new Image();im.onerror=()=>{ui.err='Image illisible.';render()};im.onload=()=>{
-      const n=256,c=document.createElement('canvas');c.width=c.height=n;const sq=Math.min(im.width,im.height),sx=(im.width-sq)/2,sy=(im.height-sq)/2,x=c.getContext('2d');
-      x.fillStyle='#fff';x.fillRect(0,0,n,n);x.drawImage(im,sx,sy,sq,sq,0,0,n,n);u.photo=c.toDataURL('image/jpeg',.82);logAct('Photo de profil modifiée',u.nom);save();ui.err='';ui.msg='Photo enregistrée.';render()};im.src=r.result};r.readAsDataURL(f);return}
+    const r=new FileReader();r.onload=()=>{const im=new Image();im.onerror=()=>{ui.err='Image illisible.';render()};im.onload=()=>photoEdit(im);im.src=r.result};r.readAsDataURL(f);return}
   if((t.id==='logoFile'||t.id==='sigFile')&&t.files[0]){
     const key=t.id==='sigFile'?'signature':'logo',mx=t.id==='sigFile'?400:300;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
       const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
