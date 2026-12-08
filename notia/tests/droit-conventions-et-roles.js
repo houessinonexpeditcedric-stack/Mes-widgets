@@ -1,0 +1,17 @@
+const {chromium}=require('playwright');
+const OUT='/tmp/claude-0/-home-user-Mes-widgets/75e03ebd-3d4d-5780-898a-45ed2abb7810/scratchpad/';
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:900}});const errs=[];
+const d=await ctx.newPage();d.on('pageerror',e=>errs.push(e.message));
+await d.goto('file:///home/user/Mes-widgets/notia/demo.html#connexion');await d.waitForTimeout(600);await d.click('[data-e="admin@ecole.fr"]');await d.waitForTimeout(600);
+console.log('chips accueil',await d.$$eval('.rchip',e=>e.map(x=>x.textContent)));
+await d.evaluate(()=>location.hash='#adm-utilisateurs');await d.waitForTimeout(400);
+const aid=await d.evaluate(()=>db.users.find(u=>u.email==='autre@ecole.fr').id);
+await d.click(`input[data-change=peutConv][data-id="${aid}"]`);await d.waitForTimeout(400);
+console.log('accorde',await d.evaluate(id=>db.users.find(u=>u.id===id).peutConv,aid));
+await d.click(`input[data-change=peutConv][data-id="${aid}"]`);await d.waitForTimeout(400);
+console.log('retire',await d.evaluate(id=>db.users.find(u=>u.id===id).peutConv,aid));
+await d.evaluate(()=>location.hash='#adm-journal');await d.waitForTimeout(400);
+console.log('journal',(await d.innerText('body')).includes('Droit conventions accordé'),(await d.innerText('body')).includes('Droit conventions retiré'),'chips',await d.$$eval('table .rchip',e=>e.length));
+await d.screenshot({path:OUT+'roles_journal.png'});
+await d.evaluate(()=>location.hash='#adm-accueil');await d.waitForTimeout(400);await d.screenshot({path:OUT+'roles_home.png'});
+await b.close();console.log('errs',errs)})();

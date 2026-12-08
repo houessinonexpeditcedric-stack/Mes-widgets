@@ -29,7 +29,7 @@ Plateforme de gestion des notes de **Excellentia Formation** (Toulouse). Ce docu
 ## Configuration Supabase
 - Valeurs publiques dans `notia/supabase/config.env` : `SB_URL` et `SB_KEY` (clé **publishable**). **Ne jamais mettre la clé `service_role` ni une clé secrète dans le dépôt ou dans le site.**
 - Installation d'une base neuve : `notia/supabase/INSTALLATION.md`, puis exécuter `schema.sql` dans *SQL Editor*.
-- Scripts complémentaires (déjà inclus dans `schema.sql`, utiles pour une base existante) : `grants.sql` (droits d'accès aux tables), `dossier.sql` (dossier de l'étudiant).
+- Scripts complémentaires (déjà inclus dans `schema.sql`, utiles pour une base existante) : `grants.sql` (droits d'accès aux tables), `dossier.sql` (dossier de l'étudiant), `conventions.sql` (droit « générer les conventions » accordé par la Direction : fonction `can_conv()`, garde du profil et politiques `docs`).
 - Réglages à faire dans Supabase : *Authentication → Providers → Email → Confirm email* désactivé, et *URL Configuration* (Site URL et Redirect URLs = adresse du site).
 - L'envoi des e-mails (mot de passe oublié) utilise le service par défaut de Supabase, limité en volume : prévoir un SMTP propre à l'école.
 
