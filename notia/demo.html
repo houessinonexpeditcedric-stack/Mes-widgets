@@ -425,7 +425,7 @@ const colls={
     rows:()=>(db.log||[]).filter(l=>l.id).map(l=>({id:l.id,data:strip(l,['id'])})),
     load:rs=>{db.log=rs.map(r=>({...r.data,id:r.id})).reverse()}}
 };
-const WR={admin:['modules','evals','apps','codes','archives','docs','cours','settings','users','log'],rh:['docs','users','log'],commercial:['codes','users','log'],formateur:['evals','apps','cours','users','log'],apprenant:['users','log'],autre:['users','log']};
+const WR={admin:['modules','evals','apps','codes','archives','docs','cours','settings','users','log'],rh:['docs','users','log'],commercial:['codes','docs','users','log'],formateur:['evals','apps','cours','users','log'],apprenant:['users','log'],autre:['users','log']};
 let snap={},dirty=false,pushing=false,again=false,dirtyT=null,retryT=null,lastPull=0;
 const rowsFor=(k,u)=>{
   let rs=colls[k].rows();
@@ -983,13 +983,27 @@ const decOf=r=>r.decision?DEC[r.decision]:r.moyenne==null?'—':r.moyenne>=10?'A
 const snapData=(a,r)=>({nom:r.nom,groupe:r.groupe,annee:r.annee,ay:a.ay,ms:r.modules,g:r.moyenne,valide:r.valide,mode:r.mode||'',titre:titreOf(r.groupe),final:true,decision:r.decision?DEC[r.decision]:decOf(r),avis:r.avis||''});
 const DOC_AUD={tous:'Tout le monde',apprenant:'Étudiants',staff:'Personnel (tous services)',formateur:'Enseignants'};
 const DOC_CATS=['Règlement et livrets','Planning et calendrier','Administratif','Ressources pédagogiques','Autre'];
-const docSee=(d,u)=>u.role==='admin'||d.aud==='tous'||(d.aud==='apprenant'&&u.role==='apprenant')||(d.aud==='staff'&&u.role!=='apprenant')||(d.aud==='formateur'&&u.role==='formateur');
+const isDos=d=>String(d.aud||'').startsWith('u:');
+const docSee=(d,u)=>isDos(d)?(u.role==='admin'||u.role==='commercial'||d.aud==='u:'+u.id):u.role==='admin'||d.aud==='tous'||(d.aud==='apprenant'&&u.role==='apprenant')||(d.aud==='staff'&&u.role!=='apprenant')||(d.aud==='formateur'&&u.role==='formateur');
 const kb=n=>n<1024?n+' o':n<1048576?Math.round(n/1024)+' Ko':(n/1048576).toFixed(1).replace('.',',')+' Mo';
 function docTable(u,del){
-  const l=db.docs.filter(d=>docSee(d,u));
+  const l=db.docs.filter(d=>!isDos(d)&&docSee(d,u));
   return `<div class="tw"><table class="vt"><tr><th>Document</th><th>Catégorie</th><th>Destinataires</th><th>Ajouté le</th><th></th></tr>
   ${l.map(d=>`<tr><td><b>${esc(d.nom)}</b><br><small class="muted">${esc(d.name)} · ${kb(d.size)}</small></td><td>${esc(d.cat)}</td><td>${esc(DOC_AUD[d.aud])}</td><td>${esc(fmtDate(d.date))}</td><td class="actions"><button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>${del?`<button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document disponible pour le moment.</td></tr>'}</table></div>`;
 }
+const DOS_TYPES=['Convention de stage','Contrat d\'alternance','Attestation de l\'entreprise','Pièce administrative','Autre'];
+const DOS_ST=['À signer','Signée','Terminée'];
+const dosOf=id=>db.docs.filter(d=>d.aud==='u:'+id);
+const canDos=u=>u&&(u.role==='admin'||u.role==='commercial');
+function dosTable(id,edit){const l=dosOf(id);
+  return `<div class="tw"><table class="vt"><tr><th>Document</th><th>Entreprise / tuteur</th><th>Période</th><th>Statut</th><th></th></tr>${l.map(d=>`<tr><td><b>${esc(d.type||d.nom)}</b><br><small class="muted">${esc(d.name)} · ${kb(d.size)}</small></td><td>${esc(d.entreprise||'—')}${d.tuteur?'<br><small class="muted">Tuteur : '+esc(d.tuteur)+'</small>':''}</td><td>${d.debut?esc(fmtDate(d.debut))+' → '+esc(d.fin?fmtDate(d.fin):'…'):'—'}</td><td><span class="tag ${d.statut==='Signée'?'valide':d.statut==='Terminée'?'actif':'attente'}">${esc(d.statut||'—')}</span></td><td class="actions"><button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>${edit?`<button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document dans le dossier.</td></tr>'}</table></div>`}
+function dosModal(id){const a=byId(db.users,id);if(!a)return;
+  openModal(`<h2>Dossier de ${esc(a.nom)}</h2><p class="muted">${esc(a.groupe||'')} ${esc(a.annee||'')}. Visible uniquement par l'étudiant, la direction et le service commercial.</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${dosTable(id,true)}
+  <form data-form="addDossier"><input type="hidden" name="uid" value="${esc(id)}"><h3>Ajouter un document</h3><div class="row"><div><label>Type</label><select name="type">${DOS_TYPES.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div><div><label>Statut</label><select name="statut">${DOS_ST.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div></div>
+  <div class="row"><div><label>Entreprise d'accueil</label><input name="entreprise"></div><div><label>Tuteur</label><input name="tuteur"></div></div>
+  <div class="row"><div><label>Début</label><input type="date" name="debut"></div><div><label>Fin</label><input type="date" name="fin"></div></div>
+  <label>Fichier (PDF, image ou Word — ${FILEMAXT} maximum)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" required>
+  <p class="actions"><button class="btn">Ajouter au dossier</button><button type="button" class="btn sec" data-act="close">Fermer</button></p></form>`)}
 function pgLib(u){
   const up=['admin','rh'].includes(u.role);
   return banner(u,'Documents de l\'école')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
@@ -1098,6 +1112,7 @@ function pgDocs(u){
   <div class="card"><h3>Attestation d'inscription</h3><p class="muted">Atteste de votre inscription pour l'année scolaire ${esc(curAy())}.</p><button class="btn" data-act="attest" data-id="${u.id}">Voir l'attestation</button></div>
   <div class="card"><h3>Relevé de notes</h3><p class="muted">${u.valide?'Validé par l\'établissement : imprimable.':'En attente de validation par l\'établissement.'}</p><a class="btn sec" href="#app-releve">Ouvrir mon relevé</a></div>
   <div class="card"><h3>Mes notes (Excel)</h3><p class="muted">Toutes vos évaluations de l'année en cours.</p><button class="btn sec" data-act="exportNotes" data-who="${u.id}">Exporter</button></div></div>
+  ${dosOf(u.id).length?`<div class="card" style="margin-top:1rem"><h2>Mon dossier</h2><p class="muted">Documents personnels déposés par l'école (convention, contrat…).</p>${dosTable(u.id,false)}</div>`:''}
   <div class="card" style="margin-top:1rem"><h2>Documents de l'école</h2>${docTable(u,false)}</div>`;
 }
 function pgMyReleve(u){
@@ -1212,7 +1227,7 @@ function pgUsers(u,title){
   <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}<div>${svcSel('data-change="ys"',ui.ys||'','Tous les services')}</div></div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / service</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
   <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label>`:svcSel(`data-change="service" data-id="${x.id}"`,x.service||'')}</td>
-  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
+  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
 }
 function pgModules(){
   const fs=db.users.filter(u=>u.role==='formateur'&&u.statut==='actif');
@@ -1309,7 +1324,8 @@ const A={
   async coursDl(t){const c=byId(db.cours,t.dataset.id),m=c&&byId(db.modules,c.moduleId),u=me();if(!c||!m||!(c.data||c.hasFile))return;if(u.role==='apprenant'&&!applies(m,u))return;if(u.role==='formateur'&&m.formateurId!==u.id)return;await ensureFile('cours',c);if(!c.data)return;const b=atob(c.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:c.data.slice(5,c.data.indexOf(';'))}),c.name)},
   async coursDel(t){const c=byId(db.cours,t.dataset.id),u=me();if(!c||u.role==='apprenant'||(u.role!=='admin'&&c.by!==u.id))return;if(!await ask('Supprimer ce cours ?'))return;db.cours=db.cours.filter(x=>x.id!==c.id);save();render()},
   async docDl(t){const d=byId(db.docs,t.dataset.id);if(!d||!docSee(d,me()))return;await ensureFile('docs',d);if(!d.data)return;const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:d.data.slice(5,d.data.indexOf(';'))}),d.name)},
-  async docDel(t){if(!['admin','rh'].includes(me().role))return;if(!await ask('Supprimer ce document ?'))return;db.docs=db.docs.filter(x=>x.id!==t.dataset.id);save();render()},
+  dossier(t){if(!canDos(me()))return;dosModal(t.dataset.id)},
+  async docDel(t){const d0=byId(db.docs,t.dataset.id);if(!d0)return;const ok=isDos(d0)?canDos(me()):['admin','rh'].includes(me().role);if(!ok)return;const was=isDos(d0)?d0.aud.slice(2):null;if(!await ask('Supprimer ce document ?'))return;db.docs=db.docs.filter(x=>x.id!==t.dataset.id);save();render();if(was)dosModal(was)},
   bulkMode(){const v=$('#bulkmode').value;if(!v||!MANAGE[me().role].includes('apprenant'))return;let n=0;apprenants().forEach(a=>{if(!a.mode){a.mode=v;n++}});save();ui.msg=n+' étudiant(s) : '+v+'.';render()},
   jurySuggest(){if(me().role!=='admin')return;let n=0;apprenants().forEach(a=>{const g=general(a.id);if(!a.decision&&g!=null){a.decision=g>=10?'admis':'ajourne';n++}});save();toast(n?n+' décision(s) pré-remplie(s)':'Rien à pré-remplir');render()},
   pdf(){const j=ui.job;if(!j)return;toast('Génération du PDF…');makePdf(j.title,j.draw,j.opt||{}).then(b=>savePdf(b,j.name)).catch(e=>{console.error(e);toast('Erreur lors de la génération du PDF')})},
@@ -1571,6 +1587,14 @@ const F={
     db.docs.push({id:uid(),nom:f.nom.value.trim(),cat:f.cat.value,aud:f.aud.value,name:file.name,size:file.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
     try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.docs.pop();ui.err="Espace de stockage du navigateur plein : supprimez un document ou utilisez un fichier plus léger.";return render()}
     ui.err='';ui.msg='Document publié.';render()},
+  async addDossier(f){
+    if(!canDos(me()))return;const id=f.uid.value,a=byId(db.users,id);const file=f.file.files[0];if(!a||a.role!=='apprenant'||!file)return;ui.err='';
+    if(file.size>FILEMAX){ui.err='Ce fichier dépasse '+FILEMAXT+'.';return dosModal(id)}
+    const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)});
+    db.docs.push({id:uid(),aud:'u:'+id,nom:f.type.value+' – '+a.nom,cat:'Dossier',type:f.type.value,statut:f.statut.value,entreprise:f.entreprise.value.trim(),tuteur:f.tuteur.value.trim(),debut:f.debut.value,fin:f.fin.value,name:file.name,size:file.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
+    logAct('Document ajouté au dossier',f.type.value+' · '+a.nom);
+    try{if(!SB)localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.docs.pop();ui.err='Espace de stockage du navigateur plein.';return dosModal(id)}
+    save();render();dosModal(id)},
   async addCours(f){
     const u=me();if(u.role!=='admin'&&u.role!=='formateur')return;const m=byId(db.modules,f.moduleId.value);if(!m||(u.role!=='admin'&&m.formateurId!==u.id))return;
     const file=f.file.files[0],url=f.url.value.trim();
