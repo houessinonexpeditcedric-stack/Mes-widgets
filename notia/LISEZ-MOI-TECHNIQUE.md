@@ -86,3 +86,8 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 - Version réelle uniquement : à la première connexion, une fenêtre propose le choix (une seule fois). Modifiable ensuite dans « Mon profil ».
 - Serveur : `avatar` et `avatarSkip` sont ajoutés aux champs modifiables par chacun sur son propre profil (`profiles_guard`, script `supabase/avatar.sql` pour une base existante).
 - Tests : `tests/avatar.js`, `tests/rls-avatar.sql`.
+
+### Photo facultative
+
+- En plus de l'avatar, chaque personne peut ajouter une photo (JPEG, PNG ou WebP, recadrée en carré de 256 px, quelques Ko, champ `photo` du profil). Priorité d'affichage : photo, puis avatar, puis initiales. Choisir un avatar retire la photo ; la photo peut être retirée par la personne ou par la Direction (« Retirer la photo » dans Utilisateurs).
+- Le script `supabase/avatar.sql` autorise `avatar`, `avatarSkip` et `photo`. Tests : `tests/photo.js`, `tests/rls-photo.sql`.

@@ -1,7 +1,7 @@
--- Avatar : autorise chacun à choisir son propre avatar. À exécuter une fois dans Supabase > SQL Editor
+-- Avatar et photo de profil : autorise chacun à modifier son propre avatar et sa photo. À exécuter une fois dans Supabase > SQL Editor
 create or replace function public.profiles_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare keep text[] := array['prenom','nomfam','nom','fonction','naissance','avatar','avatarSkip'];
+declare keep text[] := array['prenom','nomfam','nom','fonction','naissance','avatar','avatarSkip','photo'];
 begin
   if current_setting('notia.bypass', true) = '1' or auth.uid() is null then return new; end if;
   -- le droit « conventions » ne peut être accordé ou retiré que par la Direction
