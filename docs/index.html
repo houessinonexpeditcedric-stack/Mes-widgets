@@ -180,6 +180,53 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .h-box{max-width:720px;margin:0 auto;text-align:center}.h-box h1,.h-box .h-lead{text-wrap:balance}.h-box h1{color:#fff;font-size:clamp(1.7rem,4vw,2.6rem);letter-spacing:-.02em}.h-box .h-lead{margin:0 auto;max-width:560px}.h-box .h-cta{justify-content:center}
 .h-feats{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin:1.8rem 0 0;padding:0}.h-feats li{display:flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:30px;padding:.45em 1em;font-size:.9rem}
 .h-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-top:1.8rem;padding-top:1.4rem;border-top:1px solid rgba(255,255,255,.2)}.h-links .btn{display:inline-flex;align-items:center;gap:.45rem}
+
+/* ===== Accueil (design) ===== */
+.hp-top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(221,227,238,.8)}
+.hp-top .h-in{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:.6rem;padding-bottom:.6rem}.hp-top .brand{color:var(--p);text-decoration:none}
+.hp-nav{display:flex;align-items:center;gap:1.4rem}.hp-nav a:not(.btn){color:var(--tx);text-decoration:none;font-weight:600;font-size:.93rem}.hp-nav a:not(.btn):hover{color:var(--p)}.hp-nav .btn{padding:.5em 1.15em;white-space:nowrap}.hp-top .brand span{font-size:1rem}@media(max-width:480px){.hp-top .brand span{font-size:.85rem}.hp-stats{gap:1rem}}
+@media(max-width:760px){.hp-nav a:not(.btn){display:none}}
+.hp-hero{position:relative;overflow:hidden;color:#fff;padding:4.5rem 0 5rem;background:radial-gradient(800px 420px at 88% -10%,rgba(254,157,42,.30),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(57,170,166,.55),transparent 60%),linear-gradient(140deg,#0a3f3c,#176e6a 55%,#1f8581)}
+.hp-hero:before,.hp-hero:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.06);pointer-events:none}.hp-hero:before{width:460px;height:460px;right:-140px;top:-190px}.hp-hero:after{width:300px;height:300px;left:-100px;bottom:-140px}
+.hp-hg{position:relative;z-index:1;display:grid;grid-template-columns:1.1fr .9fr;gap:3rem;align-items:center}
+@media(max-width:900px){.hp-hg{grid-template-columns:1fr;gap:2.2rem}.hp-hero{padding:3rem 0 3.5rem}}
+.hp-pill{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);border-radius:30px;padding:.28em 1em;font-size:.82rem;font-weight:600;margin-bottom:1.1rem}
+.hp-pill i{width:8px;height:8px;border-radius:50%;background:#7ee2a8;box-shadow:0 0 0 0 rgba(126,226,168,.7);animation:hpPulse 2s infinite}
+@keyframes hpPulse{70%{box-shadow:0 0 0 9px rgba(126,226,168,0)}100%{box-shadow:0 0 0 0 rgba(126,226,168,0)}}
+.hp-hero h1{color:#fff;font-size:clamp(2.1rem,5vw,3.5rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 .45em;text-wrap:balance}
+.hp-hero h1 em{font-style:normal;background:linear-gradient(90deg,#ffd27a,#fe9d2a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hp-lead{font-size:1.08rem;line-height:1.65;opacity:.92;max-width:34rem;margin:0}
+.hp-cta{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.8rem}.hp-cta .btn{padding:.8em 1.6em;font-size:1rem}.hp-cta .btn.cta{box-shadow:0 10px 24px rgba(254,157,42,.35)}
+.hp-note{margin:1rem 0 0;font-size:.86rem;color:#cfe9e7}
+.hp-stats{display:flex;flex-wrap:wrap;gap:1.6rem;margin-top:2rem;padding-top:1.4rem;border-top:1px solid rgba(255,255,255,.18)}.hp-stats b{display:block;font-size:1.25rem}.hp-stats span{font-size:.8rem;opacity:.8}
+.hp-vis{position:relative;min-height:340px}
+.hp-win{background:#fff;color:var(--tx);border-radius:18px;box-shadow:0 30px 60px rgba(0,0,0,.30);overflow:hidden;transform:rotate(1.2deg);animation:hpFloat 7s ease-in-out infinite}
+@keyframes hpFloat{50%{transform:rotate(1.2deg) translateY(-8px)}}
+.hp-bar{display:flex;gap:.35rem;align-items:center;padding:.65rem .9rem;background:#f1f5f9;border-bottom:1px solid var(--bd)}.hp-bar i{width:9px;height:9px;border-radius:50%;background:#cbd5e1}.hp-bar span{margin-left:.6rem;font-size:.72rem;color:var(--mu);font-weight:600}
+.hp-body{padding:1.1rem 1.2rem 1.3rem}.hp-hi{display:flex;align-items:center;gap:.7rem;margin-bottom:1rem}.hp-av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--or),#f2b400);display:grid;place-items:center;font-weight:800;color:#1b2433;font-size:.85rem}.hp-hi b{display:block;font-size:.95rem;color:var(--p)}.hp-hi small{color:var(--mu)}
+.hp-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem}.hp-kpi{border:1px solid var(--bd);border-radius:12px;padding:.7rem .8rem}.hp-kpi small{display:block;color:var(--mu);font-size:.7rem;text-transform:uppercase;letter-spacing:.04em}.hp-kpi b{font-size:1.5rem;color:var(--g)}.hp-kpi b.o{color:var(--p)}
+.hp-rows{margin-top:.9rem}.hp-row{display:flex;align-items:center;gap:.6rem;padding:.5rem 0;border-top:1px solid var(--bd);font-size:.85rem}.hp-row span:first-child{flex:1}.hp-row .bar{width:90px;height:7px;margin:0}
+.hp-chip{position:absolute;display:flex;align-items:center;gap:.6rem;background:#fff;color:var(--tx);border-radius:14px;padding:.6rem .9rem;box-shadow:0 16px 36px rgba(0,0,0,.25);font-size:.82rem;line-height:1.25;animation:hpFloat2 6s ease-in-out infinite}
+.hp-chip b{display:block;color:var(--p)}.hp-chip small{color:var(--mu)}.hp-chip .ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--pl);color:var(--p)}
+.hp-c1{left:-1.8rem;bottom:-1.3rem}.hp-c2{right:-.8rem;top:-1rem;animation-delay:-2s}.hp-c2 .ico{background:var(--ob);color:var(--o)}
+@keyframes hpFloat2{50%{transform:translateY(-7px)}}
+@media(max-width:900px){.hp-vis{min-height:0;padding:0 .6rem}.hp-c1{left:-.2rem;bottom:-1rem}.hp-c2{right:0;top:-1.1rem}}
+@media(prefers-reduced-motion:reduce){.hp-win,.hp-chip,.hp-pill i{animation:none}}
+.hp-sec{padding:4rem 0}.hp-sec.alt{background:#fff;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.hp-sec h2{text-align:center;font-size:clamp(1.6rem,3.2vw,2.2rem);letter-spacing:-.02em;margin-bottom:.35em}.hp-eye{display:block;text-align:center;text-transform:uppercase;letter-spacing:.14em;font-size:.74rem;font-weight:700;color:var(--or);margin-bottom:.5rem}
+.hp-sub{text-align:center;color:var(--mu);max-width:36rem;margin:0 auto 2.4rem}
+.hp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.2rem}
+.hp-f{position:relative;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:1.5rem;transition:transform .2s,box-shadow .2s,border-color .2s}.hp-f:hover{transform:translateY(-4px);box-shadow:0 18px 36px rgba(23,110,106,.13);border-color:var(--teal)}
+.hp-f .ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pl),#fff);color:var(--p);margin-bottom:1rem;border:1px solid #cfe9e7}
+.hp-f h3{margin:0 0 .35em;font-size:1.08rem}.hp-f p{margin:0;color:var(--mu);font-size:.92rem;line-height:1.55}
+.hp-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.6rem;counter-reset:st}
+.hp-st{position:relative;text-align:center;padding:0 .5rem}.hp-st:before{counter-increment:st;content:counter(st);display:grid;place-items:center;width:52px;height:52px;margin:0 auto 1rem;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--teal));color:#fff;font-weight:800;font-size:1.25rem;box-shadow:0 10px 22px rgba(23,110,106,.3)}
+.hp-st h3{margin:0 0 .3em}.hp-st p{margin:0;color:var(--mu);font-size:.92rem}
+@media(min-width:820px){.hp-st:not(:last-child):after{content:"";position:absolute;top:26px;left:calc(50% + 40px);width:calc(100% - 80px);border-top:2px dashed #b7d9d7}}
+.hp-trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}.hp-t{display:flex;gap:.9rem;align-items:flex-start;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:1.1rem}
+.hp-t .ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--gb);color:var(--g)}.hp-t b{display:block;color:var(--tx);margin-bottom:.15em}.hp-t span{font-size:.86rem;color:var(--mu);line-height:1.45;display:block}
+.hp-band{background:linear-gradient(135deg,#0a3f3c,#176e6a 60%,#1f8581);color:#fff;text-align:center;padding:3.4rem 0;position:relative;overflow:hidden}.hp-band h2{color:#fff;margin-bottom:.3em}.hp-band p{opacity:.9;margin:0 auto 1.4rem;max-width:34rem}.hp-band .btn{padding:.8em 1.7em}
+.hp-band .h-ghost{margin-left:.5rem}
 </style>
 </head>
 <body>
@@ -664,17 +711,33 @@ function showCodeMsg(id){const c=db.codes.find(x=>x.id===id);if(!c)return;const 
 const siteUrl=()=>{const u=(S().siteUrl||SITE_DEF).trim();return /^https?:\/\//i.test(u)?u:''};
 const livretUrl=()=>{const u=(S().livretUrl||'').trim();return /^https?:\/\//i.test(u)?u:''};
 function pgHome(u){
-  const s=S(),go2=u?`#${home(u.role)}`:'#connexion',site=siteUrl(),liv=livretUrl();
-  return `<header class="h-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a>
-   ${site?`<a class="h-back" href="${esc(site)}" rel="noopener">${ico('globe',16)}<span>Site de l'école</span></a>`:''}</div></header>
-  <section class="h-land"><div class="h-in"><div class="h-box">
-   <span class="h-pill">${esc(s.nom)}</span><h1>${APP}, votre espace en ligne</h1>
-   <p class="h-lead">Bienvenue sur ${APP}, l'espace en ligne de ${esc(s.nom)} : consultez vos notes, votre relevé, vos cours et les documents de l'école, depuis votre téléphone ou votre ordinateur.</p>
-   <div class="h-cta"><a class="btn cta" href="${go2}">${u?'Accéder à mon espace':'Se connecter'}</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}</div>
-   ${u?'':'<p class="h-sub" style="color:#cfe9e7">Première visite ? Munissez-vous du code d\'inscription remis par l\'école.</p>'}
-   <ul class="h-feats"><li>${ico('award',20)}<span>Notes et moyennes</span></li><li>${ico('book',20)}<span>Relevé officiel</span></li><li>${ico('grid',20)}<span>Cours en ligne</span></li><li>${ico('briefcase',20)}<span>Documents de l'école</span></li></ul>
-   ${(liv||site)?`<div class="h-links">${liv?`<a class="btn h-ghost" href="${esc(liv)}" target="_blank" rel="noopener">${ico('book',16)} Livret d'accueil</a>`:''}${site?`<a class="btn h-ghost" href="${esc(site)}" rel="noopener">${ico('globe',16)} Retour au site de l'école</a>`:''}</div>`:''}
+  const s=S(),go2=u?`#${home(u.role)}`:'#connexion',site=siteUrl(),liv=livretUrl(),ini=s.nom.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const F=[['award','Notes et moyennes','Toutes vos notes publiées par les enseignants, avec la moyenne par module et la moyenne générale.'],['book','Relevé de notes officiel','Un relevé validé par la direction, à télécharger en PDF à tout moment, avec le cachet de l\'école.'],['cal','Emploi du temps','Vos séances de la semaine, les annulations et un export vers l\'agenda de votre téléphone.'],['grid','Cours en ligne','Les supports déposés par vos enseignants, module par module, disponibles partout.'],['briefcase','Documents et dossier','Attestations, conventions de stage ou d\'alternance et documents de l\'école au même endroit.'],['lock','Accès personnel et sécurisé','Un compte par personne, des droits selon le rôle et un historique des actions.']];
+  return `<header class="hp-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a>
+   <nav class="hp-nav"><a href="#espace">Fonctions</a><a href="#formations">Comment ça marche</a><a href="#contact">Contact</a>${site?`<a href="${esc(site)}" rel="noopener">Site de l'école</a>`:''}<a class="btn" href="${go2}">${u?'Mon espace':'Se connecter'}</a></nav></div></header>
+  <section class="hp-hero"><div class="h-in hp-hg"><div>
+   <span class="hp-pill"><i></i>${esc(s.nom)}</span>
+   <h1>Votre scolarité, <em>claire et officielle</em>, dans votre poche.</h1>
+   <p class="hp-lead">Consultez vos notes, votre relevé, votre emploi du temps et vos documents d'école, à tout moment, depuis votre téléphone ou votre ordinateur.</p>
+   <div class="hp-cta"><a class="btn cta" href="${go2}">${u?'Accéder à mon espace':'Se connecter'}</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}</div>
+   ${u?'':'<p class="hp-note">Première visite ? Munissez-vous du code d\'inscription remis par l\'école.</p>'}
+   <div class="hp-stats"><div><b>24 h/24</b><span>accès à vos résultats</span></div><div><b>PDF</b><span>relevé et attestations</span></div><div><b>100 %</b><span>adapté au mobile</span></div></div>
+  </div>
+  <div class="hp-vis" aria-hidden="true"><div class="hp-win"><div class="hp-bar"><i></i><i></i><i></i><span>${APP}</span></div><div class="hp-body">
+    <div class="hp-hi"><span class="hp-av">${esc(ini)}</span><div><b>Bonjour 👋</b><small>Votre tableau de bord</small></div></div>
+    <div class="hp-kpis"><div class="hp-kpi"><small>Moyenne générale</small><b>14,2</b></div><div class="hp-kpi"><small>Relevé</small><b class="o">Validé</b></div></div>
+    <div class="hp-rows"><div class="hp-row"><span>Gestion de projet</span><div class="bar"><i style="width:78%;background:var(--g)"></i></div><b style="color:var(--g)">15,5</b></div><div class="hp-row"><span>Anglais professionnel</span><div class="bar"><i style="width:66%;background:var(--g)"></i></div><b style="color:var(--g)">13,2</b></div><div class="hp-row"><span>Communication</span><div class="bar"><i style="width:52%;background:var(--o)"></i></div><b style="color:var(--o)">10,4</b></div></div>
+   </div></div>
+   <div class="hp-chip hp-c1"><span class="ico">${ico('cal',18)}</span><div><b>Prochaine séance</b><small>Demain, 09:00 – 12:00</small></div></div>
+   <div class="hp-chip hp-c2"><span class="ico">${ico('award',18)}</span><div><b>Nouvelle note publiée</b><small>Consultez-la dès maintenant</small></div></div>
   </div></div></section>
+  <section class="hp-sec" id="espace"><div class="h-in"><span class="hp-eye">Votre espace</span><h2>Tout ce qu'il faut, au même endroit</h2><p class="hp-sub">Fini les fichiers dispersés et les relevés illisibles : chaque information officielle est là, à jour, et à portée de main.</p>
+   <div class="hp-grid">${F.map(f=>`<div class="hp-f"><span class="ico">${ico(f[0],22)}</span><h3>${f[1]}</h3><p>${f[2]}</p></div>`).join('')}</div></div></section>
+  <section class="hp-sec alt" id="formations"><div class="h-in"><span class="hp-eye">Pour commencer</span><h2>Trois étapes, deux minutes</h2><p class="hp-sub">L'école vous remet un code d'inscription personnel : il règle automatiquement votre formation et votre année.</p>
+   <div class="hp-steps"><div class="hp-st"><h3>Recevez votre code</h3><p>L'école vous l'envoie par e-mail, avec le lien du site. Il est valable quelques jours.</p></div><div class="hp-st"><h3>Créez votre compte</h3><p>Renseignez votre nom, votre e-mail et un mot de passe solide, puis saisissez le code.</p></div><div class="hp-st"><h3>Accédez à votre espace</h3><p>Dès que l'administration a validé votre compte, connectez-vous et consultez vos résultats.</p></div></div></div></section>
+  <section class="hp-sec"><div class="h-in"><span class="hp-eye">Confiance</span><h2>Vos données restent protégées</h2><p class="hp-sub">Un outil conçu pour un établissement de formation, avec des accès limités à ce que chacun a besoin de voir.</p>
+   <div class="hp-trust"><div class="hp-t"><span class="ico">${ico('lock',20)}</span><div><b>Accès par rôle</b><span>Étudiants, enseignants, direction et services ne voient que leurs informations.</span></div></div><div class="hp-t"><span class="ico">${ico('user',20)}</span><div><b>Compte personnel</b><span>Inscription sur code, validation par l'école, mot de passe robuste.</span></div></div><div class="hp-t"><span class="ico">${ico('book',20)}</span><div><b>Documents officiels</b><span>Relevé, attestations et conventions établis au nom de l'école.</span></div></div><div class="hp-t"><span class="ico">${ico('phone',20)}</span><div><b>Partout avec vous</b><span>Aucune application à installer : un simple lien dans votre navigateur.</span></div></div></div></div></section>
+  <section class="hp-band"><div class="h-in"><h2>Prêt à consulter votre espace ?</h2><p>${u?'Retrouvez vos résultats et vos documents.':'Connectez-vous, ou créez votre compte avec le code remis par l\'école.'}</p><a class="btn cta" href="${go2}">${u?'Accéder à mon espace':'Se connecter'}</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}${(liv)?`<a class="btn h-ghost" href="${esc(liv)}" target="_blank" rel="noopener">Livret d'accueil</a>`:''}</div></section>
   <footer class="h-foot" id="contact"><div class="h-in h-fg"><div><div class="brand">${logo()}<span>${APP}</span></div><p class="op">${esc(s.slogan||'')}</p></div>
    <div><h3>Nous contacter</h3><p><span class="fi">${ico('pin',16)}</span>${esc(s.adresse)}</p><p><span class="fi">${ico('phone',16)}</span><a href="tel:${esc((s.tel||'').replace(/\s/g,''))}">${esc(s.tel)}</a></p><p><span class="fi">${ico('mail',16)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div>
    <div><h3>Liens utiles</h3>${site?`<p><a href="${esc(site)}" rel="noopener">Site de l'école</a></p>`:''}${liv?`<p><a href="${esc(liv)}" target="_blank" rel="noopener">Livret d'accueil</a></p>`:''}<p><a href="${go2}">${u?'Mon espace':'Se connecter'}</a></p>${u?'':'<p><a href="#inscription">Créer un compte</a></p>'}<p><a href="#confidentialite">Confidentialité et données personnelles</a></p></div></div>
