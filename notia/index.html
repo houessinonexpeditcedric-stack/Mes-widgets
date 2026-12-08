@@ -31,6 +31,7 @@ th{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mu)
 td.n,th.n{text-align:right}
 .note{display:inline-block;min-width:3.6em;text-align:center;padding:.1em .55em;border-radius:20px;font-weight:700}
 .note.g{background:var(--gb);color:var(--g)}.note.o{background:var(--ob);color:var(--o)}.note.r{background:var(--rb);color:var(--r)}
+.pday{border:1px solid var(--bd);border-radius:10px;margin:.6rem 0;overflow:hidden;background:#fff}.pday>h3{margin:0;padding:.45rem .8rem;background:var(--pl);color:var(--p);font-size:.95rem;text-transform:capitalize}.pday.today>h3{background:var(--p);color:#fff}.sea{display:flex;gap:.8rem;padding:.55rem .8rem;border-top:1px solid var(--bd);align-items:flex-start;flex-wrap:wrap}.sea .h{min-width:6.8rem;font-weight:700}.sea.off .t{text-decoration:line-through;color:var(--mu)}
 .tag{display:inline-block;padding:.1em .6em;border-radius:20px;font-size:.8rem;font-weight:600;background:var(--pl);color:var(--p)}
 .tag.actif,.tag.valide{background:var(--gb);color:var(--g)}.tag.en_attente{background:var(--ob);color:var(--o)}.tag.refuse{background:var(--rb);color:var(--r)}
 .muted{color:var(--mu)}.err{background:var(--rb);color:var(--r);padding:.6em .8em;border-radius:8px;margin:.6rem 0}
@@ -218,7 +219,7 @@ async function hash(p){
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
 function openModal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('open');document.body.classList.add('mopen')}
-function ask(msg){return new Promise(r=>{openModal(`<h2>Confirmation</h2><p>${esc(msg)}</p><p class="actions"><button class="btn ko" id="qy">Confirmer</button><button class="btn sec" id="qn">Annuler</button></p>`);$('#qy').onclick=()=>{closeModal();r(true)};$('#qn').onclick=()=>{closeModal();r(false)}})}
+function ask(msg){return new Promise(r=>{openModal(`<h2>Confirmation</h2><p style="white-space:pre-line">${esc(msg)}</p><p class="actions"><button class="btn ko" id="qy">Confirmer</button><button class="btn sec" id="qn">Annuler</button></p>`);$('#qy').onclick=()=>{closeModal();r(true)};$('#qn').onclick=()=>{closeModal();r(false)}})}
 function closeModal(){$('#modal').classList.remove('open');document.body.classList.remove('mopen')}
 const CANPRINT=window.self===window.top;
 const num2=n=>n==null?'':String(Math.round(n*100)/100).replace('.',',');
@@ -241,7 +242,7 @@ async function exportRows(name,rows){
 /* ========== Données (stockées dans le navigateur) ========== */
 let db;
 async function seed(){
-  const d={users:[],modules:[],evals:[],codes:[],archives:[],settings:{
+  const d={users:[],modules:[],evals:[],codes:[],archives:[],seances:[],settings:{
     nom:'Excellentia Formation',slogan:'Une porte ouverte sur votre avenir…',
     description:"Acteur de la formation professionnelle à Toulouse depuis 2008, l'école accompagne salariés, entreprises, indépendants et demandeurs d'emploi grâce à des formations professionnelles, métiers et sur-mesure, ainsi qu'un centre de formation d'apprentis (CFA).",
     ay:defAy(),signataire:'La Direction',codeRequis:true,autoCode:false,annees:['1re année','2e année'],formations:['TP Assistant Ressources Humaines','TP Gestionnaire de paie','TP Conseiller de vente','TP Négociateur technico-commercial','TP Formateur Professionnel d\'Adultes','TP Assistant manager d\'unité marchande','TP Manager d\'établissement marchand','TP Agent de médiation, information, services','TP Employé polyvalent en restauration','Office Manager','Certification CléA Management','Anglais professionnel – préparation au TOEIC','Français langue étrangère (FLE)'],
@@ -326,6 +327,13 @@ async function seed(){
   /* jury de fin d'année : décisions déjà prises pour une partie des étudiants */
   b.decision='admis';b.avis='Année validée, bon investissement en gestion de projet.';
   d.users.filter(x=>x.role==='apprenant'&&x.annee==='2e année'&&x!==b).forEach((u,i)=>{if(i%2===0){u.decision=i%4===0?'admis':'redouble';u.avis=i%4===0?'Félicitations du jury.':'Redoublement conseillé : résultats insuffisants en gestion.'}});
+  /* emploi du temps de démonstration : un créneau hebdomadaire par module */
+  {const t0=mondayOf(isoD(new Date())),ro=['Salle 1','Salle 2','Salle 3'];
+   d.modules.forEach((m,k)=>{const day=Math.floor(k/2)%5,pm=k%2,sr=uid();
+     for(let w=-1;w<9;w++){const s={id:uid(),moduleId:m.id,date:addD(t0,w*7+day),debut:pm?'14:00':'09:00',fin:pm?'17:00':'12:00',salle:k===7?'En ligne (Teams)':ro[k%3],note:'',serie:sr};
+       if(k===0&&w===1){s.annule=true;s.motif="Absence de l'enseignante, séance reportée"}
+       if(k===1&&w===2)s.note='Évaluation écrite';
+       d.seances.push(s)}})}
   /* codes d'inscription */
   FM.slice(1).forEach((f,i)=>d.codes.push({id:uid(),code:['ANGL','EXCL','RHPA','CLEA','CREA','FLEX'][i]+'-'+(2026+i),formation:f,annee:'1re année',mode:i%2?'Formation continue':'Alternance',max:20,uses:[6,3,2,9,4,1][i],actif:true}));
   d.codes.push({id:uid(),code:'ANCIEN-2025',formation:BTS,annee:'1re année',mode:'Alternance',max:30,uses:30,actif:false});
@@ -416,6 +424,9 @@ const colls={
   docs:{t:'docs',sel:'select=id,aud,data&order=id',file:1,
     rows:()=>db.docs.map(d=>({id:d.id,aud:d.aud,data:strip(d,['id','aud','data','hasFile'])})),
     load:rs=>{db.docs=rs.map(r=>({...r.data,id:r.id,aud:r.aud,hasFile:true}))}},
+  seances:{t:'seances',sel:'select=id,module_id,data&order=id',
+    rows:()=>db.seances.map(x=>({id:x.id,module_id:x.moduleId,data:strip(x,['id','moduleId'])})),
+    load:rs=>{db.seances=rs.map(r=>({...r.data,id:r.id,moduleId:r.module_id}))}},
   cours:{t:'cours',sel:'select=id,module_id,data&order=id',file:1,
     rows:()=>db.cours.map(c=>({id:c.id,module_id:c.moduleId,data:strip(c,['id','moduleId','data','hasFile'])})),
     load:rs=>{db.cours=rs.map(r=>({...r.data,id:r.id,moduleId:r.module_id,hasFile:!!r.data.name}))}},
@@ -426,7 +437,7 @@ const colls={
     rows:()=>(db.log||[]).filter(l=>l.id).map(l=>({id:l.id,data:strip(l,['id'])})),
     load:rs=>{db.log=rs.map(r=>({...r.data,id:r.id})).reverse()}}
 };
-const WR={admin:['modules','evals','apps','codes','archives','docs','cours','settings','users','log'],rh:['docs','users','log'],commercial:['codes','docs','users','log'],formateur:['evals','apps','cours','users','log'],apprenant:['users','log'],autre:['docs','users','log']};
+const WR={admin:['modules','evals','apps','codes','archives','docs','cours','seances','settings','users','log'],rh:['docs','seances','users','log'],commercial:['codes','docs','seances','users','log'],formateur:['evals','apps','cours','users','log'],apprenant:['users','log'],autre:['docs','seances','users','log']};
 let snap={},dirty=false,pushing=false,again=false,dirtyT=null,retryT=null,lastPull=0;
 const rowsFor=(k,u)=>{
   let rs=colls[k].rows();
@@ -479,7 +490,7 @@ async function pull(){
   normalize();takeSnap();lastPull=Date.now();
   return{ok:1};
 }
-function resetData(){['users','modules','evals','apps','codes','archives','docs','cours','log'].forEach(k=>db[k]=[]);snap={};dirty=false}
+function resetData(){['users','modules','evals','apps','codes','archives','docs','cours','seances','log'].forEach(k=>db[k]=[]);snap={};dirty=false}
 async function ensureFile(k,it){
   if(!SB||!it||it.data||!it.hasFile)return;
   const r=await rest(colls[k].t+'?select=file_data&id=eq.'+it.id);it.data=(r[0]&&r[0].file_data)||'';
@@ -502,7 +513,7 @@ window.addEventListener('beforeunload',e=>{if(SB&&(dirty||pushing)){e.preventDef
 
 function save(){if(SB)return markDirty();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 function normalize(){
-  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
+  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
 }
 async function sbRecovery(){
   const h=location.hash;
@@ -550,12 +561,12 @@ function classAvg(mid,aids){
 
 /* ========== Navigation ========== */
 const NAV={
-  apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-cours','Mes cours'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
-  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
+  apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-cours','Mes cours'],['app-planning','Emploi du temps'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
+  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-planning','Mon emploi du temps'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
   rh:[['rh-personnel','Personnel'],['rh-attestations','Attestations'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
   commercial:[['com-etudiants','Étudiants & inscriptions'],['com-attestations','Attestations'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-attestations','Attestations'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -581,16 +592,16 @@ async function render(){
     return;
   }
   if(!u){return go('connexion')}
-  if(!route.startsWith(PREFIX[u.role])||!NAV[u.role].some(n=>n[0]===route)){return go(home(u.role))}
+  if(!route.startsWith(PREFIX[u.role])||!navOf(u).some(n=>n[0]===route)){return go(home(u.role))}
   const pages={'app-tableau':pgDash,'app-notes':pgMyNotes,'app-releve':pgMyReleve,'app-documents':pgDocs,'app-profil':pgProfile,
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
   pages['adm-journal']=pgJournal;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
-  ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>pages[x+'-attestations']=pgAtt);
+  ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>pages[x+'-attestations']=pgAtt);['app','for','adm','rh','com','aut'].forEach(x=>pages[x+'-planning']=pgPlanning);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   const body=pages[route](u);
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
-   <nav>${NAV[u.role].map(n=>`<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
+   <nav>${navOf(u).map(n=>`<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
    <div class="who"><span class="av">${esc(u.nom.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase())}</span><b>${esc(u.nom)}</b><br><span class="rchip ${u.role}">${ROLES[u.role]}</span>${(u.service||u.fonction)&&(u.service||u.fonction)!==ROLES[u.role]&&(u.service||u.fonction)!=='Direction'?`<br><small style="color:#a8dcd9">${esc(u.service||u.fonction)}</small>`:''}
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
@@ -1283,6 +1294,147 @@ function pgProfile(u){
   <div class="card" style="max-width:480px;margin-top:1rem"><h2>Mes données</h2><p class="muted">Téléchargez une copie des informations vous concernant (profil, notes, appréciations, archives). <a href="#confidentialite">Politique de confidentialité</a></p><button class="btn sec" data-act="myData">Télécharger mes données</button></div>`;
 }
 
+/* ========== Emploi du temps ========== */
+const canPlan=u=>!!u&&(u.role==='admin'||(u.peutPlan===true&&CONV_ROLES.includes(u.role)));
+const navOf=u=>{const n=NAV[u.role];return CONV_ROLES.includes(u.role)&&canPlan(u)?[...n.slice(0,-1),[PREFIX[u.role]+'planning','Emploi du temps'],n[n.length-1]]:n};
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dOf=s=>new Date(s+'T12:00:00');
+const addD=(s,n)=>{const d=dOf(s);d.setDate(d.getDate()+n);return isoD(d)};
+const mondayOf=s=>addD(s,-((dOf(s).getDay()+6)%7));
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const longD=s=>{const d=dOf(s);return JOURS[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()]};
+const tmin=t=>{const p=String(t||'0:0').split(':');return (+p[0])*60+(+p[1]||0)};
+const durH=s=>(tmin(s.fin)-tmin(s.debut))/60;
+const modOf=s=>byId(db.modules,s.moduleId);
+const profOf=s=>{const m=modOf(s);return m?whoNom(m.formateurId):''};
+const seaCmp=(a,b)=>a.date<b.date?-1:a.date>b.date?1:tmin(a.debut)-tmin(b.debut);
+const planDesc=u=>u.role==='apprenant'?[u.groupe,u.annee].filter(Boolean).join(' · '):[ui.plf,ui.pla,ui.plm&&(byId(db.modules,ui.plm)||{}).nom].filter(Boolean).join(' · ');
+function seancesFor(u){
+  const l=db.seances||[];
+  if(u.role==='apprenant')return l.filter(s=>{const m=modOf(s);return m&&applies(m,u)}).sort(seaCmp);
+  if(u.role==='formateur')return l.filter(s=>{const m=modOf(s);return m&&m.formateurId===u.id}).sort(seaCmp);
+  return l.filter(s=>{const m=modOf(s);if(!m)return false;
+    if(ui.plm&&s.moduleId!==ui.plm)return false;
+    if(ui.plf&&mForms(m).length&&!mForms(m).includes(ui.plf))return false;
+    if(ui.pla&&m.annee&&m.annee!==ui.pla)return false;return true}).sort(seaCmp);
+}
+const sameGroup=(a,b)=>(!a.annee||!b.annee||a.annee===b.annee)&&(!mForms(a).length||!mForms(b).length||mForms(a).some(x=>mForms(b).includes(x)));
+function seaConflicts(s,ignore){
+  const m=byId(db.modules,s.moduleId),out=[];if(!m||s.annule)return out;
+  for(const o of db.seances){
+    if(ignore.has(o.id)||o.annule||o.date!==s.date)continue;
+    if(!(tmin(o.debut)<tmin(s.fin)&&tmin(s.debut)<tmin(o.fin)))continue;
+    const om=modOf(o);if(!om)continue;const w=fmtDate(s.date)+' '+s.debut+' : ';
+    if(m.formateurId&&om.formateurId===m.formateurId)out.push(w+whoNom(m.formateurId)+' enseigne déjà « '+om.nom+' »');
+    else if(s.salle&&o.salle&&s.salle.toLowerCase()===o.salle.toLowerCase()&&!/ligne|visio|distan|teams|zoom/i.test(s.salle))out.push(w+s.salle+' est déjà réservée pour « '+om.nom+' »');
+    else if(sameGroup(m,om))out.push(w+'le groupe a déjà « '+om.nom+' »');
+  }
+  return out;
+}
+function seaRow(s,mg){
+  const m=modOf(s)||{nom:'Module supprimé'},p=profOf(s);
+  return `<div class="sea ${s.annule?'off':''}"><div class="h">${esc(s.debut)} – ${esc(s.fin)}</div><div style="flex:1;min-width:12rem"><div class="t"><b>${esc(m.nom)}</b>${s.annule?' <span class="tag refuse">Annulée</span>':''}</div>
+  <small class="muted">${[s.salle,p&&('avec '+p),s.note].filter(Boolean).map(esc).join(' · ')}</small>${s.annule&&s.motif?`<div style="color:var(--r);font-size:.85rem">Motif : ${esc(s.motif)}</div>`:''}</div>${mg?`<button class="btn sm sec" data-act="seanceModal" data-id="${s.id}">Modifier</button>`:''}</div>`;
+}
+function pgPlanning(u){
+  const mg=canPlan(u),today=isoD(new Date());
+  if(!ui.plw)ui.plw=mondayOf(today);
+  const w0=ui.plw,w1=addD(w0,6),all=seancesFor(u),wk=all.filter(s=>s.date>=w0&&s.date<=w1);
+  const now=new Date(),nowT=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const nx=all.find(s=>!s.annule&&(s.date>today||(s.date===today&&s.fin>nowT)));
+  const days=[0,1,2,3,4,5,6].map(i=>addD(w0,i)).filter((d,i)=>i<5||wk.some(s=>s.date===d));
+  const forms=[...new Set([...(S().formations||[])])];
+  const mods=db.modules.slice().sort((a,b)=>a.nom.localeCompare(b.nom));
+  const hrs=mg?mods.map(m=>{const l=all.filter(s=>s.moduleId===m.id&&!s.annule);return{m,n:l.length,h:l.reduce((a,s)=>a+durH(s),0)}}).filter(x=>x.n):[];
+  return banner(u,'Emploi du temps')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
+  <div class="card"><div class="actions" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+    <button class="btn sm sec" data-act="planNav" data-v="-7">◀ Semaine précédente</button><button class="btn sm sec" data-act="planNav" data-v="0">Aujourd'hui</button><button class="btn sm sec" data-act="planNav" data-v="7">Semaine suivante ▶</button>
+    <input type="date" style="width:auto" data-change="plgo" value="${w0}" title="Aller à une date"><b style="margin-left:.4rem">Semaine du ${fmtDate(w0)} au ${fmtDate(w1)}</b></div>
+  ${mg?`<div class="row" style="margin-top:.8rem"><div><label>Formation</label><select data-change="plf"><option value="">Toutes</option>${forms.map(f=>`<option ${f===ui.plf?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
+  <div><label>Année</label><select data-change="pla"><option value="">Toutes</option>${ANNEES().map(f=>`<option ${f===ui.pla?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
+  <div><label>Module</label><select data-change="plm"><option value="">Tous</option>${mods.map(m=>`<option value="${m.id}" ${m.id===ui.plm?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div></div>`:''}
+  <p style="margin:.8rem 0 0"><button class="btn sm" data-act="planPdf" data-v="week">PDF de la semaine</button> <button class="btn sm sec" data-act="planPdf" data-v="month">PDF du mois</button> <button class="btn sm sec" data-act="planIcs" title="Fichier à ouvrir dans Google Agenda, Outlook ou l'agenda du téléphone">Ajouter à mon agenda (.ics)</button>${mg?' <button class="btn cta sm" data-act="seanceModal">+ Ajouter des séances</button>':''}</p></div>
+  ${nx?`<div class="card" style="border-left:4px solid var(--p)"><b>Prochaine séance :</b> ${esc(longD(nx.date))}, ${esc(nx.debut)} – ${esc(nx.fin)} — ${esc((modOf(nx)||{}).nom||'')}${nx.salle?' ('+esc(nx.salle)+')':''}</div>`:''}
+  ${days.map(d=>{const l=wk.filter(s=>s.date===d);return `<div class="pday ${d===today?'today':''}"><h3>${esc(longD(d))}${d===today?' · aujourd\'hui':''}</h3>${l.length?l.map(s=>seaRow(s,mg)).join(''):'<div class="sea muted">Aucune séance</div>'}</div>`}).join('')}
+  ${all.length?'':`<div class="card muted">${mg?'Aucune séance enregistrée pour ces filtres. Utilisez « Ajouter des séances ».':'Aucune séance n\'est publiée pour le moment.'}</div>`}
+  ${mg&&hrs.length?`<div class="card"><h2>Heures prévues par module <small class="muted">(séances non annulées, filtres appliqués)</small></h2><div class="tw"><table class="vt"><tr><th>Module</th><th>Formateur</th><th class="n">Séances</th><th class="n">Heures</th></tr>${hrs.map(x=>`<tr><td>${esc(x.m.nom)}${mTags(x.m)}</td><td>${esc(whoNom(x.m.formateurId)||'—')}</td><td class="n">${x.n}</td><td class="n">${fmtN(Math.round(x.h*100)/100)} h</td></tr>`).join('')}</table></div></div>`:''}`;
+}
+const salles=()=>[...new Set((db.seances||[]).map(s=>s.salle).filter(Boolean))];
+function seanceModal(id){
+  const s=id?byId(db.seances,id):null;if(id&&!s)return;
+  const mods=db.modules.slice().sort((a,b)=>a.nom.localeCompare(b.nom)),v=s||{moduleId:ui.plm||'',date:ui.plw||isoD(new Date()),debut:'09:00',fin:'12:00',salle:'',note:''};
+  openModal(`<h2>${s?'Modifier la séance':'Ajouter des séances'}</h2><div class="err" id="sErr" style="display:none"></div>
+  <form data-form="saveSeance"><input type="hidden" name="id" value="${esc(id||'')}">
+  <label>Module</label><select name="moduleId" required><option value="">— Choisir —</option>${mods.map(m=>`<option value="${m.id}" ${m.id===v.moduleId?'selected':''}>${esc(m.nom)}${m.annee?' — '+esc(m.annee):''}${mForms(m).length?' — '+esc(mForms(m).join(', ')):''}</option>`).join('')}</select>
+  <div class="row"><div><label>Date</label><input type="date" name="date" value="${esc(v.date)}" required></div><div><label>Début</label><input type="time" name="debut" value="${esc(v.debut)}" required></div><div><label>Fin</label><input type="time" name="fin" value="${esc(v.fin)}" required></div></div>
+  <label>Salle ou lien en ligne</label><input name="salle" list="sallesL" value="${esc(v.salle||'')}" placeholder="Salle 1, En ligne (Teams)…" maxlength="120"><datalist id="sallesL">${salles().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <label>Remarque (facultatif)</label><input name="note" value="${esc(v.note||'')}" placeholder="Apporter un ordinateur, évaluation, intervenant extérieur…" maxlength="200">
+  ${s?`<div class="row" style="margin-top:.6rem"><div><label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" name="annule" style="width:auto" ${s.annule?'checked':''}> Séance annulée</label></div><div><label>Motif (visible des étudiants)</label><input name="motif" value="${esc(s.motif||'')}" maxlength="160"></div></div>
+  ${s.serie?`<label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" name="suite" style="width:auto"> Appliquer le module, l'horaire, la salle et la remarque aux séances suivantes de la même série</label>`:''}`
+  :`<div class="card" style="background:var(--bg);margin-top:.8rem"><b>Répéter chaque semaine (facultatif)</b><div class="row"><div><label>Jusqu'au</label><input type="date" name="jusqu"></div><div><label>Dates à ignorer (jours fériés, vacances)</label><input name="skip" placeholder="25/12/2026, 01/01/2027"></div></div><small class="muted">Une séance sera créée chaque semaine, au même jour et à la même heure (60 séances au maximum).</small></div>`}
+  <p class="actions" style="margin-top:1rem"><button class="btn">Enregistrer</button>${s?`<button type="button" class="btn ko" data-act="seanceDel" data-id="${s.id}">Supprimer</button>${s.serie?`<button type="button" class="btn ko" data-act="seanceDel" data-id="${s.id}" data-v="serie">Supprimer la série à partir d'ici</button>`:''}`:''}<button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`);
+}
+function planRange(u,from,to){return seancesFor(u).filter(s=>s.date>=from&&s.date<=to)}
+async function planPdf(u,kind){
+  const w0=ui.plw||mondayOf(isoD(new Date()));let from=w0,to=addD(w0,6),per='Semaine du '+fmtDate(from)+' au '+fmtDate(to);
+  if(kind==='month'){const d=dOf(addD(w0,3));from=isoD(new Date(d.getFullYear(),d.getMonth(),1));to=isoD(new Date(d.getFullYear(),d.getMonth()+1,0));per=MOIS[d.getMonth()][0].toUpperCase()+MOIS[d.getMonth()].slice(1)+' '+d.getFullYear()}
+  const l=planRange(u,from,to),desc=planDesc(u);
+  const blob=await makePdf('Emploi du temps',(doc,A)=>{
+    let y=pdfHeader(doc,A,'Emploi du temps',per);if(desc){doc.text(desc,15,y-1,{size:10.5,bold:true});y+=7}
+    const rows=[];let last='';
+    l.forEach(s=>{const m=modOf(s)||{nom:''},first=s.date!==last;last=s.date;
+      rows.push({cells:[{t:first?longD(s.date):'',bold:true},{t:s.debut+' - '+s.fin,color:s.annule?'#c62828':undefined},{t:(s.annule?'ANNULÉE - ':'')+m.nom+(s.annule&&s.motif?' ('+s.motif+')':''),bold:true,color:s.annule?'#c62828':undefined},{t:[s.salle,s.note].filter(Boolean).join(' - ')},{t:profOf(s)}]})});
+    if(!rows.length){doc.text('Aucune séance sur cette période.',15,y+4,{size:10,color:'#667085'});return}
+    pdfTable(doc,15,y,[{w:34},{w:26},{w:54},{w:34},{w:32}],['Jour','Horaire','Module','Salle / remarque','Formateur'],rows);
+  });
+  saveFile(blob,'Emploi_du_temps_'+fslug(per)+'.pdf');
+}
+function icsBlob(list){
+  const e2=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const dt=(d,t)=>d.replace(/-/g,'')+'T'+t.replace(':','')+'00',st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const fold=l=>{const o=[];while(l.length>73){o.push(l.slice(0,73));l=' '+l.slice(73)}o.push(l);return o.join('\r\n')};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Excellentia Campus//Emploi du temps//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+e2((S().nom||'Excellentia')+' - Emploi du temps'),'X-WR-TIMEZONE:Europe/Paris'];
+  list.forEach(s=>{const m=modOf(s)||{nom:'Séance'};
+    L.push('BEGIN:VEVENT','UID:'+s.id+'@excellentia-campus','DTSTAMP:'+st,'DTSTART:'+dt(s.date,s.debut),'DTEND:'+dt(s.date,s.fin),'SUMMARY:'+e2((s.annule?'ANNULÉE - ':'')+m.nom));
+    if(s.salle)L.push('LOCATION:'+e2(s.salle));
+    const d=[profOf(s)&&'Formateur : '+profOf(s),s.note,s.annule&&s.motif&&'Motif : '+s.motif].filter(Boolean).join('\n');if(d)L.push('DESCRIPTION:'+e2(d));
+    if(s.annule)L.push('STATUS:CANCELLED');L.push('END:VEVENT')});
+  L.push('END:VCALENDAR');
+  return new Blob([L.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});
+}
+function parseSkip(t){const out=new Set();(t.match(/\d{2}\/\d{2}\/\d{4}/g)||[]).forEach(x=>{const p=x.split('/');out.add(p[2]+'-'+p[1]+'-'+p[0])});(t.match(/\d{4}-\d{2}-\d{2}/g)||[]).forEach(x=>out.add(x));return out}
+async function saveSeance(f){
+  const u=me();if(!canPlan(u))return;
+  const err=m=>{const e=$('#sErr');if(e){e.textContent=m;e.style.display='block';e.scrollIntoView({block:'nearest'})}};
+  const id=f.id.value,mid=f.moduleId.value,date=f.date.value,debut=f.debut.value,fin=f.fin.value,salle=f.salle.value.trim(),note=f.note.value.trim();
+  if(!byId(db.modules,mid))return err('Choisissez un module.');
+  if(!date||!debut||!fin)return err('La date et les horaires sont obligatoires.');
+  if(tmin(fin)<=tmin(debut))return err("L'heure de fin doit être après l'heure de début.");
+  const base={moduleId:mid,debut,fin,salle,note},cands=[];
+  if(id){
+    const s=byId(db.seances,id);if(!s)return;
+    const an=f.annule.checked,n={...s,...base,date,annule:an||undefined,motif:an?f.motif.value.trim():undefined};
+    if(!an){delete n.annule;delete n.motif}
+    cands.push({ref:s,s:n});
+    if(f.suite&&f.suite.checked&&s.serie)db.seances.filter(o=>o.serie===s.serie&&o.date>s.date&&o.id!==s.id).forEach(o=>cands.push({ref:o,s:{...o,...base}}));
+  }else{
+    const ju=f.jusqu.value,skip=parseSkip(f.skip.value),sr=ju?uid():undefined;
+    if(ju&&ju<date)return err('La date de fin de répétition est avant la première séance.');
+    if(ju&&ju>addD(date,370))return err('La répétition ne peut pas dépasser un an.');
+    for(let d=date,n=0;d<=(ju||date)&&n<60;d=addD(d,7)){if(skip.has(d))continue;n++;cands.push({ref:null,s:{id:uid(),...base,date:d,...(sr?{serie:sr}:{})}})}
+    if(!cands.length)return err('Aucune séance à créer (toutes les dates sont ignorées).');
+  }
+  const ign=new Set(cands.filter(c=>c.ref).map(c=>c.ref.id)),cf=[];
+  cands.forEach(c=>seaConflicts(c.s,ign).forEach(x=>cf.push(x)));
+  if(cf.length&&!await ask('Conflits détectés ('+cf.length+') :\n'+cf.slice(0,6).join('\n')+(cf.length>6?'\n… et '+(cf.length-6)+' autre(s)':'')+'\n\nEnregistrer quand même ?'))return;
+  cands.forEach(c=>{if(c.ref)Object.assign(c.ref,c.s);else db.seances.push(c.s)});
+  if(id)cands.forEach(c=>{if(!c.s.annule){delete c.ref.annule;delete c.ref.motif}});
+  const m=byId(db.modules,mid);
+  logAct(id?(cands[0].s.annule?'Séance annulée':'Séance modifiée'):'Séances créées',(m?m.nom:'')+' · '+fmtDate(date)+(id?'':' ('+cands.length+')'));
+  save();closeModal();ui.plw=mondayOf(date);ui.msg=id?'Séance enregistrée.':cands.length+' séance(s) ajoutée(s).';render();
+}
+
 /* ========== Formateur ========== */
 const myMods=u=>db.modules.filter(m=>m.formateurId===u.id);
 function evalTable(es,editable,showApp=true,showMod=true){
@@ -1362,7 +1514,7 @@ function pgUsers(u,title){
   <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}<div>${svcSel('data-change="ys"',ui.ys||'','Tous les services')}</div></div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / service</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
   <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label>`:svcSel(`data-change="service" data-id="${x.id}"`,x.service||'')}</td>
-  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${isAdm&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
+  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${isAdm&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à créer et modifier l'emploi du temps"><input type="checkbox" data-change="peutPlan" data-id="${x.id}" ${x.peutPlan?'checked':''} style="width:auto"> Planning</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
 }
 function pgModules(){
   const fs=db.users.filter(u=>u.role==='formateur'&&u.statut==='actif');
@@ -1461,6 +1613,14 @@ const A={
   async docDl(t){const d=byId(db.docs,t.dataset.id);if(!d||!docSee(d,me()))return;await ensureFile('docs',d);if(!d.data)return;const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);saveFile(new Blob([a],{type:d.data.slice(5,d.data.indexOf(';'))}),d.name)},
   dossier(t){if(!canDos(me()))return;dosModal(t.dataset.id)},
   convModal(t){if(!canConv(me()))return;convModal(t.dataset.id)},
+  planNav(t){const v=+t.dataset.v;ui.msg=ui.err='';ui.plw=v===0?mondayOf(isoD(new Date())):addD(ui.plw||mondayOf(isoD(new Date())),v);render()},
+  planPdf(t){planPdf(me(),t.dataset.v)},
+  planIcs(){const u=me(),l=seancesFor(u);if(!l.length)return toast('Aucune séance à exporter');saveFile(icsBlob(l),'Emploi_du_temps.ics')},
+  seanceModal(t){if(!canPlan(me()))return;seanceModal(t.dataset.id)},
+  async seanceDel(t){if(!canPlan(me()))return;const s=byId(db.seances,t.dataset.id);if(!s)return;const ser=t.dataset.v==='serie'&&s.serie;
+    const l=ser?db.seances.filter(o=>o.serie===s.serie&&o.date>=s.date):[s];
+    if(!await ask(ser?'Supprimer cette séance et les '+(l.length-1)+' suivante(s) de la série ?':'Supprimer cette séance ?'))return;
+    const ids=new Set(l.map(o=>o.id));db.seances=db.seances.filter(o=>!ids.has(o.id));logAct('Séance supprimée',((modOf(s)||{}).nom||'')+' · '+fmtDate(s.date)+(ser?' (série, '+l.length+')':''));save();ui.msg=l.length+' séance(s) supprimée(s).';render()},
   async docDel(t){const d0=byId(db.docs,t.dataset.id);if(!d0)return;const ok=isDos(d0)?canDos(me()):['admin','rh'].includes(me().role);if(!ok)return;const was=isDos(d0)?d0.aud.slice(2):null;if(!await ask('Supprimer ce document ?'))return;db.docs=db.docs.filter(x=>x.id!==t.dataset.id);save();render();if(was)dosModal(was)},
   bulkMode(){const v=$('#bulkmode').value;if(!v||!MANAGE[me().role].includes('apprenant'))return;let n=0;apprenants().forEach(a=>{if(!a.mode){a.mode=v;n++}});save();ui.msg=n+' étudiant(s) : '+v+'.';render()},
   jurySuggest(){if(me().role!=='admin')return;let n=0;apprenants().forEach(a=>{const g=general(a.id);if(!a.decision&&g!=null){a.decision=g>=10?'admis':'ajourne';n++}});save();toast(n?n+' décision(s) pré-remplie(s)':'Rien à pré-remplir');render()},
@@ -1579,7 +1739,7 @@ document.addEventListener('change',e=>{
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
     if(u.role==='admin'&&t.value!=='admin'&&db.users.filter(x=>x.role==='admin'&&x.statut==='actif').length<2){ui.err='Il doit rester au moins un administrateur actif.';return render()}
     if(u.role==='formateur'&&t.value!=='formateur'&&me().role==='admin')db.modules.forEach(m=>{if(m.formateurId===u.id)m.formateurId=null});
-    u.role=t.value;if(!CONV_ROLES.includes(u.role))delete u.peutConv;if(u.role!=='apprenant'){u.groupe='';u.annee='';u.mode='';u.naissance=''}else{u.service='';if(!u.groupe)u.groupe=S().formations[0]||'';if(!u.annee)u.annee=ANNEES()[0]}u.valide=false;ui.err='';save();render()}
+    u.role=t.value;if(!CONV_ROLES.includes(u.role)){delete u.peutConv;delete u.peutPlan}if(u.role!=='apprenant'){u.groupe='';u.annee='';u.mode='';u.naissance=''}else{u.service='';if(!u.groupe)u.groupe=S().formations[0]||'';if(!u.annee)u.annee=ANNEES()[0]}u.valide=false;ui.err='';save();render()}
   else if(c==='annee'){byId(db.users,t.dataset.id).annee=t.value;save();toast('Année mise à jour');render()}
   else if(c==='vy'){ui.vy=t.value;render()}
   else if(c==='relay'){ui.ray=t.value;render()}
@@ -1590,7 +1750,11 @@ document.addEventListener('change',e=>{
   else if(c==='dq'){ui.dq=t.value;render()}
   else if(c==='service'){byId(db.users,t.dataset.id).service=t.value;save();toast('Service mis à jour');render()}
   else if(c==='ym'){ui.ym=t.value;render()}
-  else if(c==='peutConv'){if(me().role!=='admin')return render();const u=byId(db.users,t.dataset.id);if(!u||!CONV_ROLES.includes(u.role))return render();u.peutConv=!!t.checked;if(!u.peutConv)delete u.peutConv;logAct(t.checked?'Droit conventions accordé':'Droit conventions retiré',u.nom+' ('+ROLES[u.role]+')');save();toast(t.checked?'Droit accordé à '+u.nom:'Droit retiré à '+u.nom);render()}
+  else if(c==='peutConv'||c==='peutPlan'){if(me().role!=='admin')return render();const u=byId(db.users,t.dataset.id);if(!u||!CONV_ROLES.includes(u.role))return render();u[c]=!!t.checked;if(!u[c])delete u[c];const lab=c==='peutPlan'?'Droit planning':'Droit conventions';logAct(t.checked?lab+' accordé':lab+' retiré',u.nom+' ('+ROLES[u.role]+')');save();toast(t.checked?'Droit accordé à '+u.nom:'Droit retiré à '+u.nom);render()}
+  else if(c==='plf'){ui.plf=t.value;render()}
+  else if(c==='pla'){ui.pla=t.value;render()}
+  else if(c==='plm'){ui.plm=t.value;render()}
+  else if(c==='plgo'){if(t.value)ui.plw=mondayOf(t.value);render()}
   else if(c==='dosSt'){const d=byId(db.docs,t.dataset.id);if(!d||!isDos(d)||!canDos(me()))return;d.statut=t.value;logAct('Statut de convention',d.nom+' : '+t.value);save();toast('Statut mis à jour');render();dosModal(d.aud.slice(2))}
   else if(c==='dosFile'){const d=byId(db.docs,t.dataset.id),file=t.files[0];if(!d||!isDos(d)||!canDos(me())||!file)return;const uidd=d.aud.slice(2);
     if(file.size>FILEMAX){ui.err='Ce fichier dépasse '+FILEMAXT+'.';return dosModal(uidd)}
@@ -1606,6 +1770,7 @@ document.addEventListener('change',e=>{
     byId(db.modules,t.dataset.id).coef=v;db.evals.filter(x=>x.moduleId===t.dataset.id).forEach(x=>invalidate(x.apprenantId));save();toast('Coefficient mis à jour')}
 });
 const F={
+  saveSeance,
   async login(f){
     if(SB){
       const em=f.email.value.trim().toLowerCase();

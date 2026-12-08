@@ -29,7 +29,7 @@ Plateforme de gestion des notes de **Excellentia Formation** (Toulouse). Ce docu
 ## Configuration Supabase
 - Valeurs publiques dans `notia/supabase/config.env` : `SB_URL` et `SB_KEY` (clé **publishable**). **Ne jamais mettre la clé `service_role` ni une clé secrète dans le dépôt ou dans le site.**
 - Installation d'une base neuve : `notia/supabase/INSTALLATION.md`, puis exécuter `schema.sql` dans *SQL Editor*.
-- Scripts complémentaires (déjà inclus dans `schema.sql`, utiles pour une base existante) : `grants.sql` (droits d'accès aux tables), `dossier.sql` (dossier de l'étudiant), `conventions.sql` (droit « générer les conventions » accordé par la Direction : fonction `can_conv()`, garde du profil et politiques `docs`).
+- Scripts complémentaires (déjà inclus dans `schema.sql`, utiles pour une base existante) : `grants.sql` (droits d'accès aux tables), `dossier.sql` (dossier de l'étudiant), `conventions.sql` (droit « générer les conventions » accordé par la Direction : fonction `can_conv()`, garde du profil et politiques `docs`), `planning.sql` (emploi du temps : table `seances`, droit « planning » accordé par la Direction, fonction `can_plan()`, garde du profil et politiques de lecture/écriture).
 - Réglages à faire dans Supabase : *Authentication → Providers → Email → Confirm email* désactivé, et *URL Configuration* (Site URL et Redirect URLs = adresse du site).
 - L'envoi des e-mails (mot de passe oublié) utilise le service par défaut de Supabase, limité en volume : prévoir un SMTP propre à l'école.
 
@@ -55,3 +55,12 @@ Les chemins de fichiers sont à adapter à votre poste. Les tests ne contactent 
 
 ## Si le projet change de mains
 Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domaine. Mettre à jour *URL Configuration* dans Supabase si l'adresse change.
+
+
+## Emploi du temps
+
+- Données : table `seances` (`id`, `module_id`, `data` jsonb : date, début, fin, salle, remarque, annulation, identifiant de série). Aucun nouveau secret ni service.
+- Qui voit quoi (appliqué par la base, pas seulement par l'écran) : la Direction et les personnes autorisées voient tout ; un enseignant voit les séances de ses modules ; un étudiant voit celles des modules de sa formation et de son année (`module_applies`).
+- Qui écrit : la Direction, et les membres RH / commercial / autre à qui la Direction a coché « Planning » dans Utilisateurs (`u.peutPlan`, protégé par `profiles_guard`). Les enseignants et étudiants sont en lecture seule.
+- Fonctions : création unitaire ou en série hebdomadaire (jours à ignorer), modification, annulation avec motif, suppression d'une séance ou d'une série, détection des conflits (enseignant, salle, groupe) avec confirmation, heures prévues par module, PDF de la semaine ou du mois, export `.ics` (séances annulées marquées `STATUS:CANCELLED`).
+- Tests : `tests/planning.js` (navigateur, version démo) et `tests/rls-planning.sql` (règles de sécurité sur PostgreSQL local).

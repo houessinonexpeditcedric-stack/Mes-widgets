@@ -22,6 +22,7 @@ create table if not exists public.apps (id text primary key, apprenant_id uuid n
 create table if not exists public.codes (id text primary key, code text unique not null, data jsonb not null);
 create table if not exists public.archive_rows (id text primary key, ay text not null, user_id uuid, data jsonb not null);
 create table if not exists public.docs (id text primary key, aud text not null, data jsonb not null, file_data text);
+create table if not exists public.seances (id text primary key, module_id text not null, data jsonb not null);
 create table if not exists public.cours (id text primary key, module_id text not null, data jsonb not null, file_data text);
 create table if not exists public.log (id text primary key, data jsonb not null, created_at timestamptz not null default now());
 
@@ -39,6 +40,7 @@ alter table public.apps enable row level security;
 alter table public.codes enable row level security;
 alter table public.archive_rows enable row level security;
 alter table public.docs enable row level security;
+alter table public.seances enable row level security;
 alter table public.cours enable row level security;
 alter table public.log enable row level security;
 
@@ -93,7 +95,7 @@ declare keep text[] := array['prenom','nomfam','nom','fonction','naissance'];
 begin
   if current_setting('notia.bypass', true) = '1' or auth.uid() is null then return new; end if;
   -- le droit « conventions » ne peut être accordé ou retiré que par la Direction
-  if (new.data->'peutConv') is distinct from (old.data->'peutConv') and public.my_role() is distinct from 'admin' then raise exception 'Droit réservé à la Direction'; end if;
+  if ((new.data->'peutConv') is distinct from (old.data->'peutConv') or (new.data->'peutPlan') is distinct from (old.data->'peutPlan')) and public.my_role() is distinct from 'admin' then raise exception 'Droit réservé à la Direction'; end if;
   if new.id <> old.id or new.email <> old.email then raise exception 'Modification interdite'; end if;
   if public.can_manage(old.role) then
     if not public.can_manage(new.role) then raise exception 'Rôle non autorisé'; end if;
@@ -181,6 +183,15 @@ language sql stable security definer set search_path = public as $$
 $$;
 grant execute on function public.can_conv() to authenticated;
 
+-- Droit de gérer l'emploi du temps : Direction, ou personne autorisée par la Direction (RH, commercial, autre)
+create or replace function public.can_plan() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.my_role() = 'admin'
+    or exists (select 1 from public.profiles where id = auth.uid() and statut = 'actif'
+               and role in ('rh','commercial','autre') and (data->>'peutPlan') = 'true')
+$$;
+grant execute on function public.can_plan() to authenticated;
+
 drop policy if exists docs_select on public.docs;
 create policy docs_select on public.docs for select to authenticated using (
   public.my_role() = 'admin' or (public.my_role() is not null and (
@@ -204,6 +215,15 @@ drop policy if exists cours_write on public.cours;
 create policy cours_write on public.cours for all to authenticated
   using (public.my_role() = 'admin' or public.teaches(module_id))
   with check (public.my_role() = 'admin' or public.teaches(module_id));
+
+-- Emploi du temps : lu par la Direction, les personnes autorisées, l'enseignant du module et les étudiants concernés
+drop policy if exists seances_select on public.seances;
+create policy seances_select on public.seances for select to authenticated using (
+  public.my_role() = 'admin' or public.can_plan() or public.teaches(module_id)
+  or (public.my_role() = 'apprenant' and public.module_applies(module_id)));
+drop policy if exists seances_write on public.seances;
+create policy seances_write on public.seances for all to authenticated
+  using (public.can_plan()) with check (public.can_plan());
 
 -- Historique : tout utilisateur actif écrit, seule la Direction lit
 drop policy if exists log_select on public.log;

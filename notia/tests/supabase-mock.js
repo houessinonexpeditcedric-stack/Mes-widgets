@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 const U='https://mock.supabase.test';
-const T={profiles:[],settings:[],modules:[],evals:[],apps:[],codes:[],archive_rows:[],docs:[],cours:[],log:[]};
+const T={profiles:[],settings:[],modules:[],evals:[],apps:[],codes:[],archive_rows:[],docs:[],cours:[],seances:[],log:[]};
 const auth=[]; // {id,email,pw}
 let n=0;const nid=()=>'00000000-0000-0000-0000-'+String(++n).padStart(12,'0');
 const jwt=id=>'tk_'+id;
