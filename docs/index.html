@@ -112,16 +112,6 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .mbar button{background:none;border:0;color:#fff;font-size:1.5rem;cursor:pointer}
 .page{padding:1.4rem;max-width:1100px}
 .scrim{display:none}
-@media(max-width:700px){
- .tw{max-height:none;overflow:visible}.tw th{position:static;box-shadow:none}
- .vt,.vt tbody,.vt tr,.vt td{display:block;width:100%}.vt tr.hd{display:none}
- .vt tr{border:1px solid var(--bd);border-radius:12px;margin:.7rem 0;padding:.35rem .25rem;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.05)}
- .vt td{border:0;padding:.28rem .75rem;text-align:left;white-space:normal;word-break:break-word}
- .vt td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mu);font-weight:700;margin-bottom:.1rem}
- .vt td.n{text-align:left}.vt td select{width:100%;min-width:0}
- .vt td.actions{min-width:0;padding-top:.5rem;border-top:1px solid var(--bd);margin-top:.3rem}
- .vt td.actions::before{display:none!important}.vt td[colspan]{text-align:left}
-}
 @media(max-width:800px){
  .side{transform:translateX(-100%)}.side.open{transform:none}
  .main{margin-left:0}.mbar{display:flex}
@@ -666,9 +656,7 @@ const CODE_JOURS=5;
 function eyes(){document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.dataset.eye=1;const w=document.createElement('span');w.className='pw';i.parentNode.insertBefore(w,i);w.appendChild(i);
   const b=document.createElement('button');b.type='button';b.className='eye';b.textContent='Afficher';b.setAttribute('aria-label','Afficher ou masquer le mot de passe');
   b.onclick=e=>{e.preventDefault();const h=i.type==='password';i.type=h?'text':'password';b.textContent=h?'Masquer':'Afficher'};w.appendChild(b)})}
-function cardLabels(){document.querySelectorAll('table.vt:not([data-lab])').forEach(t=>{t.dataset.lab=1;const rows=[...t.rows],h=rows.find(r=>r.querySelector('th'));if(!h)return;h.classList.add('hd');
-  const L=[...h.cells].map(c=>c.textContent.trim());rows.forEach(r=>{if(r===h)return;let i=0;[...r.cells].forEach(c=>{if(c.colSpan>1){i+=c.colSpan;return}c.dataset.l=L[i]||'';i++})})})}
-new MutationObserver(()=>{eyes();pwHints();cardLabels()}).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver(()=>{eyes();pwHints()}).observe(document.documentElement,{childList:true,subtree:true});
 const codeExp=c=>c.exp&&isoD(new Date())>c.exp,codeFull=c=>!!(c.max&&c.uses>=c.max),codeOk=c=>!!(c&&c.actif&&!codeExp(c)&&!codeFull(c));
 const codeMsg=c=>`Bonjour,\n\nBienvenue à ${S().nom||'Excellentia Formation'} ! Pour accéder à votre espace en ligne ${APP}, créez votre compte à l'adresse suivante :\n${appUrl()}\n\n1. Cliquez sur « Créer mon compte ».\n2. Renseignez vos informations.\n3. Saisissez votre code d'inscription : ${c.code}\n\nCe code correspond à votre formation : ${c.formation} (${c.annee}).\n${c.exp?`Ce code est valable jusqu'au ${fmtDate(c.exp)}.\n`:''}${c.max===1?"Il est personnel et ne peut servir qu'une seule fois.\n":''}Merci de ne pas le communiquer à des personnes extérieures à l'école.\n\nCordialement,\n${S().signataire||"L'équipe pédagogique"}`;
 function showCodeMsg(id){const c=db.codes.find(x=>x.id===id);if(!c)return;const m=codeMsg(c);

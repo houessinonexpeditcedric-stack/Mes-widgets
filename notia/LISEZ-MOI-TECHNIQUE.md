@@ -78,7 +78,3 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 - Bouton « Afficher / Masquer » sur chaque champ mot de passe (fonction `eyes`).
 - Côté Supabase, à régler dans le tableau de bord : Authentication → Sign In / Providers → Email → longueur minimale du mot de passe (10) et exigences de caractères, afin que la règle ne puisse pas être contournée en appelant l'API directement.
 - Tests : `tests/mdp-regles.js`, `tests/mdp-voir.js`.
-
-## Affichage téléphone
-
-- En dessous de 700 px de large, les tableaux `.vt` deviennent des fiches empilées (en-tête masqué, chaque cellule étiquetée par sa colonne : fonction `cardLabels`). Sur ordinateur, rien ne change. Test : `tests/mobile.js`.
