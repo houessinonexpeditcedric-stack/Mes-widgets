@@ -67,7 +67,7 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 
 ## Codes d'inscription : validité
 
-- Chaque code peut avoir une date limite (`exp`, jour inclus, heure de Paris) et un nombre maximum d'utilisations (`max`). « Usage unique » = `max` à 1. Date par défaut proposée : 30 jours.
+- Chaque code peut avoir une date limite (`exp`, jour inclus, heure de Paris) et un nombre maximum d'utilisations (`max`). « Usage unique » = `max` à 1. Durée fixe : 5 jours (constante `CODE_JOURS`).
 - Appliqué par la base (`check_code` et `handle_new_user`, script `supabase/codes-validite.sql` pour une base existante), pas seulement par l'écran. Un code expiré, complet ou désactivé est refusé.
-- La liste des codes affiche l'état (Actif, Expiré, Complet, Désactivé) et un bouton « Prolonger » (30 jours à partir d'aujourd'hui).
+- La liste des codes affiche l'état (Actif, Expiré, Complet, Désactivé) et un bouton « Prolonger » (5 jours à partir d'aujourd'hui).
 - Tests : `tests/codes-validite.js` et `tests/rls-codes-validite.sql`.

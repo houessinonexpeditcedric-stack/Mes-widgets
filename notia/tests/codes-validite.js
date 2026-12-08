@@ -7,11 +7,10 @@ await p.goto(URL+'#connexion');await p.waitForTimeout(400);await p.click('[data-
 await p.evaluate(()=>location.hash='#adm-utilisateurs');await p.waitForTimeout(400);
 /* code unique avec date par défaut (30 j) */
 await p.check('form[data-form=addCode] [name=unique]');
-const def=await p.inputValue('form[data-form=addCode] [name=exp]');
-ok('date limite par défaut = +30 jours ('+def+')',await p.evaluate(d=>d===addD(isoD(new Date()),30),def));
+
 await p.click('form[data-form=addCode] button.btn');await p.waitForTimeout(400);
 const c=await p.evaluate(()=>db.codes[db.codes.length-1]);
-ok('code unique : max=1, exp défini',c.max===1&&!!c.exp);
+ok('code unique : max=1, valable 5 jours',c.max===1&&await p.evaluate(e=>e===addD(isoD(new Date()),5),c.exp));
 ok('message mentionne validité et usage unique',await p.evaluate(()=>{const c=db.codes[db.codes.length-1];const m=codeMsg(c);return m.includes('valable jusqu')&&m.includes('une seule fois')},));
 await p.click('[data-act=close]').catch(()=>{});await p.evaluate(()=>closeModal());
 ok('affiché Actif / unique',/\(unique\)/.test(await p.innerText('.page')));
