@@ -31,6 +31,7 @@ th{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mu)
 td.n,th.n{text-align:right}
 .note{display:inline-block;min-width:3.6em;text-align:center;padding:.1em .55em;border-radius:20px;font-weight:700}
 .note.g{background:var(--gb);color:var(--g)}.note.o{background:var(--ob);color:var(--o)}.note.r{background:var(--rb);color:var(--r)}
+.nb{float:right;background:var(--r);color:#fff;border-radius:20px;min-width:1.35rem;padding:0 .45rem;font-size:.78rem;font-weight:700;line-height:1.35rem;text-align:center}.side nav a.on .nb{background:var(--r)}.mbar .nb{float:none;margin-left:.4rem;font-size:.75rem}
 .pday{border:1px solid var(--bd);border-radius:10px;margin:.6rem 0;overflow:hidden;background:#fff}.pday>h3{margin:0;padding:.45rem .8rem;background:var(--pl);color:var(--p);font-size:.95rem;text-transform:capitalize}.pday.today>h3{background:var(--p);color:#fff}.sea{display:flex;gap:.8rem;padding:.55rem .8rem;border-top:1px solid var(--bd);align-items:flex-start;flex-wrap:wrap}.sea .h{min-width:6.8rem;font-weight:700}.sea.off .t{text-decoration:line-through;color:var(--mu)}
 .tag{display:inline-block;padding:.1em .6em;border-radius:20px;font-size:.8rem;font-weight:600;background:var(--pl);color:var(--p)}
 .tag.actif,.tag.valide{background:var(--gb);color:var(--g)}.tag.en_attente{background:var(--ob);color:var(--o)}.tag.refuse{background:var(--rb);color:var(--r)}
@@ -599,13 +600,13 @@ async function render(){
   pages['adm-journal']=pgJournal;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>pages[x+'-attestations']=pgAtt);['app','for','adm','rh','com','aut'].forEach(x=>pages[x+'-planning']=pgPlanning);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
-  const body=pages[route](u);
+  const body=pages[route](u),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
-   <nav>${navOf(u).map(n=>`<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}</a>`).join('')}</nav>
+   <nav>${navOf(u).map(n=>{const k=TC[n[0]];return `<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}${k?`<span class="nb" title="${esc(k.t.join(' · '))}">${k.n}</span>`:''}</a>`}).join('')}</nav>
    <div class="who"><span class="av">${esc(u.nom.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase())}</span><b>${esc(u.nom)}</b><br><span class="rchip ${u.role}">${ROLES[u.role]}</span>${(u.service||u.fonction)&&(u.service||u.fonction)!==ROLES[u.role]&&(u.service||u.fonction)!=='Direction'?`<br><small style="color:#a8dcd9">${esc(u.service||u.fonction)}</small>`:''}
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
-   <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span></div><div class="page">${body}</div></div></div>`;
+   <div class="main"><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}</div><div class="page">${body}</div></div></div>`;
 }
 window.addEventListener('hashchange',()=>{ui.open=false;if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
 
@@ -1336,6 +1337,19 @@ function seaRow(s,mg){
   const m=modOf(s)||{nom:'Module supprimé'},p=profOf(s);
   return `<div class="sea ${s.annule?'off':''}"><div class="h">${esc(s.debut)} – ${esc(s.fin)}</div><div style="flex:1;min-width:12rem"><div class="t"><b>${esc(m.nom)}</b>${s.annule?' <span class="tag refuse">Annulée</span>':''}</div>
   <small class="muted">${[s.salle,p&&('avec '+p),s.note].filter(Boolean).map(esc).join(' · ')}</small>${s.annule&&s.motif?`<div style="color:var(--r);font-size:.85rem">Motif : ${esc(s.motif)}</div>`:''}</div>${mg?`<button class="btn sm sec" data-act="seanceModal" data-id="${s.id}">Modifier</button>`:''}</div>`;
+}
+/* Tâches à traiter par rôle, affichées en pastilles dans le menu */
+function taskCounts(u){
+  const r={},add=(k,n,t)=>{if(n>0){const o=r[k]||(r[k]={n:0,t:[]});o.n+=n;o.t.push(n+' '+t)}};
+  const today=isoD(new Date()),pend=(db.users||[]).filter(x=>x.statut==='en_attente');
+  const sign=(db.docs||[]).filter(d=>isDos(d)&&d.statut==='À signer').length;
+  if(u.role==='admin'){add('adm-utilisateurs',pend.length,'inscription(s) à traiter');add('adm-utilisateurs',sign,'document(s) à signer');
+    add('adm-validation',apprenants().filter(a=>!a.valide&&general(a.id)!=null).length,'relevé(s) à valider')}
+  else if(u.role==='rh')add('rh-personnel',pend.filter(x=>canManage(u,x.demande||x.role)).length,'demande(s) du personnel');
+  else if(u.role==='commercial'){add('com-etudiants',pend.filter(x=>canManage(u,x.demande||x.role)).length,'inscription(s) à traiter');add('com-etudiants',sign,'document(s) à signer')}
+  else if(u.role==='formateur'){const ids=myMods(u).map(m=>m.id);add('for-saisie',db.evals.filter(e=>inCur(e)&&e.pub===false&&ids.includes(e.moduleId)).length,'note(s) en brouillon à publier')}
+  else if(u.role==='apprenant'){const au=addD(today,14);add('app-planning',(db.seances||[]).filter(x=>x.annule&&x.date>=today&&x.date<=au&&modOf(x)&&applies(modOf(x),u)).length,'séance(s) annulée(s) à venir')}
+  return r;
 }
 function pgPlanning(u){
   const mg=canPlan(u),today=isoD(new Date());
