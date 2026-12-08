@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');
+const OUT='/tmp/claude-0/-home-user-Mes-widgets/75e03ebd-3d4d-5780-898a-45ed2abb7810/scratchpad/';
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:900}});const errs=[];
+const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file:///home/user/Mes-widgets/notia/demo.html#connexion');await p.waitForTimeout(600);await p.click('[data-e="commercial@ecole.fr"]');await p.waitForTimeout(700);
+await p.click('[data-act=dossier] >> nth=0');await p.waitForTimeout(300);
+await p.fill('input[name=entreprise]','Société Test');await p.fill('input[name=tuteur]','A. Martin');
+await p.click('form[data-form=addDossier] button.btn');await p.waitForTimeout(500);
+console.log('sans fichier',(await p.innerText('#mbox')).includes('Sans fichier'));
+await p.selectOption('select[data-change=dosSt]',{label:'Signée'});await p.waitForTimeout(400);
+console.log('statut',await p.evaluate(()=>db.docs.filter(d=>d.aud.startsWith('u:'))[0].statut));
+const pdf=OUT+'conv.pdf';require('fs').writeFileSync(pdf,'%PDF-1.4\n%%EOF');
+await p.setInputFiles('input[data-change=dosFile]',pdf);await p.waitForTimeout(600);
+console.log('apres jointure',await p.evaluate(()=>{const l=db.docs.filter(d=>d.aud.startsWith('u:'));return l.length+' '+l[0].size+' '+l[0].statut}));
+await p.screenshot({path:OUT+'nof.png'});
+await b.close();console.log('errs',errs)})();

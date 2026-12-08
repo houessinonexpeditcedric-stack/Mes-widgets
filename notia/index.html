@@ -996,13 +996,13 @@ const DOS_ST=['À signer','Signée','Terminée'];
 const dosOf=id=>db.docs.filter(d=>d.aud==='u:'+id);
 const canDos=u=>u&&(u.role==='admin'||u.role==='commercial');
 function dosTable(id,edit){const l=dosOf(id);
-  return `<div class="tw"><table class="vt"><tr><th>Document</th><th>Entreprise / tuteur</th><th>Période</th><th>Statut</th><th></th></tr>${l.map(d=>`<tr><td><b>${esc(d.type||d.nom)}</b><br><small class="muted">${esc(d.name)} · ${kb(d.size)}</small></td><td>${esc(d.entreprise||'—')}${d.tuteur?'<br><small class="muted">Tuteur : '+esc(d.tuteur)+'</small>':''}</td><td>${d.debut?esc(fmtDate(d.debut))+' → '+esc(d.fin?fmtDate(d.fin):'…'):'—'}</td><td><span class="tag ${d.statut==='Signée'?'valide':d.statut==='Terminée'?'actif':'attente'}">${esc(d.statut||'—')}</span></td><td class="actions"><button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>${edit?`<button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document dans le dossier.</td></tr>'}</table></div>`}
+  return `<div class="tw"><table class="vt"><tr><th>Document</th><th>Entreprise / tuteur</th><th>Période</th><th>Statut</th><th></th></tr>${l.map(d=>`<tr><td><b>${esc(d.type||d.nom)}</b><br><small class="muted">${d.size?esc(d.name)+' · '+kb(d.size):'Sans fichier pour le moment'}</small></td><td>${esc(d.entreprise||'—')}${d.tuteur?'<br><small class="muted">Tuteur : '+esc(d.tuteur)+'</small>':''}</td><td>${d.debut?esc(fmtDate(d.debut))+' → '+esc(d.fin?fmtDate(d.fin):'…'):'—'}</td><td>${edit?`<select data-change="dosSt" data-id="${d.id}">${DOS_ST.map(t=>`<option ${t===d.statut?'selected':''}>${esc(t)}</option>`).join('')}</select>`:`<span class="tag ${d.statut==='Signée'?'valide':d.statut==='Terminée'?'actif':'attente'}">${esc(d.statut||'—')}</span>`}</td><td class="actions">${d.size?`<button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:''}${edit?`<label class="btn sm sec" style="cursor:pointer">${d.size?'Remplacer':'Joindre le fichier'}<input type="file" data-change="dosFile" data-id="${d.id}" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style="display:none"></label><button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document dans le dossier.</td></tr>'}</table></div>`}
 function dosModal(id){const a=byId(db.users,id);if(!a)return;
   openModal(`<h2>Dossier de ${esc(a.nom)}</h2><p class="muted">${esc(a.groupe||'')} ${esc(a.annee||'')}. Visible uniquement par l'étudiant, la direction et le service commercial.</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${dosTable(id,true)}
   <form data-form="addDossier"><input type="hidden" name="uid" value="${esc(id)}">${me().role==='admin'?`<p><button type="button" class="btn" data-act="convModal" data-id="${esc(id)}">Générer une convention (stage ou alternance)</button></p>`:''}<h3>Ajouter un document</h3><div class="row"><div><label>Type</label><select name="type">${DOS_TYPES.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div><div><label>Statut</label><select name="statut">${DOS_ST.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div></div>
   <div class="row"><div><label>Entreprise d'accueil</label><input name="entreprise"></div><div><label>Tuteur</label><input name="tuteur"></div></div>
   <div class="row"><div><label>Début</label><input type="date" name="debut"></div><div><label>Fin</label><input type="date" name="fin"></div></div>
-  <label>Fichier (PDF, image ou Word — ${FILEMAXT} maximum)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" required>
+  <label>Fichier (facultatif : PDF, image ou Word — ${FILEMAXT} maximum). Vous pourrez le joindre plus tard.</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx">
   <p class="actions"><button class="btn">Ajouter au dossier</button><button type="button" class="btn sec" data-act="close">Fermer</button></p></form>`)}
 
 /* ----- Conventions (stage / alternance) : réservées à la direction ----- */
@@ -1578,6 +1578,11 @@ document.addEventListener('change',e=>{
   else if(c==='dq'){ui.dq=t.value;render()}
   else if(c==='service'){byId(db.users,t.dataset.id).service=t.value;save();toast('Service mis à jour');render()}
   else if(c==='ym'){ui.ym=t.value;render()}
+  else if(c==='dosSt'){const d=byId(db.docs,t.dataset.id);if(!d||!isDos(d)||!canDos(me()))return;d.statut=t.value;logAct('Statut de convention',d.nom+' : '+t.value);save();toast('Statut mis à jour');render();dosModal(d.aud.slice(2))}
+  else if(c==='dosFile'){const d=byId(db.docs,t.dataset.id),file=t.files[0];if(!d||!isDos(d)||!canDos(me())||!file)return;const uidd=d.aud.slice(2);
+    if(file.size>FILEMAX){ui.err='Ce fichier dépasse '+FILEMAXT+'.';return dosModal(uidd)}
+    const fr=new FileReader();fr.onload=()=>{const nd={...d,id:uid(),name:file.name,size:file.size,data:fr.result,hasFile:false,date:new Date().toISOString().slice(0,10),by:me().nom};delete nd.hasFile;
+      db.docs=db.docs.filter(x=>x.id!==d.id);db.docs.push(nd);logAct('Fichier joint au dossier',d.nom);save();ui.err='';render();dosModal(uidd)};fr.readAsDataURL(file)}
   else if(c==='vmode'){ui.vm=t.value;render()}
   else if(c==='mode'){byId(db.users,t.dataset.id).mode=t.value;save();toast('Mode de formation mis à jour');render()}
   else if(c==='naiss'){byId(db.users,t.dataset.id).naissance=t.value;save();toast('Date de naissance enregistrée')}
@@ -1728,10 +1733,10 @@ const F={
     }catch(e){console.error(e);ui.err='Génération impossible : '+(e.message||e);convModal(id)}
   },
   async addDossier(f){
-    if(!canDos(me()))return;const id=f.uid.value,a=byId(db.users,id);const file=f.file.files[0];if(!a||a.role!=='apprenant'||!file)return;ui.err='';
-    if(file.size>FILEMAX){ui.err='Ce fichier dépasse '+FILEMAXT+'.';return dosModal(id)}
-    const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)});
-    db.docs.push({id:uid(),aud:'u:'+id,nom:f.type.value+' – '+a.nom,cat:'Dossier',type:f.type.value,statut:f.statut.value,entreprise:f.entreprise.value.trim(),tuteur:f.tuteur.value.trim(),debut:f.debut.value,fin:f.fin.value,name:file.name,size:file.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
+    if(!canDos(me()))return;const id=f.uid.value,a=byId(db.users,id);const file=f.file.files[0];if(!a||a.role!=='apprenant')return;ui.err='';
+    if(file&&file.size>FILEMAX){ui.err='Ce fichier dépasse '+FILEMAXT+'.';return dosModal(id)}
+    const data=file?await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)}):'';
+    db.docs.push({id:uid(),aud:'u:'+id,nom:f.type.value+' – '+a.nom,cat:'Dossier',type:f.type.value,statut:f.statut.value,entreprise:f.entreprise.value.trim(),tuteur:f.tuteur.value.trim(),debut:f.debut.value,fin:f.fin.value,name:file?file.name:'',size:file?file.size:0,data,date:new Date().toISOString().slice(0,10),by:me().nom});
     logAct('Document ajouté au dossier',f.type.value+' · '+a.nom);
     try{if(!SB)localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.docs.pop();ui.err='Espace de stockage du navigateur plein.';return dosModal(id)}
     save();render();dosModal(id)},
