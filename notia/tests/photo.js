@@ -11,7 +11,7 @@ await p.goto(U);await p.waitForTimeout(300);
 await login('awa@exemple.fr');
 await p.evaluate(()=>location.hash='#app-profil');await p.waitForTimeout(400);
 ok('profil : sans photo, initiales',(await p.$$('.av.lg img')).length===0);
-await p.setInputFiles('#photoFile',OUT+'photo_test.png');await p.waitForTimeout(700);
+await p.setInputFiles('#photoFile',OUT+'photo_test.png');await p.waitForSelector('#phs');await p.click('#phs');await p.waitForTimeout(500);
 const ph=await p.evaluate(()=>{const u=me();return{ok:photoOk(u),len:(u.photo||'').length,head:(u.photo||'').slice(0,23)}});
 ok('photo enregistrée en JPEG ('+Math.round(ph.len/1024)+' Ko)',ph.ok&&ph.head==='data:image/jpeg;base64,'&&ph.len<60000);
 ok('carré 256 px',await p.evaluate(()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.width===256&&i.height===256);i.src=me().photo})));
@@ -30,18 +30,18 @@ const rb=await p.$$('[data-act=photoDelFor]');ok('bouton Retirer la photo (direc
 await rb[0].click();await p.waitForTimeout(400);
 ok('photo retirée par la direction',await p.evaluate(()=>!db.users.some(u=>u.photo)));
 await login('awa@exemple.fr');await p.evaluate(()=>location.hash='#app-profil');await p.waitForTimeout(300);
-await p.setInputFiles('#photoFile',OUT+'photo_test.png');await p.waitForTimeout(600);
+await p.setInputFiles('#photoFile',OUT+'photo_test.png');await p.waitForSelector('#phs');await p.click('#phs');await p.waitForTimeout(500);
 await p.click('[data-act=photoDel]');await p.waitForTimeout(300);
 ok('l\'étudiant peut retirer sa photo',await p.evaluate(()=>!me().photo));
 /* personnel : annuaire */
 await login('rh@ecole.fr');await p.evaluate(()=>location.hash='#rh-profil');await p.waitForTimeout(300);
-await p.setInputFiles('#photoFile',OUT+'photo_test.png');await p.waitForTimeout(600);
+await p.setInputFiles('#photoFile',OUT+'photo_test.png');await p.waitForSelector('#phs');await p.click('#phs');await p.waitForTimeout(500);
 await p.evaluate(()=>location.hash='#rh-annuaire');await p.waitForTimeout(400);
 ok('annuaire : photo du personnel',(await p.$$('table.vt td .av.sm img')).length===1);
 /* priorité : photo > avatar ; choisir un avatar retire la photo */
 await login('awa@exemple.fr');await p.evaluate(()=>location.hash='#app-profil');await p.waitForTimeout(300);
 await p.click('.avp button[data-v="f1"]');await p.waitForTimeout(300);
-await p.setInputFiles('#photoFile',OUT+'photo_test.png');await p.waitForTimeout(600);
+await p.setInputFiles('#photoFile',OUT+'photo_test.png');await p.waitForSelector('#phs');await p.click('#phs');await p.waitForTimeout(500);
 ok('photo prioritaire sur l\'avatar',(await p.$$('.side .av img')).length===1&&(await p.$$('.side .av svg')).length===0&&await p.evaluate(()=>me().avatar==='f1'));
 await p.click('.avp button[data-v="h2"]');await p.waitForTimeout(300);
 ok('choisir un avatar retire la photo',await p.evaluate(()=>!me().photo&&me().avatar==='h2')&&(await p.$$('.side .av svg')).length===1);
