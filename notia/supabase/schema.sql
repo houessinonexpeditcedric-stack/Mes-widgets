@@ -254,7 +254,8 @@ begin
     if cd <> '' then
       select * into c from public.codes where code = cd for update;
       if not found or not coalesce((c.data->>'actif')::boolean, false)
-         or (coalesce((c.data->>'max')::int, 0) > 0 and coalesce((c.data->>'uses')::int, 0) >= (c.data->>'max')::int) then
+         or (coalesce((c.data->>'max')::int, 0) > 0 and coalesce((c.data->>'uses')::int, 0) >= (c.data->>'max')::int)
+         or (coalesce(c.data->>'exp','') <> '' and (c.data->>'exp') < to_char((now() at time zone 'Europe/Paris')::date, 'YYYY-MM-DD')) then
         raise exception 'CODE_INVALIDE';
       end if;
       d := d || jsonb_build_object('groupe', coalesce(c.data->>'formation',''), 'annee', coalesce(c.data->>'annee',''),
@@ -286,7 +287,8 @@ language sql stable security definer set search_path = public as
 $$ select jsonb_build_object('formation', data->>'formation', 'annee', data->>'annee', 'mode', coalesce(data->>'mode',''))
    from public.codes
    where code = upper(trim(p_code)) and coalesce((data->>'actif')::boolean, false)
-     and (coalesce((data->>'max')::int, 0) = 0 or coalesce((data->>'uses')::int, 0) < (data->>'max')::int) $$;
+     and (coalesce((data->>'max')::int, 0) = 0 or coalesce((data->>'uses')::int, 0) < (data->>'max')::int)
+     and (coalesce(data->>'exp','') = '' or (data->>'exp') >= to_char((now() at time zone 'Europe/Paris')::date, 'YYYY-MM-DD')) $$;
 grant execute on function public.check_code(text) to anon, authenticated;
 
 -- Création d'un compte par l'administration (mot de passe provisoire communiqué à la personne)

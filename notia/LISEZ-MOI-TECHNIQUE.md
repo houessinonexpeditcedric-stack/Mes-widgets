@@ -64,3 +64,10 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 - Qui écrit : la Direction, et les membres RH / commercial / autre à qui la Direction a coché « Planning » dans Utilisateurs (`u.peutPlan`, protégé par `profiles_guard`). Les enseignants et étudiants sont en lecture seule.
 - Fonctions : création unitaire ou en série hebdomadaire (jours à ignorer), modification, annulation avec motif, suppression d'une séance ou d'une série, détection des conflits (enseignant, salle, groupe) avec confirmation, heures prévues par module, PDF de la semaine ou du mois, export `.ics` (séances annulées marquées `STATUS:CANCELLED`).
 - Tests : `tests/planning.js` (navigateur, version démo) et `tests/rls-planning.sql` (règles de sécurité sur PostgreSQL local).
+
+## Codes d'inscription : validité
+
+- Chaque code peut avoir une date limite (`exp`, jour inclus, heure de Paris) et un nombre maximum d'utilisations (`max`). « Usage unique » = `max` à 1. Date par défaut proposée : 30 jours.
+- Appliqué par la base (`check_code` et `handle_new_user`, script `supabase/codes-validite.sql` pour une base existante), pas seulement par l'écran. Un code expiré, complet ou désactivé est refusé.
+- La liste des codes affiche l'état (Actif, Expiré, Complet, Désactivé) et un bouton « Prolonger » (30 jours à partir d'aujourd'hui).
+- Tests : `tests/codes-validite.js` et `tests/rls-codes-validite.sql`.
