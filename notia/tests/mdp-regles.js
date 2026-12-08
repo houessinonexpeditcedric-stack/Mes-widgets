@@ -12,8 +12,8 @@ ok('mot courant refusé',(await prob('Motdepasse2026')).some(x=>x.includes('mot 
 ok('azerty refusé',(await prob('azerty12345')).some(x=>x.includes('mot courant')));
 ok('prénom refusé',(await prob('Camille2026xyz')).some(x=>x.includes('nom, prénom')));
 ok('email refusé',(await prob('durand8472xx')).some(x=>x.includes('nom, prénom')));
-ok('bon mot de passe accepté',(await prob('Tulipe-47-Rivage')).length===0);
-ok('généré toujours conforme (200 essais)',await p.evaluate(()=>{for(let i=0;i<200;i++){const w=randPw();if(w.length!==12||pwProblems(w).length)return false}return true}));
+ok('sans caractère spécial refusé',(await prob('Soleil2026Toulouse')).some(x=>x.includes('spécial')));ok('bon mot de passe accepté',(await prob('Tulipe-47-Rivage')).length===0);
+ok('généré toujours conforme (200 essais)',await p.evaluate(()=>{for(let i=0;i<200;i++){const w=randPw();if(w.length!==12||pwProblems(w).length||!/[^A-Za-z0-9]/.test(w))return false}return true}));
 /* indicateur en direct */
 await p.fill('input[name=pwd]','abc');ok('indicateur : à corriger',(await p.innerText('.pwh')).includes('À corriger'));
 await p.fill('input[name=pwd]','Tulipe-47-Rivage');ok('indicateur : conforme',(await p.innerText('.pwh')).includes('conforme'));

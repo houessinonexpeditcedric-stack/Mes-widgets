@@ -383,7 +383,7 @@ let tok=null;try{tok=JSON.parse(localStorage.getItem(TK))}catch(e){}
 const setTok=t=>{tok=t;try{t?localStorage.setItem(TK,JSON.stringify(t)):localStorage.removeItem(TK)}catch(e){}};
 const tokFrom=j=>({access:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id});
 const strip=(o,ks)=>{const r={};for(const k in o)if(!ks.includes(k))r[k]=o[k];return r};
-const ERRS={email_not_confirmed:"Adresse e-mail non confirmée.",unexpected_failure:"Inscription impossible : code d'inscription invalide ou indisponible.",invalid_credentials:'E-mail ou mot de passe incorrect.',EMAIL_UTILISE:'Cet e-mail est déjà utilisé.',user_already_exists:'Cet e-mail est déjà utilisé.',email_exists:'Cet e-mail est déjà utilisé.',weak_password:'Mot de passe trop faible (6 caractères minimum).',over_email_send_rate_limit:"Trop de demandes d'e-mail : réessayez dans une heure.",over_request_rate_limit:'Trop de tentatives : réessayez dans quelques minutes.',same_password:"Le nouveau mot de passe doit être différent de l'ancien."};
+const ERRS={weak_password:'Mot de passe refusé par le serveur : utilisez 10 caractères minimum, avec lettre, chiffre et caractère spécial.',email_not_confirmed:"Adresse e-mail non confirmée.",unexpected_failure:"Inscription impossible : code d'inscription invalide ou indisponible.",invalid_credentials:'E-mail ou mot de passe incorrect.',EMAIL_UTILISE:'Cet e-mail est déjà utilisé.',user_already_exists:'Cet e-mail est déjà utilisé.',email_exists:'Cet e-mail est déjà utilisé.',weak_password:'Mot de passe trop faible (6 caractères minimum).',over_email_send_rate_limit:"Trop de demandes d'e-mail : réessayez dans une heure.",over_request_rate_limit:'Trop de tentatives : réessayez dans quelques minutes.',same_password:"Le nouveau mot de passe doit être différent de l'ancien."};
 let refreshing=null;
 async function sbToken(){
   if(!tok)return null;
@@ -713,7 +713,7 @@ function pgForgot(){
 }
 function pgNewPwd(){
   return `${brandTop()}<div class="auth"><div class="card"><h1>Nouveau mot de passe</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
-  <form data-form="newPwd"><label>Nouveau mot de passe (10 caractères min.)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
+  <form data-form="newPwd"><label>Nouveau mot de passe (10 caractères min., avec lettre, chiffre et caractère spécial)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Enregistrer</button></p></form></div></div>`;
 }
 function pgLogin(){
@@ -721,7 +721,7 @@ function pgLogin(){
   return `<div class="top"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a></div>
   <div class="auth"><div class="card">${first?`<h1>Première utilisation</h1><p class="muted">Aucun compte n'existe encore. Créez le compte du premier administrateur (direction).</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <form data-form="setup"><div class="row"><div><label>Prénom</label><input name="prenom" required autocomplete="given-name"></div><div><label>Nom</label><input name="nom" required autocomplete="family-name"></div></div><label>Adresse e-mail</label><input name="email" type="email" required autocapitalize="off">
-  <label>Mot de passe (10 caractères min.)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
+  <label>Mot de passe (10 caractères min., avec lettre, chiffre et caractère spécial)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password"><label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Créer le compte administrateur</button></p></form>`:`<h1>Connexion</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <form data-form="login"><label>E-mail</label><input name="email" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
   <label>Mot de passe</label><input name="pwd" type="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off">
@@ -747,7 +747,7 @@ function pgSignup(){
   <div id="fgrp"><label>Code d'inscription${req?'':' (facultatif)'}</label><input name="code" ${req?'required':''} data-req="${req?1:0}" placeholder="Ex. : ABCD-EFGH" autocapitalize="characters" autocomplete="off" spellcheck="false">
   <p class="muted" style="margin:.2rem 0 0;font-size:.82rem">Code remis par l'école : il détermine votre formation et votre année.${DEMO?' <b>Démonstration : DEMO-BTS1 ou DEMO-BTS2</b>':''}</p>
   ${req?'':`<label>Formation (si vous n'avez pas de code)</label><select name="groupe">${S().formations.map(f=>`<option>${esc(f)}</option>`).join('')}</select><label>Année</label><select name="annee">${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select><label>Mode de formation</label>${modeSel('name="mode"','')}`}</div>
-  <label>Mot de passe (10 caractères min.)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password">
+  <label>Mot de passe (10 caractères min., avec lettre, chiffre et caractère spécial)</label><input name="pwd" type="password" minlength="10" required autocomplete="new-password">
   <label>Confirmer le mot de passe</label><input name="pwd2" type="password" required autocomplete="new-password">
   <p><button class="btn" style="width:100%">Envoyer ma demande</button></p></form>
   <p class="muted">Déjà inscrit ? <a href="#connexion">Se connecter</a></p><p class="muted" style="font-size:.82rem">Vos données sont traitées conformément à notre <a href="#confidentialite">politique de confidentialité</a>.</p></div></div>`;
@@ -1269,15 +1269,16 @@ function pwProblems(pw,f){
   if(pw.length<10)p.push('10 caractères minimum');
   if(!/[A-Za-zÀ-ÿ]/.test(pw))p.push('ajoutez une lettre');
   if(!/\d/.test(pw))p.push('ajoutez un chiffre');
+  if(!/[^A-Za-z0-9À-ÿ]/.test(pw))p.push('ajoutez un caractère spécial (! ? @ # $ % * - _ + =)');
   if(PW_BAD.some(w=>low.includes(w)))p.push("évitez un mot courant (password, azerty, nom de l'école…)");
   const em=g('email')||(me()&&me().email)||'',ctx=[em.split('@')[0],g('prenom'),g('nom')].map(pwNorm).filter(x=>x.length>=4);
   if(ctx.some(x=>low.includes(x)))p.push('évitez votre nom, prénom ou e-mail');
   return p;
 }
 const pwError=(pw,f)=>{const p=pwProblems(pw,f);return p.length?'Mot de passe refusé : '+p.join(' ; ')+'.':''};
-const randPw=()=>{const L='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ',D='23456789',c=L+D;let w;do{const a=new Uint32Array(12);crypto.getRandomValues(a);w=[...a].map(x=>c[x%c.length]).join('')}while(!/\d/.test(w)||!/[A-Za-z]/.test(w)||pwProblems(w).length);return w};
+const randPw=()=>{const L='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ',D='23456789',Y='!?@#$%*-_+=',c=L+D;let w;do{const a=new Uint32Array(12);crypto.getRandomValues(a);w=[...a].map(x=>c[x%c.length]).join('');const b=new Uint32Array(2);crypto.getRandomValues(b);const i=b[0]%11;w=w.slice(0,i)+Y[b[1]%Y.length]+w.slice(i+1)}while(!/\d/.test(w)||!/[A-Za-z]/.test(w)||pwProblems(w).length);return w};
 function pwHints(){document.querySelectorAll('input[minlength="10"]:not([data-hint])').forEach(i=>{i.dataset.hint=1;const h=document.createElement('small');h.className='pwh';const a=i.closest('.pw')||i;a.insertAdjacentElement('afterend',h);
-  const upd=()=>{if(!i.value){h.style.color='var(--mu)';h.textContent='10 caractères minimum, avec une lettre et un chiffre.';return}const p=pwProblems(i.value,i.form);h.style.color=p.length?'var(--o)':'var(--g)';h.textContent=p.length?'À corriger : '+p.join(' ; ')+'.':'✓ Mot de passe conforme.'};
+  const upd=()=>{if(!i.value){h.style.color='var(--mu)';h.textContent='10 caractères minimum, avec une lettre, un chiffre et un caractère spécial.';return}const p=pwProblems(i.value,i.form);h.style.color=p.length?'var(--o)':'var(--g)';h.textContent=p.length?'À corriger : '+p.join(' ; ')+'.':'✓ Mot de passe conforme.'};
   i.addEventListener('input',upd);upd()})}
 function importCard(kind){
   const stu=kind==='stu';
