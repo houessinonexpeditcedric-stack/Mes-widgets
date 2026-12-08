@@ -78,3 +78,11 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 - Bouton « Afficher / Masquer » sur chaque champ mot de passe (fonction `eyes`).
 - Côté Supabase, à régler dans le tableau de bord : Authentication → Sign In / Providers → Email → longueur minimale du mot de passe (10) et exigences de caractères, afin que la règle ne puisse pas être contournée en appelant l'API directement.
 - Tests : `tests/mdp-regles.js`, `tests/mdp-voir.js`.
+
+## Avatars
+
+- Pas d'envoi de photo : chaque personne choisit un avatar illustré (homme ou femme, trois teintes de peau) ou garde ses initiales. Le genre n'est jamais déduit du prénom : c'est un choix de la personne.
+- Stocké dans les données du profil (`avatar` : `h1`..`h3`, `f1`..`f3` ; `avatarSkip` si la personne préfère ses initiales). Toute autre valeur est ignorée à l'affichage (`avOk`). Affiché dans le menu, l'annuaire et la liste des utilisateurs.
+- Version réelle uniquement : à la première connexion, une fenêtre propose le choix (une seule fois). Modifiable ensuite dans « Mon profil ».
+- Serveur : `avatar` et `avatarSkip` sont ajoutés aux champs modifiables par chacun sur son propre profil (`profiles_guard`, script `supabase/avatar.sql` pour une base existante).
+- Tests : `tests/avatar.js`, `tests/rls-avatar.sql`.
