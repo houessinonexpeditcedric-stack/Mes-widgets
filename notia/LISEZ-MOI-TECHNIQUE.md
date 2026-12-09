@@ -101,3 +101,9 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 - Le client n'envoie que la ligne `signature` pour une personne autorisée (`wrOf`, `rowsFor`). Le retrait du cachet est aussi enregistré (valeur vide). Chaque changement est inscrit dans l'Historique.
 - Tests : `tests/signature.js` (navigateur, version démo) et `tests/rls-signature.sql` (règles de sécurité sur PostgreSQL local).
 - Ne jamais mettre l'image de la signature dans le dépôt ni dans `docs/` : le site est public. Elle se charge depuis Paramètres, et reste dans la base.
+
+## Logo des documents imprimés
+
+- Deux logos : le petit rond (`logo`, menu, accueil) et le logo complet avec nom et slogan (`logoDoc`, en-tête des relevés, attestations, bulletins et PDF). Le logo complet par défaut est la constante `LOGO_DOC_DEF` (texte foncé, fond transparent).
+- `logoDoc` absent = logo officiel ; `''` = retiré (retour au petit logo + nom). Boutons « Retirer » et « Logo officiel » dans Paramètres, réservés à la Direction.
+- En-têtes : `hdLeft()` (pages imprimables) et `pdfHeader()` (PDF). `prepImg(url, max)` accepte une taille maximale (1500 px pour ce logo).
