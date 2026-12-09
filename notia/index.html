@@ -488,7 +488,7 @@ const colls={
     rows:()=>db.cours.map(c=>({id:c.id,module_id:c.moduleId,data:strip(c,['id','moduleId','data','hasFile'])})),
     load:rs=>{db.cours=rs.map(r=>({...r.data,id:r.id,moduleId:r.module_id,hasFile:!!r.data.name}))}},
   settings:{t:'settings',sel:'select=*',nodel:1,
-    rows:()=>{const s=db.settings,r=[{key:'main',is_public:true,data:strip(s,['signature'])}];if(s.signature)r.push({key:'signature',is_public:false,data:{signature:s.signature}});return r.map(x=>({...x,id:x.key}))},
+    rows:()=>{const s=db.settings,r=[{key:'main',is_public:true,data:strip(s,['signature'])}];if(s.signature!==undefined)r.push({key:'signature',is_public:false,data:{signature:s.signature}});return r.map(x=>({...x,id:x.key}))},
     load:rs=>{rs.forEach(r=>Object.assign(db.settings,r.data))},pk:'key'},
   log:{t:'log',sel:'select=id,data,created_at&order=created_at.desc',ins:1,
     rows:()=>(db.log||[]).filter(l=>l.id).map(l=>({id:l.id,data:strip(l,['id'])})),
@@ -496,8 +496,10 @@ const colls={
 };
 const WR={admin:['modules','evals','apps','codes','archives','docs','cours','seances','settings','users','log'],rh:['docs','seances','users','log'],commercial:['codes','docs','seances','users','log'],formateur:['evals','apps','cours','users','log'],apprenant:['users','log'],autre:['docs','seances','users','log']};
 let snap={},dirty=false,pushing=false,again=false,dirtyT=null,retryT=null,lastPull=0;
+const wrOf=u=>{const l=WR[u.role]||[];return u.role!=='admin'&&canSign(u)?[...l,'settings']:l};
 const rowsFor=(k,u)=>{
   let rs=colls[k].rows();
+  if(k==='settings'&&u.role!=='admin')rs=rs.filter(r=>r.key==='signature');
   if(k==='users')rs=u.role==='admin'?rs:rs.filter(r=>r.id===u.id||(['rh','commercial'].includes(u.role)&&canManage(u,r.role)));
   if(u.role==='formateur'&&['evals','apps','cours'].includes(k)){const ids=db.modules.filter(m=>m.formateurId===u.id).map(m=>m.id);rs=rs.filter(r=>ids.includes(r.module_id))}
   return rs;
@@ -509,7 +511,7 @@ async function flush(){
   pushing=true;let net=false,bad=false;
   try{
     const u=me();if(!u)return;
-    for(const k of WR[u.role]||[]){
+    for(const k of wrOf(u)){
       const c=colls[k],sn=snap[k]||(snap[k]={}),all=c.rows(),rs=rowsFor(k,u);
       const ch=rs.filter(r=>sn[r.id]!==JSON.stringify(r));
       try{
@@ -654,7 +656,7 @@ async function render(){
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'adm-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
   pages['adm-journal']=pgJournal;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
-  ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>pages[x+'-attestations']=pgAtt);['app','for','adm','rh','com','aut'].forEach(x=>pages[x+'-planning']=pgPlanning);
+  ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>{pages[x+'-attestations']=pgAtt;pages[x+'-signature']=pgSign});['app','for','adm','rh','com','aut'].forEach(x=>pages[x+'-planning']=pgPlanning);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
   const body=pages[route](u),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
@@ -1143,6 +1145,7 @@ const DOS_TYPES=['Convention de stage','Contrat d\'alternance','Attestation de l
 const DOS_ST=['À signer','Signée','Terminée'];
 const dosOf=id=>db.docs.filter(d=>d.aud==='u:'+id);
 const CONV_ROLES=['rh','commercial','autre'];
+const canSign=u=>!!u&&(u.role==='admin'||(u.peutSign===true&&CONV_ROLES.includes(u.role)));
 const canConv=u=>!!u&&(u.role==='admin'||(u.peutConv===true&&CONV_ROLES.includes(u.role)));
 const canDos=u=>!!u&&(u.role==='admin'||u.role==='commercial'||canConv(u));
 function dosTable(id,edit){const l=dosOf(id);
@@ -1447,7 +1450,7 @@ function pgProfile(u){
 
 /* ========== Emploi du temps ========== */
 const canPlan=u=>!!u&&(u.role==='admin'||(u.peutPlan===true&&CONV_ROLES.includes(u.role)));
-const navOf=u=>{const n=NAV[u.role];return CONV_ROLES.includes(u.role)&&canPlan(u)?[...n.slice(0,-1),[PREFIX[u.role]+'planning','Emploi du temps'],n[n.length-1]]:n};
+const navOf=u=>{const n=NAV[u.role];if(!CONV_ROLES.includes(u.role))return n;const x=[];if(canPlan(u))x.push([PREFIX[u.role]+'planning','Emploi du temps']);if(canSign(u))x.push([PREFIX[u.role]+'signature','Cachet et signature']);return x.length?[...n.slice(0,-1),...x,n[n.length-1]]:n};
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dOf=s=>new Date(s+'T12:00:00');
 const addD=(s,n)=>{const d=dOf(s);d.setDate(d.getDate()+n);return isoD(d)};
@@ -1679,7 +1682,7 @@ function pgUsers(u,title){
   <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}<div>${svcSel('data-change="ys"',ui.ys||'','Tous les services')}</div></div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / service</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${avatar(x,'sm')}${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
   <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label>`:svcSel(`data-change="service" data-id="${x.id}"`,x.service||'')}</td>
-  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${isAdm&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à créer et modifier l'emploi du temps"><input type="checkbox" data-change="peutPlan" data-id="${x.id}" ${x.peutPlan?'checked':''} style="width:auto"> Planning</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${isAdm&&photoOk(x)?`<button class="btn sm sec" data-act="photoDelFor" data-id="${x.id}" title="Retirer la photo de profil de cette personne">Retirer la photo</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
+  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${isAdm&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à créer et modifier l'emploi du temps"><input type="checkbox" data-change="peutPlan" data-id="${x.id}" ${x.peutPlan?'checked':''} style="width:auto"> Planning</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à changer le cachet et la signature de l'école"><input type="checkbox" data-change="peutSign" data-id="${x.id}" ${x.peutSign?'checked':''} style="width:auto"> Signature</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${isAdm&&photoOk(x)?`<button class="btn sm sec" data-act="photoDelFor" data-id="${x.id}" title="Retirer la photo de profil de cette personne">Retirer la photo</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
 }
 function pgModules(){
   const fs=db.users.filter(u=>u.role==='formateur'&&u.statut==='actif');
@@ -1712,11 +1715,13 @@ function pgValid(){
   <td class="actions">${a.valide?`<button class="btn sm sec" data-act="unvalidate" data-id="${a.id}">Annuler</button>`:`<button class="btn sm ok" data-act="validate" data-id="${a.id}" ${g==null?'disabled':''}>Valider</button>`}</td></tr>`}).join('')||'<tr><td colspan=5 class="muted">Aucun apprenant.</td></tr>'}</table></div></div>
   <p class="muted">Cliquez sur le nom d'un étudiant pour consulter son relevé et le valider. Si une note est modifiée après validation, le relevé repasse automatiquement « en attente ».</p>`;
 }
+const sigCard=s=>`<div class="card"><h2>Cachet et signature</h2><p class="muted">Affichés en bas des relevés, attestations, bulletins et dans le cadre « Pour ${esc(s.nom||'l\'école')} » des conventions (PDF compris).</p><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${s.signature?`<img src="${s.signature}" alt="" style="max-height:70px;border:1px solid var(--bd);border-radius:8px;padding:4px">`:'<span class="muted">Aucun cachet</span>'}<input type="file" id="sigFile" accept="image/*" style="max-width:260px"><button class="btn sm ko" data-act="rmSig">Retirer</button></div></div>`;
+const pgSign=u=>`<h1>Cachet et signature</h1>${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}<p class="muted">La Direction vous a autorisé(e) à changer le cachet et la signature de l'école. Ils apparaissent sur les documents officiels : changez-les avec soin.</p>${sigCard(S())}`;
 function pgSettings(){
   const s=S();
   return `<h1>Paramètres</h1>${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <div class="card"><h2>Logo de l'école</h2><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${logo()}<input type="file" id="logoFile" accept="image/*" style="max-width:260px"><button class="btn sm ko" data-act="rmLogo">Retirer</button></div></div>
-  <div class="card"><h2>Cachet et signature</h2><p class="muted">Affichés en bas des relevés, attestations et bulletins (PDF compris).</p><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${s.signature?`<img src="${s.signature}" alt="" style="max-height:70px;border:1px solid var(--bd);border-radius:8px;padding:4px">`:'<span class="muted">Aucun cachet</span>'}<input type="file" id="sigFile" accept="image/*" style="max-width:260px"><button class="btn sm ko" data-act="rmSig">Retirer</button></div></div>
+  ${sigCard(s)}
   <div class="card"><h2>Présentation de l'école</h2><form data-form="settings"><label>Nom de l'école</label><input name="nom" value="${esc(s.nom)}" required>
   <label>Signataire des documents</label><input name="signataire" value="${esc(s.signataire||'La Direction')}">
   <label>Représentant(e) légal(e) (nom, cité dans les attestations)</label><input name="dirigeant" value="${esc(s.dirigeant||'')}" placeholder="Ex. : Mme Prénom NOM">
@@ -1845,7 +1850,7 @@ const A={
   extCode(t){if(!canManage(me(),'apprenant'))return;const c=byId(db.codes,t.dataset.id);if(!c)return;c.exp=addD(isoD(new Date()),CODE_JOURS);c.actif=true;logAct('Code prolongé',c.code+' jusqu\'au '+fmtDate(c.exp));save();toast('Code valable jusqu\'au '+fmtDate(c.exp));render()},
   toggleCode(t){const c=byId(db.codes,t.dataset.id);c.actif=!c.actif;save();render()},
   async delCode(t){if(!await ask('Supprimer ce code ? Les comptes déjà créés avec ce code ne sont pas modifiés.'))return;db.codes=db.codes.filter(c=>c.id!==t.dataset.id);save();render()},
-  rmSig(){S().signature='';save();ui.msg='Cachet retiré.';render()},
+  rmSig(){if(!canSign(me()))return;S().signature='';logAct('Cachet et signature retirés','');save();ui.msg='Cachet retiré.';render()},
   attest(t){const u=byId(db.users,t.dataset.id),m=me();if(!u||u.role!=='apprenant'||u.statut!=='actif')return;if(m.role==='apprenant'&&m.id!==u.id)return;if(!['apprenant','admin','rh','commercial','autre'].includes(m.role))return;if(m.role!=='apprenant')logAct('Attestation éditée',u.nom);openModal(attestHtml(u)+modalBtns('',{title:"Attestation d'inscription",name:`Attestation_${fslug(u.nom)}_${fslug(curAy())}.pdf`,draw:(doc,A)=>drawAtt(doc,A,u)}))},
   exportNotes(t){
     const m=me(),w=t.dataset.who,md=t.dataset.mod;let l=evsAll();if(m.role==='apprenant')l=l.filter(e=>e.pub!==false);
@@ -1894,9 +1899,10 @@ document.addEventListener('change',e=>{
     if(f.size>12*1024*1024){ui.err='Image trop lourde (12 Mo maximum).';ui.msg='';return render()}
     const r=new FileReader();r.onload=()=>{const im=new Image();im.onerror=()=>{ui.err='Image illisible.';render()};im.onload=()=>photoEdit(im);im.src=r.result};r.readAsDataURL(f);return}
   if((t.id==='logoFile'||t.id==='sigFile')&&t.files[0]){
+    if(t.id==='sigFile'?!canSign(me()):me().role!=='admin')return;
     const key=t.id==='sigFile'?'signature':'logo',mx=t.id==='sigFile'?400:300;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
       const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);S()[key]=c.toDataURL('image/png');save();ui.msg=key==='logo'?'Logo enregistré.':'Cachet enregistré.';render()};im.src=r.result};r.readAsDataURL(t.files[0]);return}
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);S()[key]=c.toDataURL('image/png');if(key==='signature')logAct('Cachet et signature modifiés','');save();ui.msg=key==='logo'?'Logo enregistré.':'Cachet enregistré.';render()};im.src=r.result};r.readAsDataURL(t.files[0]);return}
   if((t.id==='impStuFile'||t.id==='impNotesFile')&&t.files[0]){const f=t.files[0],kind=t.id==='impStuFile'?'stu':'notes';t.value='';
     if(/\.xlsx?$/i.test(f.name)){return openModal('<h2>Format non pris en charge</h2><p>Enregistrez d\'abord le fichier au format <b>CSV UTF-8</b> (Excel : Fichier → Enregistrer sous → « CSV UTF-8 »), puis choisissez-le à nouveau.</p><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>')}
     const u=me();if(kind==='stu'&&!canManage(u,'apprenant'))return;if(kind==='notes'&&!['admin','formateur'].includes(u.role))return;
@@ -1913,7 +1919,7 @@ document.addEventListener('change',e=>{
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
     if(u.role==='admin'&&t.value!=='admin'&&db.users.filter(x=>x.role==='admin'&&x.statut==='actif').length<2){ui.err='Il doit rester au moins un administrateur actif.';return render()}
     if(u.role==='formateur'&&t.value!=='formateur'&&me().role==='admin')db.modules.forEach(m=>{if(m.formateurId===u.id)m.formateurId=null});
-    u.role=t.value;if(!CONV_ROLES.includes(u.role)){delete u.peutConv;delete u.peutPlan}if(u.role!=='apprenant'){u.groupe='';u.annee='';u.mode='';u.naissance=''}else{u.service='';if(!u.groupe)u.groupe=S().formations[0]||'';if(!u.annee)u.annee=ANNEES()[0]}u.valide=false;ui.err='';save();render()}
+    u.role=t.value;if(!CONV_ROLES.includes(u.role)){delete u.peutConv;delete u.peutPlan;delete u.peutSign}if(u.role!=='apprenant'){u.groupe='';u.annee='';u.mode='';u.naissance=''}else{u.service='';if(!u.groupe)u.groupe=S().formations[0]||'';if(!u.annee)u.annee=ANNEES()[0]}u.valide=false;ui.err='';save();render()}
   else if(c==='annee'){byId(db.users,t.dataset.id).annee=t.value;save();toast('Année mise à jour');render()}
   else if(c==='vy'){ui.vy=t.value;render()}
   else if(c==='relay'){ui.ray=t.value;render()}
@@ -1924,7 +1930,7 @@ document.addEventListener('change',e=>{
   else if(c==='dq'){ui.dq=t.value;render()}
   else if(c==='service'){byId(db.users,t.dataset.id).service=t.value;save();toast('Service mis à jour');render()}
   else if(c==='ym'){ui.ym=t.value;render()}
-  else if(c==='peutConv'||c==='peutPlan'){if(me().role!=='admin')return render();const u=byId(db.users,t.dataset.id);if(!u||!CONV_ROLES.includes(u.role))return render();u[c]=!!t.checked;if(!u[c])delete u[c];const lab=c==='peutPlan'?'Droit planning':'Droit conventions';logAct(t.checked?lab+' accordé':lab+' retiré',u.nom+' ('+ROLES[u.role]+')');save();toast(t.checked?'Droit accordé à '+u.nom:'Droit retiré à '+u.nom);render()}
+  else if(c==='peutConv'||c==='peutPlan'||c==='peutSign'){if(me().role!=='admin')return render();const u=byId(db.users,t.dataset.id);if(!u||!CONV_ROLES.includes(u.role))return render();u[c]=!!t.checked;if(!u[c])delete u[c];const lab=c==='peutPlan'?'Droit planning':c==='peutSign'?'Droit cachet et signature':'Droit conventions';logAct(t.checked?lab+' accordé':lab+' retiré',u.nom+' ('+ROLES[u.role]+')');save();toast(t.checked?'Droit accordé à '+u.nom:'Droit retiré à '+u.nom);render()}
   else if(c==='plf'){ui.plf=t.value;render()}
   else if(c==='pla'){ui.pla=t.value;render()}
   else if(c==='plm'){ui.plm=t.value;render()}

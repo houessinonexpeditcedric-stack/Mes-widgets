@@ -5,7 +5,7 @@ declare keep text[] := array['prenom','nomfam','nom','fonction','naissance','ava
 begin
   if current_setting('notia.bypass', true) = '1' or auth.uid() is null then return new; end if;
   -- le droit « conventions » ne peut être accordé ou retiré que par la Direction
-  if ((new.data->'peutConv') is distinct from (old.data->'peutConv') or (new.data->'peutPlan') is distinct from (old.data->'peutPlan')) and public.my_role() is distinct from 'admin' then raise exception 'Droit réservé à la Direction'; end if;
+  if ((new.data->'peutConv') is distinct from (old.data->'peutConv') or (new.data->'peutPlan') is distinct from (old.data->'peutPlan') or (new.data->'peutSign') is distinct from (old.data->'peutSign')) and public.my_role() is distinct from 'admin' then raise exception 'Droit réservé à la Direction'; end if;
   if new.id <> old.id or new.email <> old.email then raise exception 'Modification interdite'; end if;
   if public.can_manage(old.role) then
     if not public.can_manage(new.role) then raise exception 'Rôle non autorisé'; end if;

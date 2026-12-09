@@ -91,3 +91,13 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 
 - En plus de l'avatar, chaque personne peut ajouter une photo (JPEG, PNG ou WebP, recadrée en carré de 256 px, quelques Ko, champ `photo` du profil). Priorité d'affichage : photo, puis avatar, puis initiales. Choisir un avatar retire la photo ; la photo peut être retirée par la personne ou par la Direction (« Retirer la photo » dans Utilisateurs).
 - Le script `supabase/avatar.sql` autorise `avatar`, `avatarSkip` et `photo`. Tests : `tests/photo.js`, `tests/rls-photo.sql`.
+
+## Cachet et signature : droit délégué par la Direction
+
+- Le cachet et la signature de l'école (ligne `signature` de la table `settings`, non publique) apparaissent sur les relevés, attestations, bulletins et dans le cadre « Pour l'organisme de formation » des conventions.
+- Direction : carte « Cachet et signature » dans Paramètres, comme avant.
+- La Direction peut aussi autoriser d'autres personnes (RH, commercial, autre personnel) à les changer : case « Signature » dans la liste des utilisateurs (donnée `peutSign` du profil, comme `peutConv` et `peutPlan`). Les personnes autorisées voient une page « Cachet et signature » dans leur menu ; elles ne peuvent rien changer d'autre dans les réglages.
+- Serveur : fonction `can_sign()` ; la politique `settings_write` n'ouvre à ces personnes que la ligne `key = 'signature'` ; `profiles_guard` réserve `peutSign` à la Direction. Script `supabase/signature.sql` à exécuter une fois sur une base existante.
+- Le client n'envoie que la ligne `signature` pour une personne autorisée (`wrOf`, `rowsFor`). Le retrait du cachet est aussi enregistré (valeur vide). Chaque changement est inscrit dans l'Historique.
+- Tests : `tests/signature.js` (navigateur, version démo) et `tests/rls-signature.sql` (règles de sécurité sur PostgreSQL local).
+- Ne jamais mettre l'image de la signature dans le dépôt ni dans `docs/` : le site est public. Elle se charge depuis Paramètres, et reste dans la base.

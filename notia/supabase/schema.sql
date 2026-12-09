@@ -95,7 +95,7 @@ declare keep text[] := array['prenom','nomfam','nom','fonction','naissance','ava
 begin
   if current_setting('notia.bypass', true) = '1' or auth.uid() is null then return new; end if;
   -- le droit « conventions » ne peut être accordé ou retiré que par la Direction
-  if ((new.data->'peutConv') is distinct from (old.data->'peutConv') or (new.data->'peutPlan') is distinct from (old.data->'peutPlan')) and public.my_role() is distinct from 'admin' then raise exception 'Droit réservé à la Direction'; end if;
+  if ((new.data->'peutConv') is distinct from (old.data->'peutConv') or (new.data->'peutPlan') is distinct from (old.data->'peutPlan') or (new.data->'peutSign') is distinct from (old.data->'peutSign')) and public.my_role() is distinct from 'admin' then raise exception 'Droit réservé à la Direction'; end if;
   if new.id <> old.id or new.email <> old.email then raise exception 'Modification interdite'; end if;
   if public.can_manage(old.role) then
     if not public.can_manage(new.role) then raise exception 'Rôle non autorisé'; end if;
@@ -112,13 +112,24 @@ end $$;
 drop trigger if exists profiles_guard on public.profiles;
 create trigger profiles_guard before update on public.profiles for each row execute function public.profiles_guard();
 
+
+-- Droit de changer le cachet et la signature : Direction, ou personne autorisée par la Direction (RH, commercial, autre)
+create or replace function public.can_sign() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.my_role() = 'admin'
+    or exists (select 1 from public.profiles where id = auth.uid() and statut = 'actif'
+               and role in ('rh','commercial','autre') and (data->>'peutSign') = 'true')
+$$;
+grant execute on function public.can_sign() to authenticated;
+
 -- Réglages de l'école : lisibles par tous (ligne publique), modifiables par la Direction
 drop policy if exists settings_select on public.settings;
 create policy settings_select on public.settings for select to anon, authenticated
   using (is_public or public.my_role() is not null);
 drop policy if exists settings_write on public.settings;
 create policy settings_write on public.settings for all to authenticated
-  using (public.my_role() = 'admin') with check (public.my_role() = 'admin');
+  using (public.my_role() = 'admin' or (key = 'signature' and public.can_sign()))
+  with check (public.my_role() = 'admin' or (key = 'signature' and public.can_sign()));
 
 -- Modules
 drop policy if exists modules_select on public.modules;
