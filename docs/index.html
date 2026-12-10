@@ -716,7 +716,7 @@ async function init(){
   normalize();if(!db.docsEmis.length&&db.users.some(x=>x.role==='apprenant'))demoBackfill();
 }
 let sess=null;const getS=()=>{try{return localStorage.getItem(SKEY)}catch(e){return sess}};const setS=v=>{sess=v;try{v?localStorage.setItem(SKEY,v):localStorage.removeItem(SKEY)}catch(e){}};
-const me=()=>db.users.find(u=>u.id===getS());
+const me=()=>db&&db.users.find(u=>u.id===getS());
 const byId=(arr,id)=>arr.find(x=>x.id===id);
 const apprenants=()=>db.users.filter(u=>u.role==='apprenant'&&u.statut==='actif');
 const S=()=>db.settings;
@@ -763,6 +763,7 @@ const hdLeft=sub=>docLogo()?`<div><img class="logodoc" src="${docLogo()}" alt="$
 function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" alt="Logo">`:`<div class="logo-ph">${esc(S().nom.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</div>`}
 
 async function render(){
+  if(!db)return; // la base n'est pas encore chargée : le premier affichage se fera à la fin du chargement
   const route=(location.hash.replace(/^#/,'')||'');
   const u=me();
   const app=$('#app');
