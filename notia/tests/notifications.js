@@ -27,7 +27,8 @@ await p.fill('#chIn','Merci beaucoup, tout est clair.');await p.click('.chc .snd
 ok('réponse envoyée : bulle ajoutée dans la conversation',(await p.innerText('.chm')).includes('Merci beaucoup')&&(await p.inputValue('#chIn'))==='');
 
 /* 2 bis. liste des conversations et mise en page des bulles */
-await p.click('.chh .bk');await p.waitForTimeout(300);
+ok('deux colonnes sur ordinateur : la liste reste visible pendant la conversation',await p.evaluate(()=>{const l=document.querySelector('.mlist').getBoundingClientRect(),c=document.querySelector('.chat').getBoundingClientRect();return l.width>200&&c.width>400&&c.left>=l.right-1}));
+ok('ordinateur : pas de bouton retour',await p.evaluate(()=>getComputedStyle(document.querySelector('.chh .bk')).display==='none'));
 ok('liste : conversations avec avatar, aperçu et pastille',await p.evaluate(()=>{const r=document.querySelector('.cv');return !!r&&!!r.querySelector('.av')&&!!r.querySelector('.cvp')}));
 ok('liste : nom et aperçu sur deux lignes distinctes (pas de chevauchement)',await p.evaluate(()=>{const r=document.querySelector('.cv');const a=r.querySelector('.cvn').getBoundingClientRect(),b=r.querySelector('.cvp').getBoundingClientRect();return b.top>=a.bottom-1}));
 await p.click('.cv');await p.waitForTimeout(400);
@@ -38,8 +39,18 @@ await p.setViewportSize({width:380,height:760});await p.waitForTimeout(300);
 ok('mobile : aucun débordement horizontal',await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
 await p.setViewportSize({width:1200,height:900});await p.waitForTimeout(200);
 
+/* 2 ter. recherche, fiche de la personne, accusé de lecture */
+await p.fill('#cvQ','zzzz');await p.waitForTimeout(150);
+ok('recherche : aucune personne trouvée',await p.evaluate(()=>[...document.querySelectorAll('.cvl .cv')].every(r=>r.style.display==='none')&&document.querySelector('#cvNo').style.display!=='none'));
+await p.fill('#cvQ','marianne');await p.waitForTimeout(150);
+ok('recherche : filtre par nom',await p.evaluate(()=>[...document.querySelectorAll('.cvl .cv')].some(r=>r.style.display!=='none')));
+await p.fill('#cvQ','');await p.waitForTimeout(100);
+await p.click('.chh .ib');await p.waitForTimeout(300);
+ok('fiche : nom, rôle et message de suppression',await p.evaluate(()=>{const t=document.querySelector('#mbox').innerText;return /Marianne/.test(t)&&/rôle/i.test(t)&&/supprimer la conversation/i.test(t)}));
+await p.click('#mbox [data-act=close]');await p.waitForTimeout(200);
+
 /* 3. destinataires de l'étudiante : la Direction seulement */
-await p.click('[data-act=mBack]');await p.waitForTimeout(200);await p.click('[data-act=compose]');await p.waitForTimeout(500);
+await p.evaluate(()=>A.mBack());await p.waitForTimeout(200);await p.click('[data-act=compose]');await p.waitForTimeout(500);
 const gl=await p.$$eval('#mbox input[name=g]',l=>l.map(x=>x.parentElement.textContent.trim()));
 ok('étudiant : un seul groupe (la Direction)',gl.length===1&&/Direction/.test(gl[0]));
 ok('étudiant : personnes = la Direction seulement',await p.$$eval('#mbox input[name=p]',l=>l.every(x=>/Direction/.test(x.parentElement.textContent))));

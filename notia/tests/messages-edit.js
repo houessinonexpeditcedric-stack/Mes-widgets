@@ -26,6 +26,8 @@ ok('auteur : boutons Modifier visibles',await p.locator('[data-act=mEdit]').coun
 ok('auteur : boutons Retirer pour tous visibles',await p.locator('[data-act=mRetract]').count()===2);
 await p.screenshot({path:'/tmp/edit_fil.png'});
 
+ok('avant lecture : pas de « Lu »',!/Lu/.test(await p.evaluate(()=>[...document.querySelectorAll('.bb.me .mt')].map(m=>m.innerText).join('|'))));
+
 /* Modification */
 await p.click('[data-act=mEdit]');await p.waitForTimeout(300);
 ok('formulaire prérempli',await p.inputValue('#emB')==='Texte initial');
@@ -48,6 +50,11 @@ t=await p.innerText('.page');
 ok('Awa : voit « Texte corrige » avec mention modifié',t.includes('Texte corrige')&&t.includes('modifié'));
 ok('Awa : aucun bouton Modifier ni Retirer sur le message reçu',await p.locator('[data-act=mEdit],[data-act=mRetract]').count()===0);
 
+/* « Lu » : la destinataire ouvre le message, l'auteur le voit */
+await login('admin@ecole.fr');await p.evaluate(()=>{ui.mthread=null;go('adm-messages')});await p.waitForTimeout(300);
+await p.click('.cv:has-text("Awa")');await p.waitForTimeout(400);
+const lu1=await p.evaluate(()=>[...document.querySelectorAll('.bb.me .mt')].map(m=>m.innerText).join('|'));
+ok('après lecture par la destinataire : « Lu » affiché sous les messages',(lu1.match(/Lu/g)||[]).length===2);
 /* Délai de 10 minutes dépassé : plus de bouton Modifier, Retirer reste possible */
 await login('admin@ecole.fr');
 await p.evaluate(()=>{const s=db.inbox.find(x=>x.kind==='sent'&&x.data.sujet==='Reunion deplacee');const old=new Date(Date.now()-11*60000).toISOString();db.inbox.filter(x=>x.data.de===s.data.de).forEach(x=>x.created_at=old);save()});
