@@ -133,3 +133,9 @@ Transférer ensemble : le dépôt GitHub, le projet Supabase, et le nom de domai
 
 - **Décision du jury facultative** : la clôture de l'année n'exige plus de décision. Sans décision, le relevé final indique la moyenne et la mention (pas de case « Décision du jury ») et l'étudiant reste dans son année d'études ; seuls les « Admis » passent à l'année supérieure.
 - **Appréciation générale** : une ligne de la table `apps` avec `module_id = '_general'` (200 caractères), écrite par les enseignants qui ont au moins un module concernant l'étudiant (fonction SQL `teaches_student`, script `supabase/appreciation-generale.sql`, déjà inclus dans `schema.sql`) ou par la Direction. Elle figure sur le relevé (HTML et PDF, « Appréciation des enseignants ») et est conservée dans l'archive de fin d'année (`profAvis`). Tests : `tests/annee-appreciation.js` et `tests/rls-appreciation.sql`.
+
+## Droits étendus (délégation de la Direction)
+- La Direction peut cocher « Droits étendus » sur la fiche d'une personne du personnel (RH, commercial, enseignant, autre), page Utilisateurs.
+- La personne agit alors comme la Direction (notes, validation, modules, présences, utilisateurs, dossiers, historique…) SAUF : paramètres de l'école, clôture d'année, droits accordés aux autres, comptes de la Direction.
+- Serveur : `supabase/droits-etendus.sql` (fonction `my_role()` = rôle effectif, `real_role()` = rôle réel). Client : `isDel`, `delegView` (proxy « role = admin »), `realAdmin`.
+- Tests : `tests/droits-etendus.js` (navigateur), `tests/rls-droits-etendus.sql` (serveur).

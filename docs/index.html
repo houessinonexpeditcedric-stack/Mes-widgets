@@ -617,10 +617,10 @@ const colls={
 };
 const WR={admin:['modules','evals','apps','codes','archives','docs','cours','seances','settings','users','log'],rh:['docs','seances','users','log'],commercial:['codes','docs','seances','users','log'],formateur:['evals','apps','cours','users','log'],apprenant:['users','log'],autre:['docs','seances','users','log']};
 let snap={},dirty=false,pushing=false,again=false,dirtyT=null,retryT=null,lastPull=0;
-const wrOf=u=>{const l=WR[u.role]||[];return u.role!=='admin'&&canSign(u)?[...l,'settings']:l};
+const wrOf=u=>{let l=WR[u.role]||[];if(u.role==='admin'&&!realAdmin(u))l=l.filter(k=>k!=='settings'&&k!=='archives');return u.role!=='admin'&&canSign(u)||(u.role==='admin'&&!realAdmin(u)&&canSign(u))?[...l,'settings']:l};
 const rowsFor=(k,u)=>{
   let rs=colls[k].rows();
-  if(k==='settings'&&u.role!=='admin')rs=rs.filter(r=>r.key==='signature');
+  if(k==='settings'&&!realAdmin(u))rs=rs.filter(r=>r.key==='signature');
   if(k==='users')rs=u.role==='admin'?rs:rs.filter(r=>r.id===u.id||(['rh','commercial'].includes(u.role)&&canManage(u,r.role)));
   if(u.role==='formateur'&&['evals','apps','cours'].includes(k)){const ids=db.modules.filter(m=>m.formateurId===u.id).map(m=>m.id);rs=rs.filter(r=>ids.includes(r.module_id))}
   return rs;
@@ -662,7 +662,7 @@ async function pull(){
   const own=await rest('profiles?select=*&id=eq.'+id);
   if(!own.length)return{blocked:'none'};
   const p=own[0];if(p.statut!=='actif'){return{blocked:p.statut}}
-  const role=p.role,ks=Object.keys(colls).filter(k=>k!=='log'||role==='admin').filter(k=>k!=='codes'||['admin','commercial'].includes(role));
+  const role=(p.data&&p.data.deleg===true&&DELEG_ROLES.includes(p.role))?'admin':p.role,ks=Object.keys(colls).filter(k=>k!=='log'||role==='admin').filter(k=>k!=='codes'||['admin','commercial'].includes(role));
   const res=await Promise.all(ks.map(k=>k==='log'?rest('log?'+colls.log.sel+'&limit=500'):restAll(colls[k].t,colls[k].sel)));
   ks.forEach((k,i)=>colls[k].load(res[i]));
   if(!ks.includes('log'))db.log=[];
@@ -716,7 +716,14 @@ async function init(){
   normalize();if(!db.docsEmis.length&&db.users.some(x=>x.role==='apprenant'))demoBackfill();
 }
 let sess=null;const getS=()=>{try{return localStorage.getItem(SKEY)}catch(e){return sess}};const setS=v=>{sess=v;try{v?localStorage.setItem(SKEY,v):localStorage.removeItem(SKEY)}catch(e){}};
-const me=()=>db&&db.users.find(u=>u.id===getS());
+/* Droits étendus : une personne du personnel peut recevoir « presque tous » les droits de la Direction (délégation).
+   Elle est alors vue comme la Direction (role 'admin'), sauf pour : paramètres de l'école, clôture d'année, droits accordés, comptes de la Direction. */
+const DELEG_ROLES=['rh','commercial','formateur','autre'];
+const isDel=u=>!!u&&u.deleg===true&&DELEG_ROLES.includes(u.role);
+const _dv=new WeakMap();
+const delegView=u=>{let v=_dv.get(u);if(!v){v=new Proxy(u,{get:(t,k)=>k==='role'?'admin':k==='_real'?t.role:t[k]});_dv.set(u,v)}return v};
+const realAdmin=u=>!!u&&(u._real||u.role)==='admin';
+const me=()=>{if(!db)return;const u=db.users.find(x=>x.id===getS());return isDel(u)?delegView(u):u};
 const byId=(arr,id)=>arr.find(x=>x.id===id);
 const apprenants=()=>db.users.filter(u=>u.role==='apprenant'&&u.statut==='actif');
 const S=()=>db.settings;
@@ -1739,9 +1746,9 @@ function pgProfile(u){
 
 /* ========== Emploi du temps ========== */
 const canPlan=u=>!!u&&(u.role==='admin'||(u.peutPlan===true&&CONV_ROLES.includes(u.role)));
-const navOf=u=>{let n=NAV[u.role];
+const navOf=u=>{let n=NAV[u.role];if(u.role==='admin'&&!realAdmin(u))n=n.filter(x=>!['adm-parametres','adm-annees'].includes(x[0]));
   if(CONV_ROLES.includes(u.role)){const x=[];if(canPlan(u))x.push([PREFIX[u.role]+'planning','Emploi du temps']);if(canSign(u))x.push([PREFIX[u.role]+'signature','Cachet et signature']);if(x.length)n=[...n.slice(0,-1),...x,n[n.length-1]]}
-  const cut=u.role==='admin'?n.length-2:n.length-1;
+  const cut=u.role==='admin'&&realAdmin(u)?n.length-2:n.length-1;
   return [...n.slice(0,cut),[PREFIX[u.role]+'messages','Messagerie'],...n.slice(cut)]};
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dOf=s=>new Date(s+'T12:00:00');
@@ -2588,7 +2595,7 @@ function pgAutre(u){
   return banner(u,esc(ROLES[u.role]))+`<div class="card"><h2>${esc(s.nom)}</h2><p>${esc(s.description)}</p><p class="muted">${esc(s.adresse)} · ${esc(s.tel)} · ${esc(s.email)}</p></div>`;
 }
 function pgUsers(u,title){
-  const mg=MANAGE[u.role],meId=u.id,isAdm=u.role==='admin';
+  const mg=MANAGE[u.role].filter(k=>realAdmin(u)||k!=='admin'),meId=u.id,isAdm=u.role==='admin',realA=realAdmin(u);
   const opts=sel=>mg.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${ROLES[k]}</option>`).join('');
   const ann=x=>`<select data-anneeof="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select>`;
   const grp=x=>`<select data-groupeof="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select>`;
@@ -2616,7 +2623,7 @@ function pgUsers(u,title){
   <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}<div>${svcSel('data-change="ys"',ui.ys||'','Tous les services')}</div></div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / service</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${avatar(x,'sm')}${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
   <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label> <select data-change="sexe" data-id="${x.id}" style="width:auto"><option value="">— Sexe —</option><option ${x.sexe==='Femme'?'selected':''}>Femme</option><option ${x.sexe==='Homme'?'selected':''}>Homme</option></select>`:svcSel(`data-change="service" data-id="${x.id}"`,x.service||'')}</td>
-  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${isAdm&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à créer et modifier l'emploi du temps"><input type="checkbox" data-change="peutPlan" data-id="${x.id}" ${x.peutPlan?'checked':''} style="width:auto"> Planning</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à changer le cachet et la signature de l'école"><input type="checkbox" data-change="peutSign" data-id="${x.id}" ${x.peutSign?'checked':''} style="width:auto"> Signature</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${isAdm&&photoOk(x)?`<button class="btn sm sec" data-act="photoDelFor" data-id="${x.id}" title="Retirer la photo de profil de cette personne">Retirer la photo</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
+  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${realA&&DELEG_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Donne à cette personne presque tous les droits de la Direction (sauf paramètres de l'école, clôture d'année, droits des autres et comptes de la Direction)"><input type="checkbox" data-change="deleg" data-id="${x.id}" ${x.deleg?'checked':''} style="width:auto"> Droits étendus</label>`:''}${realA&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à créer et modifier l'emploi du temps"><input type="checkbox" data-change="peutPlan" data-id="${x.id}" ${x.peutPlan?'checked':''} style="width:auto"> Planning</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à changer le cachet et la signature de l'école"><input type="checkbox" data-change="peutSign" data-id="${x.id}" ${x.peutSign?'checked':''} style="width:auto"> Signature</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${isAdm&&photoOk(x)?`<button class="btn sm sec" data-act="photoDelFor" data-id="${x.id}" title="Retirer la photo de profil de cette personne">Retirer la photo</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
 }
 function pgModules(){
   const fs=db.users.filter(u=>u.role==='formateur'&&u.statut==='actif');
@@ -3018,7 +3025,7 @@ document.addEventListener('change',e=>{
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
     if(u.role==='admin'&&t.value!=='admin'&&db.users.filter(x=>x.role==='admin'&&x.statut==='actif').length<2){ui.err='Il doit rester au moins un administrateur actif.';return render()}
     if(u.role==='formateur'&&t.value!=='formateur'&&me().role==='admin')db.modules.forEach(m=>{if(m.formateurId===u.id)m.formateurId=null});
-    u.role=t.value;if(!CONV_ROLES.includes(u.role)){delete u.peutConv;delete u.peutPlan;delete u.peutSign}if(u.role!=='apprenant'){u.groupe='';u.annee='';u.mode='';u.naissance=''}else{u.service='';if(!u.groupe)u.groupe=S().formations[0]||'';if(!u.annee)u.annee=ANNEES()[0]}u.valide=false;ui.err='';save();render()}
+    u.role=t.value;if(!CONV_ROLES.includes(u.role)){delete u.peutConv;delete u.peutPlan;delete u.peutSign}if(!DELEG_ROLES.includes(u.role))delete u.deleg;if(u.role!=='apprenant'){u.groupe='';u.annee='';u.mode='';u.naissance=''}else{u.service='';if(!u.groupe)u.groupe=S().formations[0]||'';if(!u.annee)u.annee=ANNEES()[0]}u.valide=false;ui.err='';save();render()}
   else if(c==='annee'){byId(db.users,t.dataset.id).annee=t.value;save();toast('Année mise à jour');render()}
   else if(c==='vy'){ui.vy=t.value;render()}
   else if(c==='relay'){ui.ray=t.value;render()}
@@ -3032,7 +3039,8 @@ document.addEventListener('change',e=>{
   else if(c==='dq'){ui.dq=t.value;render()}
   else if(c==='service'){byId(db.users,t.dataset.id).service=t.value;save();toast('Service mis à jour');render()}
   else if(c==='ym'){ui.ym=t.value;render()}
-  else if(c==='peutConv'||c==='peutPlan'||c==='peutSign'){if(me().role!=='admin')return render();const u=byId(db.users,t.dataset.id);if(!u||!CONV_ROLES.includes(u.role))return render();u[c]=!!t.checked;if(!u[c])delete u[c];const lab=c==='peutPlan'?'Droit planning':c==='peutSign'?'Droit cachet et signature':'Droit conventions';logAct(t.checked?lab+' accordé':lab+' retiré',u.nom+' ('+ROLES[u.role]+')');save();toast(t.checked?'Droit accordé à '+u.nom:'Droit retiré à '+u.nom);render()}
+  else if(c==='deleg'){if(!realAdmin(me()))return render();const u=byId(db.users,t.dataset.id);if(!u||!DELEG_ROLES.includes(u.role))return render();if(t.checked)u.deleg=true;else delete u.deleg;logAct(t.checked?'Droits étendus accordés':'Droits étendus retirés',u.nom+' ('+ROLES[u.role]+')');save();toast(t.checked?'Droits étendus accordés à '+u.nom:'Droits étendus retirés à '+u.nom);render()}
+  else if(c==='peutConv'||c==='peutPlan'||c==='peutSign'){if(!realAdmin(me()))return render();const u=byId(db.users,t.dataset.id);if(!u||!CONV_ROLES.includes(u.role))return render();u[c]=!!t.checked;if(!u[c])delete u[c];const lab=c==='peutPlan'?'Droit planning':c==='peutSign'?'Droit cachet et signature':'Droit conventions';logAct(t.checked?lab+' accordé':lab+' retiré',u.nom+' ('+ROLES[u.role]+')');save();toast(t.checked?'Droit accordé à '+u.nom:'Droit retiré à '+u.nom);render()}
   else if(c==='plf'){ui.plf=t.value;render()}
   else if(c==='pla'){ui.pla=t.value;render()}
   else if(c==='plm'){ui.plm=t.value;render()}
@@ -3079,6 +3087,7 @@ const F={
     ui.err='';setS(u.id);go(home(u.role));
   },
   closeYear(f){
+    if(!realAdmin(me()))return;
     const ay=curAy(),rows=[],an=ANNEES();
     apprenants().forEach(u=>{const ms=moduleAvgs(u.id).filter(x=>x.avg!=null);rows.push({userId:u.id,nom:u.nom,groupe:u.groupe,annee:u.annee,valide:!!u.valide,mode:u.mode||'',moyenne:general(u.id),decision:u.decision,avis:u.avis||'',profAvis:appOf(u.id,'_general'),modules:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg,appr:appOf(u.id,x.m.id)}))})});
     db.archives.push({ay,date:new Date().toISOString().slice(0,10),rows});
