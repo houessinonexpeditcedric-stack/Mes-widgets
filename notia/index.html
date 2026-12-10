@@ -197,7 +197,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 #modal .box{background:#fff;border-radius:12px;padding:1.2rem;width:100%;max-width:640px}
 #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:.6em 1.1em;border-radius:8px;z-index:60;display:none}
 /* relevé */
-.rel{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:1.5rem}
+.rel{background:#fff var(--wm,none);border:1px solid var(--bd);border-radius:12px;padding:1.5rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rel .hd{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:3px solid var(--p);padding-bottom:.8rem;margin-bottom:1rem;flex-wrap:wrap}
 .rel .hd .logo{height:64px}.rel .hd .logodoc{height:58px;max-width:100%;object-fit:contain;margin-bottom:.2rem}
 .rel .sum{display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:1rem;align-items:center}
@@ -456,11 +456,11 @@ async function seed(){
   d.codes.push({id:uid(),code:'DEMO-BTS1',formation:'BTS Gestion de la PME (apprentissage)',annee:'1re année',mode:'Alternance',max:0,uses:0,actif:true},{id:uid(),code:'DEMO-BTS2',formation:'BTS Gestion de la PME (apprentissage)',annee:'2e année',max:0,uses:0,actif:true});
   d.archives.push({ay:'2025-2026',date:'2026-07-04',rows:[{userId:b.id,nom:'Lucas Bernard',groupe:'BTS Gestion de la PME (apprentissage)',annee:'1re année',valide:true,moyenne:12.75,modules:[{nom:'Algorithmique',coef:3,avg:12.5},{nom:'HTML / CSS',coef:2,avg:14},{nom:'Anglais technique',coef:1,avg:11}]}]});
   d.docs=[];d.cours=[];
-  if(DEMO){const mk=async(nom,cat,aud,lines)=>{const doc=new PdfDoc();doc.title=nom;doc.text(nom,20,30,{size:18,bold:true,color:'#176e6a'});doc.text('Document d\'exemple (démonstration)',20,38,{size:9,color:'#667085'});lines.forEach((l,i)=>doc.text(l,20,52+i*8,{size:11}));const bl=doc.blob();const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});d.docs.push({id:uid(),nom,cat,aud,name:fslug(nom)+'.pdf',size:bl.size,data,date:'2026-09-01',by:'Direction'})};
+  if(DEMO){const mk=async(nom,cat,aud,lines)=>{const doc=new PdfDoc();doc.title=nom;doc.text(nom,20,30,{size:18,bold:true,color:'#176e6a'});doc.text('Document d\'exemple (démonstration)',20,38,{size:9,color:'#667085'});lines.forEach((l,i)=>doc.text(l,20,52+i*8,{size:11}));await addWatermark(doc,d.settings.nom);const bl=doc.blob();const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});d.docs.push({id:uid(),nom,cat,aud,name:fslug(nom)+'.pdf',size:bl.size,data,date:'2026-09-01',by:'Direction'})};
     await mk('Règlement intérieur','Règlement et livrets','tous',['Article 1 - Assiduité et ponctualité','Article 2 - Respect des personnes et du matériel','Article 3 - Évaluations et absences']);
     await mk('Calendrier de l\'année 2026-2027','Planning et calendrier','apprenant',['Rentrée : début septembre','Vacances : selon le calendrier de l\'académie','Jury de fin d\'année : juin']);
     await mk('Livret d\'accueil du personnel','Administratif','staff',['Organigramme des services','Procédures internes','Contacts utiles']);
-    const mc=async(m,titre,desc,lines,by)=>{const doc=new PdfDoc();doc.title=titre;doc.text(titre,20,30,{size:18,bold:true,color:'#176e6a'});doc.text(m.nom+' - support de cours d\'exemple',20,38,{size:9,color:'#667085'});lines.forEach((l,i)=>doc.text(l,20,52+i*8,{size:11}));const bl=doc.blob();const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});d.cours.push({id:uid(),moduleId:m.id,titre,desc,name:fslug(titre)+'.pdf',size:bl.size,data,date:'2026-09-15',by:m.formateurId,byNom:(d.users.find(x=>x.id===m.formateurId)||{}).nom||''})};
+    const mc=async(m,titre,desc,lines,by)=>{const doc=new PdfDoc();doc.title=titre;doc.text(titre,20,30,{size:18,bold:true,color:'#176e6a'});doc.text(m.nom+' - support de cours d\'exemple',20,38,{size:9,color:'#667085'});lines.forEach((l,i)=>doc.text(l,20,52+i*8,{size:11}));await addWatermark(doc,d.settings.nom);const bl=doc.blob();const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});d.cours.push({id:uid(),moduleId:m.id,titre,desc,name:fslug(titre)+'.pdf',size:bl.size,data,date:'2026-09-15',by:m.formateurId,byNom:(d.users.find(x=>x.id===m.formateurId)||{}).nom||''})};
     await mc(m1,'Chapitre 1 - Variables et boucles','Les bases de l\'algorithmique.',['1. Variables et types','2. Conditions','3. Boucles pour et tant que']);
     await mc(m1,'Chapitre 2 - Fonctions','Découper un programme en fonctions.',['1. Définir une fonction','2. Paramètres et retour','3. Exercices corrigés']);
     await mc(m2,'Introduction au HTML','Structure d\'une page web.',['1. Balises principales','2. Titres, listes, liens','3. Formulaires']);
@@ -788,7 +788,7 @@ async function render(){
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
   if(!route.endsWith('-messages'))ui.mthread=null;
   const body=pages[route](u),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
-  const same=ui._rt===route,winY=same?window.scrollY:0,twTop=same?[...document.querySelectorAll('.tw')].map(x=>[x.scrollTop,x.scrollLeft]):[];ui._rt=route;
+  setWm();const same=ui._rt===route,winY=same?window.scrollY:0,twTop=same?[...document.querySelectorAll('.tw')].map(x=>[x.scrollTop,x.scrollLeft]):[];ui._rt=route;
   const navTop=(document.querySelector('.side nav')||{}).scrollTop||0,cvTop=(document.querySelector('.cvl')||{}).scrollTop||0;
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
    <nav>${navOf(u).map(n=>{const k=TC[n[0]];return `<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}${k?`<span class="nb" title="${esc(k.t.join(' · '))}">${k.n}</span>`:''}</a>`}).join('')}</nav>
@@ -1294,7 +1294,38 @@ function drawAttSnap(doc,A,t){
   doc.wrap(t.end,doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});
   pdfSignature(doc,A,y+10,"Signature et cachet de l'organisme");
 }
+function setWm(){try{if(!db)return;const n=(S().nom||'').replace(/[<>&"']/g,'');const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='170'><text x='150' y='95' text-anchor='middle' font-family='Arial' font-style='italic' font-size='15' fill='#176e6a' fill-opacity='.09' transform='rotate(-30 150 85)'>${n}</text></svg>`;document.documentElement.style.setProperty('--wm',`url("data:image/svg+xml,${encodeURIComponent(svg)}")`)}catch(e){}}
 function drawAtt(doc,A,u){drawAttSnap(doc,A,attSnap(u))}
+const dots=n=>'.'.repeat(n);
+function drawModeleAtt(doc,A){
+  let y=pdfHeader(doc,A,"Attestation d'inscription",'Année scolaire '+dots(8)+' / '+dots(8));
+  y+=10;
+  doc.wrap(attIntro(),doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=8;
+  doc.text('Nom et prénom : '+dots(62),15,y,{size:12,bold:true,color:'#176e6a'});y+=11;
+  doc.text('né(e) le '+dots(22)+'   à '+dots(44),15,y,{size:11});y+=11;
+  doc.wrap("est inscrit(e) pour l'année scolaire "+dots(16)+', en formation '+dots(28)+' ('+dots(12)+'), préparant : '+dots(48)+'.',doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=7.5});y+=8;
+  doc.wrap(ATT_END,doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});
+  pdfSignature(doc,A,y+10,"Signature et cachet de l'organisme");
+}
+function drawModeleRel(doc,A){
+  let y=pdfHeader(doc,A,'Relevé de notes','Année scolaire '+dots(8)+' / '+dots(8));
+  const L=a=>{doc.text(a,15,y,{size:10,color:'#667085'});doc.text(dots(64),48,y,{size:11});y+=6.5};
+  L('Apprenant :');L('Formation :');L("Année d'études :");L('Intitulé :');L('Mode :');
+  y+=3;
+  y=pdfTable(doc,15,y,[{w:52},{w:24,align:'r'},{w:24,align:'r'},{w:80}],['Module','Coefficient','Note /20','Appréciation'],[...Array(8).fill(['','','','']),{cells:['Total des coefficients','','',''],bold:true,bg:'#e2f3f2'}]);
+  y+=8;
+  [['Moyenne générale'],['Décision du jury'],['Mention']].forEach((b,i)=>{const x=15+i*62;doc.rect(x,y,56,18,{stroke:'#dde3ee',lw:.3});doc.text(b[0],x+3,y+6,{size:8.5,color:'#667085'})});
+  y+=22;
+  pdfSignature(doc,A,y+4);
+}
+async function modeleDl(kind){
+  toast('Génération du PDF…');
+  try{
+    const att=kind==='att';
+    await savePdf(await makePdf(att?"Modèle d'attestation d'inscription":'Modèle de relevé de notes',att?drawModeleAtt:drawModeleRel),att?'Modele_attestation_inscription.pdf':'Modele_releve_de_notes.pdf');
+  }catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}
+}
+const modelesCard=()=>`<div class="card"><h2>Modèles vierges</h2><p class="muted">Modèles à imprimer et à remplir à la main, aux couleurs de l'école (logo, cachet, signature, filigrane). Ils n'ont ni numéro ni QR code : pour un document officiel vérifiable, émettez-le depuis l'application.</p><p class="actions"><button class="btn sec" data-act="modeleAtt">Modèle d'attestation d'inscription (PDF)</button><button class="btn sec" data-act="modeleRel">Modèle de relevé de notes (PDF)</button></p></div>`;
 function drawBull(doc,A,b){
   let y=pdfHeader(doc,A,'Bulletin de classe',`${b.f||'Toutes formations'} - ${b.an||'Toutes années'}${b.mo?' - '+b.mo:''} - ${curAy()}`);
   const n=b.mods.length,rest=doc.W-30-52-24,cw=n?Math.min(34,rest/n):0;
@@ -1308,13 +1339,15 @@ function drawBull(doc,A,b){
 /* Filigrane : nom de l'école en petits caractères obliques, en fond de chaque page (image légère → le texte du PDF reste propre) */
 async function addWatermark(doc,name){
   const t=String(name||'').trim();if(!t)return;
+  const ck=t+'|'+doc.W+'|'+doc.H;addWatermark._c=addWatermark._c||{};let im=addWatermark._c[ck];
+  if(!im){
   const dpi=130,cw=Math.round(doc.W/25.4*dpi),ch=Math.round(doc.H/25.4*dpi),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
   const px=Math.round(10/72*dpi);g.font=`italic ${px}px Helvetica,Arial,sans-serif`;g.fillStyle='#e4e9ef';g.textAlign='center';g.textBaseline='middle';
   const tw=g.measureText(t).width,sx=tw+Math.round(26/25.4*dpi),sy=Math.round(34/25.4*dpi);
   g.rotate(-30*Math.PI/180);const R=Math.hypot(cw,ch);let row=0;
   for(let y=-R;y<R;y+=sy,row++)for(let x=-R+(row%2?sx/2:0);x<R;x+=sx)g.fillText(t,x,y);
-  const im=await prepImg(c.toDataURL('image/png'),Math.max(cw,ch));if(!im)return;
+  im=await prepImg(c.toDataURL('image/png'),Math.max(cw,ch));if(!im)return;addWatermark._c[ck]=im}
   const keep=doc.ops;
   doc.pages.forEach(ops=>{doc.ops=[];doc.image(im,0,0,doc.W,doc.H);ops.unshift(...doc.ops)});
   doc.ops=keep;
@@ -1531,7 +1564,7 @@ function convModal(id){const a=byId(db.users,id);if(!a||!canConv(me()))return;co
 function pgAtt(u){
   const q=(ui.q||'').toLowerCase(),l=apprenants().filter(a=>a.statut==='actif'&&(!q||(a.nom+' '+a.email+' '+(a.groupe||'')).toLowerCase().includes(q)));
   return banner(u,"Attestations d'inscription")+`<div class="card"><p class="muted">Émettez l'attestation d'inscription d'un étudiant : elle reçoit un numéro et un QR code de vérification (PDF). Les notes ne sont pas accessibles depuis cette page.</p><input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="usearch" value="${esc(ui.q||'')}">
-  <div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Formation / année</th><th></th></tr>${l.map(a=>`<tr><td>${esc(a.nom)}<br><small class="muted">${esc(a.email)}</small></td><td>${esc(a.groupe||'—')} · ${esc(a.annee||'')}</td><td class="actions"><button class="btn sm" data-act="attest" data-id="${a.id}">Attestation</button>${canDos(u)?`<button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier (${dosOf(a.id).length})</button>`:''}</td></tr>`).join('')||'<tr><td colspan=3 class="muted">Aucun étudiant.</td></tr>'}</table></div></div>${emisCard(u)}`;
+  <div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Formation / année</th><th></th></tr>${l.map(a=>`<tr><td>${esc(a.nom)}<br><small class="muted">${esc(a.email)}</small></td><td>${esc(a.groupe||'—')} · ${esc(a.annee||'')}</td><td class="actions"><button class="btn sm" data-act="attest" data-id="${a.id}">Attestation</button>${canDos(u)?`<button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier (${dosOf(a.id).length})</button>`:''}</td></tr>`).join('')||'<tr><td colspan=3 class="muted">Aucun étudiant.</td></tr>'}</table></div></div>${emisCard(u)}${modelesCard()}`;
 }
 function pgLib(u){
   const up=['admin','rh'].includes(u.role);
@@ -2591,7 +2624,7 @@ function pgValid(){
   ${aps.map(a=>{const g=general(a.id);return `<tr><td><button class="lk" data-act="viewRel" data-id="${a.id}" title="Voir le relevé">${esc(a.nom)}</button></td><td>${esc(a.groupe)}${a.annee?' · '+esc(a.annee):''}${a.mode?'<br><small class="muted">'+esc(a.mode)+'</small>':''}</td><td class="n">${chip(g)}</td>
   <td><span class="tag ${a.valide?'valide':'en_attente'}">${a.valide?'Validé':'En attente'}</span></td>
   <td class="actions">${a.valide?`<button class="btn sm sec" data-act="unvalidate" data-id="${a.id}">Annuler</button>`:`<button class="btn sm ok" data-act="validate" data-id="${a.id}" ${g==null?'disabled title="Impossible : aucune note publiée pour cet apprenant"':''}>Valider</button>${g==null?'<br><small class="muted">Aucune note publiée</small>':''}`}</td></tr>`}).join('')||'<tr><td colspan=5 class="muted">Aucun apprenant.</td></tr>'}</table></div></div>
-  <p class="muted">Cliquez sur le nom d'un étudiant pour consulter son relevé et le valider. Si une note est modifiée après validation, le relevé repasse automatiquement « en attente ».</p>`;
+  <p class="muted">Cliquez sur le nom d'un étudiant pour consulter son relevé et le valider. Si une note est modifiée après validation, le relevé repasse automatiquement « en attente ».</p>`+modelesCard();
 }
 const sigCard=s=>`<div class="card"><h2>Cachet et signature</h2><p class="muted">Affichés en bas des relevés, attestations, bulletins et dans le cadre « Pour ${esc(s.nom||'l\'école')} » des conventions (PDF compris).</p><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${s.signature?`<img src="${s.signature}" alt="" style="max-height:70px;border:1px solid var(--bd);border-radius:8px;padding:4px">`:'<span class="muted">Aucun cachet</span>'}<input type="file" id="sigFile" accept="image/*" style="max-width:260px"><button class="btn sm ko" data-act="rmSig">Retirer</button></div></div>`;
 const pgSign=u=>`<h1>Cachet et signature</h1>${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}<p class="muted">La Direction vous a autorisé(e) à changer le cachet et la signature de l'école. Ils apparaissent sur les documents officiels : changez-les avec soin.</p>${sigCard(S())}`;
@@ -2638,6 +2671,8 @@ function evalForm(e,lockMods){
 const A={
   async emisDl(t){const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;toast('Génération du PDF…');const j=emisJob(d);
     try{await savePdf(await makePdf(j.title,j.draw,j.opt),j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
+  modeleAtt(){return modeleDl('att')},
+  modeleRel(){return modeleDl('rel')},
   emisVerif(t){window.open(verifUrl(t.dataset.id),'_blank','noopener')},
   emisAnnulAsk(t){if(me().role!=='admin')return;const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;
     openModal(`<h2>Annuler ce document ?</h2><p><b>${esc(d.numero)}</b> — ${esc(d.nom)} (${esc(DOC_TYPES[d.type]||d.type)}).<br>La page de vérification indiquera que ce document est annulé. Cette action est définitive.</p><div class="err" id="anErr" style="display:none"></div>
