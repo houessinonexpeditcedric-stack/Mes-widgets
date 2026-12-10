@@ -2079,14 +2079,16 @@ const instOff=()=>{try{return localStorage.getItem('notia_install_off')==='1'}ca
 const instSet=()=>{try{localStorage.setItem('notia_install_off','1')}catch(e){}};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(me()&&!document.body.classList.contains('mopen'))render()});
 window.addEventListener('appinstalled',()=>{instEvt=null;instSet();if(me())render()});
-function instMode(){if(!SB||isStandalone()||instOff())return'';if(instEvt)return'prompt';if(isIOS)return'ios';return''}
+const isAndroid=/Android/i.test(navigator.userAgent);
+function instMode(){if(!SB||isStandalone()||instOff())return'';if(instEvt)return'prompt';if(isIOS)return'ios';if(isAndroid)return'android';return''}
 function installBanner(u){
   const m=instMode();if(!m)return'';
   return `<div class="instbar"><img src="icon-192.png" alt=""><div><b>Installer l’application</b></div><button class="btn sm" data-act="${m==='prompt'?'install':'installHow'}">Installer</button><button class="x" data-act="installHide" aria-label="Masquer" title="Masquer">×</button></div>`;
 }
 Object.assign(A,{
   async install(){if(!instEvt)return;try{instEvt.prompt();const r=await instEvt.userChoice;if(r&&r.outcome==='accepted')instSet()}catch(e){}instEvt=null;render()},
-  installHow(){openModal(`<h2>Ajouter l’application sur iPhone / iPad</h2><ol style="line-height:1.7;padding-left:1.2rem"><li>Ouvrez ce site dans <b>Safari</b>.</li><li>Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut, en bas de l’écran).</li><li>Faites défiler et touchez <b>« Sur l’écran d’accueil »</b>.</li><li>Touchez <b>Ajouter</b>. L’icône Excellentia apparaît sur votre écran.</li></ol><p class="muted">Ouvrez ensuite le site depuis cette icône : c’est aussi nécessaire pour recevoir les notifications (iOS 16.4 ou plus récent).</p><p style="text-align:right"><button class="btn" data-act="close">Compris</button></p>`)},
+  installHow(){if(isAndroid&&!isIOS)return openModal(`<h2>Installer l’application sur Android</h2><ol style="line-height:1.7;padding-left:1.2rem"><li>Touchez le menu <b>⋮</b> de Chrome (en haut à droite).</li><li>Touchez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Confirmez avec <b>Installer</b>. L’icône Excellentia apparaît sur votre écran.</li></ol><p style="text-align:right"><button class="btn" data-act="close">Compris</button></p>`);
+    openModal(`<h2>Ajouter l’application sur iPhone / iPad</h2><ol style="line-height:1.7;padding-left:1.2rem"><li>Ouvrez ce site dans <b>Safari</b>.</li><li>Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut, en bas de l’écran).</li><li>Faites défiler et touchez <b>« Sur l’écran d’accueil »</b>.</li><li>Touchez <b>Ajouter</b>. L’icône Excellentia apparaît sur votre écran.</li></ol><p class="muted">Ouvrez ensuite le site depuis cette icône : c’est aussi nécessaire pour recevoir les notifications (iOS 16.4 ou plus récent).</p><p style="text-align:right"><button class="btn" data-act="close">Compris</button></p>`)},
   installHide(){instSet();render()}
 });
 

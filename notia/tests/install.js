@@ -7,10 +7,14 @@ const ok=(c,m)=>{console.log((c?'OK   ':'FAIL ')+m);if(!c)FAIL++};
   fs.writeFileSync(tmp,fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace("const SB_URL='',SB_KEY='';","const SB_URL='https://fake.supabase.co',SB_KEY='sb_publishable_x';"));
   const mk=async(ua,touch)=>{const c=await br.newContext({userAgent:ua,serviceWorkers:'block',viewport:{width:420,height:800}});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
     await p.route('https://fake.supabase.co/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));await p.goto('file://'+tmp);await p.waitForTimeout(500);return p};
+  // Android sans invite du navigateur : explications manuelles
+  let q=await mk('Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Safari/537.36');
+  ok((await q.evaluate(()=>installBanner({}))).includes('installHow'),'Android sans invite : bandeau avec bouton Installer');
+  await q.evaluate(()=>A.installHow());ok((await q.locator('#mbox').innerText()).includes('Ajouter à l’écran d’accueil'),'Android : étapes du menu Chrome affichées');
   // Android / Chrome
   let p=await mk('Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Safari/537.36');
   const user={id:'u',role:'apprenant',nom:'Awa'};
-  ok(await p.evaluate(()=>installBanner({}))==='','sans invite du navigateur : pas de bandeau');
+  
   await p.evaluate(()=>{window.__asked=0;instEvt={prompt(){window.__asked++},userChoice:Promise.resolve({outcome:'accepted'})}});
   let h=await p.evaluate(()=>installBanner({}));ok(h.includes('data-act="install"')&&h.includes('Installer'),'Android : bandeau avec bouton Installer');
   await p.evaluate(()=>A.install());ok(await p.evaluate(()=>window.__asked)===1,'Android : l\'invite du navigateur est déclenchée');

@@ -1,5 +1,6 @@
 /* Excellentia Campus — service worker : affiche les notifications push. Aucune mise en cache. */
 self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('fetch',()=>{}); // requis par certains navigateurs pour proposer l'installation ; aucune mise en cache
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>{
   let d={};try{d=e.data.json()}catch(_){}
