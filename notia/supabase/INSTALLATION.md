@@ -57,3 +57,10 @@ Après une évolution de `notia/index.html` : `./notia/make-site.sh` puis re-dé
 Si la fonction répond 502 « subs », exécuter : `grant usage on schema public to service_role; grant select, delete on public.push_subs to service_role;` (déjà inclus dans push.sql).
 
 Ne jamais publier la clé privée ni `PUSH_SECRET` (le dépôt est public). La clé publique VAPID est dans `index.html`.
+
+## Assistant IA (facultatif)
+Un bouton « Assistant » répond aux questions d'aide sur l'école et l'application. Il ne reçoit aucune note ni donnée personnelle.
+1. **SQL Editor** : exécuter `assistant.sql` (compteur de questions par jour).
+2. **Edge Functions** > *Deploy a new function* > nom exact `assistant` > coller `supabase/functions/assistant/index.ts`. Laisser **« Verify JWT » activé**.
+3. **Edge Functions > Secrets** : ajouter `ANTHROPIC_API_KEY` (clé créée sur console.anthropic.com, avec une limite de dépense mensuelle). Facultatif : `ASSISTANT_LIMIT` (questions par personne et par jour, 30 par défaut) et `ASSISTANT_MODEL`.
+Sans la fonction ou sans clé, l'assistant répond poliment qu'il n'est pas installé. Coût : quelques centimes pour des centaines de questions avec le modèle par défaut.

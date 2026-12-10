@@ -1,0 +1,23 @@
+// Test : assistant d'aide (démo : réponses préparées) — demo.html.
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:850}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
+await p.goto(U);await p.waitForTimeout(500);await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
+ok('pas de bouton avant connexion',await p.locator('#aib').count()===0);
+await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(800);
+ok('bouton Assistant présent',await p.locator('#aib').count()===1);
+await p.click('#aib');await p.waitForTimeout(300);ok('panneau ouvert',await p.locator('#aip').count()===1);
+ok('suggestions affichées',await p.locator('.aisug button').count()===4);
+await p.click('.aisug button >> nth=0');await p.waitForTimeout(1000);
+ok('réponse sur l\'attestation',/émise par l'administration/i.test(await p.innerText('#aimsgs')));
+await p.fill('#aip input[name=q]','Comment vérifier un document avec le QR code ?');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(1000);
+ok('réponse sur la vérification',/page publique/i.test(await p.innerText('#aimsgs')));
+await p.fill('#aip input[name=q]','blablabla');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(1000);
+ok('question inconnue : réponse honnête',/assistant de démonstration/i.test(await p.innerText('#aimsgs')));
+await p.setViewportSize({width:390,height:760});await p.waitForTimeout(200);
+const box=await p.locator('#aip').boundingBox();ok('panneau tient sur mobile',box.x>=0&&box.x+box.width<=390&&box.y>=0);
+await p.screenshot({path:'/tmp/ai.png'});
+await p.click('#aip [data-act=aiToggle][aria-label=Fermer]');await p.waitForTimeout(200);ok('fermeture',await p.locator('#aip').count()===0);
+await p.evaluate(()=>A.logout());await p.waitForTimeout(500);ok('bouton retiré à la déconnexion',await p.locator('#aib').count()===0);
+ok('aucune erreur JavaScript '+JSON.stringify(errs),!errs.length);console.log('FAIL='+FAIL);await b.close()})();

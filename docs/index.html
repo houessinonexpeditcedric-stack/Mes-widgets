@@ -197,6 +197,18 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 #modal .box{background:#fff;border-radius:12px;padding:1.2rem;width:100%;max-width:640px}
 #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:.6em 1.1em;border-radius:8px;z-index:60;display:none}
 /* relevé */
+.aibtn{position:fixed;right:16px;bottom:16px;z-index:60;border:0;border-radius:999px;background:var(--pr,#176e6a);color:#fff;font-weight:700;padding:.75rem 1.05rem;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;font-size:.95rem}
+.aipan{position:fixed;right:16px;bottom:72px;z-index:61;width:min(390px,calc(100vw - 24px));height:min(540px,calc(100vh - 100px));background:#fff;border:1px solid var(--bd);border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
+.aipan header{background:var(--pr,#176e6a);color:#fff;padding:.7rem .9rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.aipan header b{font-size:1rem}.aipan header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:.25rem .6rem;cursor:pointer}
+.aimsgs{flex:1;overflow:auto;padding:.8rem;display:flex;flex-direction:column;gap:.55rem;background:#f7f9fc}
+.aim{max-width:88%;padding:.55rem .75rem;border-radius:12px;line-height:1.45;font-size:.93rem;word-wrap:break-word}
+.aim.u{align-self:flex-end;background:var(--pr,#176e6a);color:#fff;border-bottom-right-radius:4px}
+.aim.a{align-self:flex-start;background:#fff;border:1px solid var(--bd);border-bottom-left-radius:4px}
+.aisug{display:flex;flex-wrap:wrap;gap:.35rem}.aisug button{background:#fff;border:1px solid var(--bd);border-radius:999px;padding:.3rem .65rem;font-size:.83rem;cursor:pointer;color:var(--pr,#176e6a)}
+.aipan form{display:flex;gap:.4rem;padding:.6rem;border-top:1px solid var(--bd);background:#fff}.aipan form input{flex:1;min-width:0}
+.aipan .ainote{font-size:.74rem;color:#667085;padding:0 .7rem .5rem;background:#fff}
+@media print{.aibtn,.aipan{display:none!important}}
 .pvwrap iframe{width:100%;height:68vh;border:1px solid var(--bd);border-radius:8px;background:#f4f6fa}
 .rel{background:#fff var(--wm,none);border:1px solid var(--bd);border-radius:12px;padding:1.5rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rel .hd{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:3px solid var(--p);padding-bottom:.8rem;margin-bottom:1rem;flex-wrap:wrap}
@@ -773,7 +785,7 @@ function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" a
 async function render(){
   if(!db)return; // la base n'est pas encore chargée : le premier affichage se fera à la fin du chargement
   const route=(location.hash.replace(/^#/,'')||'');
-  const u=me();
+  const u=me();aiSync(u);
   const app=$('#app');
   if(route.startsWith('verifier/')){const id=route.slice(9).replace(/[^0-9a-zA-Z-]/g,'').slice(0,64);if(!ui.vf||ui.vf.id!==id){ui.vf={id,st:'load'};ui.vc=null;verifyLoad(id)}app.innerHTML=pgVerify();document.title='Vérification d\'un document — '+APP;window.scrollTo(0,0);return}
   const ANCH=['formations','espace','contact'];
@@ -909,6 +921,8 @@ function pgPrivacy(u){
   <p>Ces traitements reposent sur l'exécution de la formation et du contrat qui vous lie à l'école, sur ses obligations légales (délivrance des attestations et relevés) et sur son intérêt légitime à assurer la sécurité du service.</p>
   <h2>Qui peut voir vos données ?</h2>
   <p>Chaque personne n'accède qu'à ce que son rôle exige : l'étudiant voit ses propres notes une fois publiées ; l'enseignant voit les étudiants et les notes de ses modules ; la direction et les services habilités (RH, commercial) voient les informations nécessaires à leur mission. Vos données ne sont ni vendues ni utilisées à des fins publicitaires.</p>
+  <h2>Assistant d'aide (IA)</h2>
+  <p>L'assistant d'aide répond aux questions sur l'école et l'application. Il ne reçoit <b>aucune note ni donnée personnelle</b> : seulement votre question, les derniers messages de la conversation et les informations publiques de l'école. Ne saisissez pas de données personnelles dans vos questions. Les questions sont traitées par un prestataire d'intelligence artificielle, ne sont pas conservées par l'application, et le nombre de questions est limité par personne et par jour.</p>
   <h2>Où sont-elles hébergées ?</h2>
   <p>Les données sont stockées chez des prestataires techniques (sous-traitants) pour le compte de l'école : fournisseur de base de données et d'authentification (Supabase, serveurs situés dans l'Union européenne selon le paramétrage du projet) et hébergeur de la page web. Les échanges sont chiffrés (HTTPS) et les mots de passe ne sont jamais conservés en clair.</p>
   <h2>Combien de temps ?</h2><p>Les données sont conservées pendant ${esc(cons)}.</p>
@@ -1386,6 +1400,48 @@ async function saveFile(blob,name){
   toast("Téléchargement indisponible dans cet aperçu : utilisez l'adresse hébergée");
 }
 const savePdf=saveFile;
+/* ===== Assistant IA (aide sur l'école et l'application) ===== */
+const AI_SUGG=["Comment obtenir une attestation ?","Où voir mon emploi du temps ?","Comment installer l'application ?","Comment vérifier un document ?"];
+const AI_FAQ=[
+ [['attestation','scolarite','inscription'],"L'attestation d'inscription est émise par l'administration (Direction, RH ou service commercial). Une fois émise, elle apparaît dans « Mes documents officiels » : vous pouvez la voir puis la télécharger. Sinon, écrivez-leur via la Messagerie."],
+ [['releve','bulletin'],"Le relevé de notes officiel est validé par la Direction. Dès qu'il est validé, il apparaît dans « Mes documents officiels » avec un numéro et un QR code."],
+ [['note','moyenne','resultat'],"Vos notes sont dans le menu « Notes » : seules les notes publiées par vos enseignants sont visibles, avec la moyenne par module et la moyenne générale."],
+ [['emploi','planning','horaire','prochain cours'],"Votre emploi du temps est dans le menu « Emploi du temps », avec les séances, les salles et les annulations."],
+ [['installer','ecran d accueil','application mobile','telephone'],"Sur téléphone, ouvrez le site dans Safari (iPhone) ou Chrome (Android), puis « Ajouter à l'écran d'accueil ». Sur iPhone, les notifications demandent iOS 16.4 minimum et l'ouverture depuis l'icône installée."],
+ [['verifier','qr','authentique','faux'],"Scannez le QR code du document : une page publique indique s'il est authentique et affiche les chiffres officiels. Vous pouvez aussi y déposer le PDF ou une photo pour contrôler qu'il n'a pas été modifié."],
+ [['mot de passe','mdp','connexion','connecter'],"Pour changer votre mot de passe, allez dans « Mon profil ». Si vous l'avez oublié, utilisez « Mot de passe oublié » sur la page de connexion ou demandez à la Direction."],
+ [['notification','alerte','push'],"Les notifications s'activent depuis l'application installée sur l'écran d'accueil. Acceptez la demande d'autorisation, puis vérifiez les réglages de notifications de votre téléphone."],
+ [['absence','presence','emargement','appel','signer'],"Quand l'enseignant ouvre l'appel, un message apparaît : vous signez votre présence depuis l'application pendant la séance."],
+ [['convention','stage','alternance','contrat'],"Les conventions de stage et d'alternance sont générées par la Direction ou les personnes autorisées, depuis votre dossier. Le PDF est ensuite dans votre dossier avec le statut « À signer »."],
+ [['message','contacter','ecrire','direction'],"Utilisez le menu « Messagerie » pour écrire à la Direction ou à vos enseignants. Vous serez notifié de la réponse."],
+ [['photo','avatar','profil'],"Dans « Mon profil », vous pouvez choisir un avatar ou ajouter votre photo, et la retirer à tout moment."]
+];
+const aiNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’]/g,' ');
+function aiDemoReply(q){const n=aiNorm(q);let best=null,sc=0;AI_FAQ.forEach(f=>{const c=f[0].filter(k=>n.includes(k)).length;if(c>sc){sc=c;best=f}});
+  return best?best[1]:"Je suis l'assistant de démonstration : je connais seulement quelques questions courantes (attestation, relevé, notes, emploi du temps, installation, vérification d'un document, mot de passe…). Sur le vrai site, une IA répond à toute question sur l'école et l'application."}
+function aiSync(u){
+  const b=document.getElementById('aib');
+  if(!u){if(b)b.remove();const p=document.getElementById('aip');if(p)p.remove();ui.ai=null;return}
+  if(!ui.ai||ui.ai.uid!==u.id){const p=document.getElementById('aip');if(p)p.remove();ui.ai={uid:u.id,open:false,msgs:[],busy:false}}
+  if(!b){const e=document.createElement('button');e.id='aib';e.className='aibtn noprint';e.dataset.act='aiToggle';e.setAttribute('aria-label',"Poser une question à l'assistant");e.textContent='💬 Assistant';document.body.appendChild(e)}
+}
+function aiPaint(){
+  const m=document.getElementById('aimsgs');if(!m||!ui.ai)return;
+  const h=t=>esc(t).replace(/\n/g,'<br>');
+  m.innerHTML=(ui.ai.msgs.length?'':`<div class="aim a">Bonjour ! Je peux vous aider à utiliser l'application et répondre aux questions sur l'école. Je ne vois aucune de vos notes ni données personnelles.</div><div class="aisug">${AI_SUGG.map(s=>`<button type="button" data-act="aiSug" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>`)+ui.ai.msgs.map(x=>`<div class="aim ${x.r}">${h(x.t)}</div>`).join('')+(ui.ai.busy?'<div class="aim a">…</div>':'');
+  m.scrollTop=m.scrollHeight;
+}
+async function aiSend(q){
+  const a=ui.ai;if(!a||a.busy)return;q=String(q||'').trim().slice(0,500);if(!q)return;
+  a.msgs.push({r:'u',t:q});a.busy=true;aiPaint();
+  try{
+    let rep;
+    if(SB){const j=await sbRaw('/functions/v1/assistant',{method:'POST',body:{messages:a.msgs.slice(-8).map(x=>({role:x.r==='u'?'user':'assistant',content:x.t}))}});rep=j&&j.reply}
+    else{await new Promise(r=>setTimeout(r,500));rep=aiDemoReply(q)}
+    a.msgs.push({r:'a',t:rep||"Je n'ai pas de réponse. Contactez l'école."});
+  }catch(e){a.msgs.push({r:'a',t:(e&&e.status===404)?"L'assistant n'est pas encore installé sur ce site.":(e&&e.msg)||"L'assistant est momentanément indisponible."})}
+  a.busy=false;aiPaint();
+}
 /* Aperçu d'un document (PDF ou image) avant de le télécharger */
 let _pv=null;
 function previewBlob(blob,title,name){
@@ -2724,6 +2780,13 @@ const A={
   async emisDl(t){const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;toast('Génération du PDF…');const j=emisJob(d);
     try{await savePdf(await makePdf(j.title,j.draw,j.opt),j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
   emisAll(){ui.eAll=true;render()},
+  aiToggle(){const a=ui.ai;if(!a)return;let p=document.getElementById('aip');
+    if(p){p.remove();a.open=false;return}
+    p=document.createElement('div');p.id='aip';p.className='aipan noprint';p.setAttribute('role','dialog');p.setAttribute('aria-label','Assistant');
+    p.innerHTML=`<header><b>💬 Assistant</b><span><button type="button" data-act="aiClear" title="Effacer la conversation">Effacer</button> <button type="button" data-act="aiToggle" aria-label="Fermer">✕</button></span></header><div class="aimsgs" id="aimsgs" aria-live="polite"></div><div class="ainote">${SB?"Les réponses viennent d'une IA et peuvent contenir des erreurs : vérifiez auprès de l'école pour les points importants. Ne saisissez pas de données personnelles.":"Version de démonstration : réponses préparées à l'avance."}</div><form data-form="aiAsk"><input name="q" maxlength="500" placeholder="Posez votre question…" autocomplete="off" aria-label="Votre question"><button class="btn">Envoyer</button></form>`;
+    document.body.appendChild(p);a.open=true;aiPaint();setTimeout(()=>{const i=p.querySelector('input');if(i)i.focus()},50)},
+  aiClear(){if(ui.ai){ui.ai.msgs=[];aiPaint()}},
+  aiSug(t){aiSend(t.dataset.q)},
   prevDl(){if(_pv)saveFile(_pv.blob,_pv.name)},
   async emisView(t){const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;toast('Préparation de l\'aperçu…');const j=emisJob(d);
     try{previewBlob(await makePdf(j.title,j.draw,j.opt),j.title,j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
@@ -3093,6 +3156,7 @@ document.addEventListener('change',e=>{
     byId(db.modules,t.dataset.id).coef=v;db.evals.filter(x=>x.moduleId===t.dataset.id).forEach(x=>invalidate(x.apprenantId));save();toast('Coefficient mis à jour')}
 });
 const F={
+  aiAsk(f){const q=f.q.value;f.q.value='';aiSend(q)},
   async emisAnnul(f){const b=f.querySelector('button:not([type])'),e=$('#anErr');b.disabled=true;
     try{
       if(SB){await rpc('annuler_document',{p_id:f.id.value,p_motif:f.motif.value});await pullEmis()}
