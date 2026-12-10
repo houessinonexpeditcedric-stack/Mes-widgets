@@ -1563,14 +1563,17 @@ function convDraw(doc,A,c){
   w.sign([[alt?"Pour l'entreprise":"Pour l'organisme d'accueil","(Cachet, nom et signature du représentant)",false],["Pour "+s.nom,"(Cachet, nom et signature du représentant)",true],[alt?"Pour l'alternant(e)":"Pour le stagiaire","(Nom et signature)",false]]);
 }
 const convBlob=c=>makePdf(c.type==='alternance'?'Convention de formation en alternance':'Convention de stage',(doc,A)=>convDraw(doc,A,c));
+const CONV_KEYS=['entreprise','siret','repr','reprFn','eAdr','tuteur','tFn','tMail','tTel','lieu'];
+const prevComp=()=>{const m=new Map();(db.docs||[]).slice().reverse().forEach(d=>{if(d.conv&&d.conv.entreprise&&!m.has(d.conv.entreprise.toLowerCase()))m.set(d.conv.entreprise.toLowerCase(),d.conv)});return [...m.values()]};
 function convModal(id){const a=byId(db.users,id);if(!a||!canConv(me()))return;const p=(a.nom||'').trim().split(/\s+/);
   const f=(n,l,v,t)=>`<div><label>${l}</label><input name="${n}" ${t?`type="${t}"`:''} value="${esc(v||'')}"></div>`;
   openModal(`<h2>Générer une convention</h2><p class="muted">Pour ${esc(a.nom)}. Le PDF est téléchargé et ajouté au dossier avec le statut « À signer ». Réservé à la direction et aux personnes qu'elle a autorisées.</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <form data-form="genConv"><input type="hidden" name="uid" value="${esc(id)}">
   <div class="row"><div><label>Type de convention</label><select name="type"><option value="stage">Convention de stage – formation continue</option><option value="alternance">Convention de formation en alternance</option></select></div></div>
+  ${prevComp().length?`<div><label>Reprendre une entreprise déjà utilisée (remplit les champs ci-dessous)</label><select data-change="convPick"><option value="">— Nouvelle entreprise —</option>${prevComp().map((c,i)=>`<option value="${i}">${esc(c.entreprise)}${c.tuteur?' · tuteur '+esc(c.tuteur):''}</option>`).join('')}</select></div>`:''}
   <h3>Entreprise d'accueil</h3><div class="row">${f('entreprise',"Nom de l'entreprise")}${f('siret','SIRET')}</div><div class="row">${f('repr','Représentant(e)')}${f('reprFn','Fonction du représentant')}</div>${f('eAdr',"Adresse de l'entreprise")}
   <h3>Tuteur / maître de stage</h3><div class="row">${f('tuteur','Nom, prénom')}${f('tFn','Fonction')}</div><div class="row">${f('tMail','Courriel')}${f('tTel','Téléphone')}</div>
-  <h3>Stagiaire / alternant(e)</h3><div class="row">${f('nom','Nom',p.slice(-1)[0]||'')}${f('prenom','Prénom',p.slice(0,-1).join(' '))}</div><div class="row">${f('sAdr','Adresse')}${f('sTel','Téléphone')}</div>${f('sMail','Courriel',a.email)}
+  <h3>Stagiaire / alternant(e)</h3><div class="row">${f('nom','Nom',p.slice(-1)[0]||'')}${f('prenom','Prénom',p.slice(0,-1).join(' '))}</div><div class="row">${f('sAdr','Adresse',a.adr)}${f('sTel','Téléphone',a.tel)}</div>${f('sMail','Courriel',a.email)}
   <h3>Déroulement</h3><div class="row">${f('debut','Début','','date')}${f('fin','Fin','','date')}</div><div class="row">${f('heures','Heures par semaine','35')}<div><label>Modalité (stage)</label><select name="modal"><option>Temps complet</option><option>Temps partiel</option><option>Alternance</option></select></div></div>
   ${f('rythme',"Rythme d'alternance (alternance)",'ex. 2 semaines en centre, 2 semaines en entreprise')}${f('lieu','Lieu précis du stage / de la mission')}${f('amen','Aménagements particuliers (horaires décalés, nuit…)')}
   <div class="row"><div><label>Gratification (stage)</label><select name="grat"><option>Non</option><option>Oui</option></select></div>${f('montant','Montant mensuel (€)')}</div>${f('avantages','Avantages en nature (repas, transport…)')}
@@ -2185,14 +2188,14 @@ function pgDossiers(u){
   const vals=k=>[...new Set(all.map(a=>a[k]).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr'));
   const l=all.filter(a=>(!q||(a.nom+' '+a.email+' '+(a.groupe||'')).toLowerCase().includes(q))&&(!F.groupe||a.groupe===F.groupe)&&(!F.annee||a.annee===F.annee)&&(!F.mode||a.mode===F.mode)&&(!F.sexe||a.sexe===F.sexe)&&(!F.doc||(F.doc.startsWith('sans-')?!has[F.doc.slice(5)](a):has[F.doc.slice(4)](a)))).sort((x,y)=>(x.groupe||'').localeCompare(y.groupe||'','fr')||(x.annee||'').localeCompare(y.annee||'','fr')||x.nom.localeCompare(y.nom,'fr'));
   const sel=(k,lab,list,pair)=>`<div><label>${lab}</label><select data-change="dfl" data-k="${k}"><option value="">Tous</option>${list.map(v=>{const o=pair?v:[v,v];return `<option value="${esc(o[0])}" ${F[k]===o[0]?'selected':''}>${esc(o[1])}</option>`}).join('')}</select></div>`;
-  const emCell=(a,t)=>{const d=em(a,t)[0];return d?`<button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><br><small class="muted">${esc(d.numero)}${d.type==='releve'&&d.contenu&&d.contenu.ay?' · '+esc(d.contenu.ay):''}</small>`:'<span class="muted">—</span>'};
-  const dc=(a,f)=>{const x=dosOf(a.id).filter(f);return x.length?x.map(d=>`<div style="margin-bottom:.35rem">${d.size?`<button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:'<span class="muted">Sans fichier</span>'}<br><small class="muted">${esc(d.statut||'')}${d.entreprise?' · '+esc(d.entreprise):''}</small></div>`).join(''):'<span class="muted">—</span>'};
+  const emCell=(a,t)=>{const d=em(a,t)[0];return d?`<button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><br><small class="muted">${esc(d.numero)}${d.type==='releve'&&d.contenu&&d.contenu.ay?' · '+esc(d.contenu.ay):''}</small>`:(t==='attestation'&&['admin','rh','commercial','autre'].includes(u.role)?`<button class="btn sm sec" data-act="attest" data-id="${a.id}">Émettre</button>`:'<span class="muted">—</span>')};
+  const dc=(a,f,gen)=>{const x=dosOf(a.id).filter(f);return x.length?x.map(d=>`<div style="margin-bottom:.35rem">${d.size?`<button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:'<span class="muted">Sans fichier</span>'}<br><small class="muted">${esc(d.statut||'')}${d.entreprise?' · '+esc(d.entreprise):''}</small></div>`).join(''):(gen&&canConv(u)?`<button class="btn sm sec" data-act="convModal" data-id="${a.id}" data-t="${gen}">Générer</button>`:'<span class="muted">—</span>')};
   const nf=Object.values(F).filter(Boolean).length+(q?1:0);
   return banner(u,'Tous les dossiers')+`<div class="card"><p class="muted">Une ligne par étudiant, avec tous ses documents. Attestation et relevé : le dernier document valable. Pour ajouter, joindre ou supprimer un fichier, ouvrez le dossier de l'étudiant.</p>
   <input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="dq2" value="${esc(ui.dq2||'')}" style="margin-bottom:.6rem">
   <div class="row">${sel('groupe','Classe (formation)',vals('groupe'))}${sel('annee','Année',vals('annee'))}${sel('mode','Mode de formation',vals('mode'))}${sel('sexe','Sexe',['Femme','Homme'])}${sel('doc','Documents',[['sans-att',"Sans attestation d'inscription"],['sans-rel','Sans relevé de notes'],['sans-stage','Sans convention de stage'],['sans-contrat','Sans contrat / alternance'],['att',"Avec attestation d'inscription"],['rel','Avec relevé de notes'],['stage','Avec convention de stage'],['contrat','Avec contrat / alternance']],true)}</div>
   ${nf?`<p class="actions" style="margin-top:.6rem"><button class="btn sm sec" data-act="dfReset">Effacer les filtres (${nf})</button></p>`:''}</div>
-  <div class="card"><h2>${l.length} étudiant(s) <small class="muted">sur ${all.length}</small></h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'—')}${a.sexe?' · '+esc(a.sexe):''}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS)}</td><td>${dc(a,d=>isC(d)&&!isS(d))}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant ne correspond.</td></tr>'}</table></div></div>${modelesCard()}`;
+  <div class="card"><h2>${l.length} étudiant(s) <small class="muted">sur ${all.length}</small></h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'—')}${a.sexe?' · '+esc(a.sexe):''}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS,'stage')}</td><td>${dc(a,d=>isC(d)&&!isS(d),'alternance')}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant ne correspond.</td></tr>'}</table></div></div>${modelesCard()}`;
 }
 function emisCard(u){
   const adm=u.role==='admin';let l=(db.docsEmis||[]).slice().sort((a,b)=>a.emis_at<b.emis_at?1:-1).filter(d=>adm||u.role==='apprenant'?true:d.emis_par===u.id),tot=l.length,q=(ui.eq||'').toLowerCase().trim();
@@ -2770,7 +2773,7 @@ const A={
   photoDel(){const u=me();if(!u)return;delete u.photo;logAct('Photo de profil retirée',u.nom);save();ui.msg='Photo retirée.';render()},
   photoDelFor(t){if(me().role!=='admin')return;const x=byId(db.users,t.dataset.id);if(!x)return;delete x.photo;logAct('Photo de profil retirée par la direction',x.nom);save();toast('Photo retirée');render()},
   setAvatar(t){const u=me(),v=t.dataset.v;if(!u)return;if(v==='n'){delete u.avatar;u.avatarSkip=true}else if(/^[hf][123]$/.test(v)){u.avatar=v;delete u.avatarSkip}else return;delete u.photo;ui.avAsk=u.id;logAct('Avatar modifié',u.nom);save();closeModal();ui.msg='Avatar enregistré.';render()},
-  convModal(t){if(!canConv(me()))return;convModal(t.dataset.id)},
+  convModal(t){if(!canConv(me()))return;convModal(t.dataset.id);if(t.dataset.t){const sl=document.querySelector('#mbox [name=type]');if(sl)sl.value=t.dataset.t}},
   planNav(t){const v=+t.dataset.v;ui.msg=ui.err='';ui.plw=v===0?mondayOf(isoD(new Date())):addD(ui.plw||mondayOf(isoD(new Date())),v);render()},
   planPdf(t){planPdf(me(),t.dataset.v)},
   planIcs(){const u=me(),l=seancesFor(u);if(!l.length)return toast('Aucune séance à exporter');saveFile(icsBlob(l),'Emploi_du_temps.ics')},
@@ -3026,6 +3029,7 @@ document.addEventListener('change',e=>{
   else if(c==='javis'){byId(db.users,t.dataset.id).avis=t.value.trim();save()}
   else if(c==='usearch'){ui.q=t.value;render()}
   else if(c==='eq'){ui.eq=t.value;render()}
+  else if(c==='convPick'){const x=prevComp()[+t.value];if(x)CONV_KEYS.forEach(k=>{const el=document.querySelector('#mbox [name='+k+']');if(el)el.value=x[k]||''})}
   else if(c==='dq2'){ui.dq2=t.value;render()}
   else if(c==='dfl'){ui.df={...(ui.df||{}),[t.dataset.k]:t.value};render()}
   else if(c==='presgo'){ui.prd=t.value||isoD(new Date());ui.msg=ui.err='';render()}
@@ -3212,7 +3216,8 @@ const F={
       const blob=await convBlob(c),alt=c.type==='alternance',typ=alt?"Contrat d'alternance":'Convention de stage';
       const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
       const name=`${alt?'Convention_alternance':'Convention_stage'}_${fslug(a.nom)}.pdf`;
-      db.docs.push({id:uid(),aud:'u:'+id,nom:typ+' – '+a.nom,cat:'Dossier',type:typ,statut:'À signer',entreprise:c.entreprise,tuteur:c.tuteur,debut:c.debut,fin:c.fin,name,size:blob.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
+      db.docs.push({id:uid(),aud:'u:'+id,nom:typ+' – '+a.nom,cat:'Dossier',type:typ,statut:'À signer',entreprise:c.entreprise,tuteur:c.tuteur,debut:c.debut,fin:c.fin,conv:Object.fromEntries(CONV_KEYS.map(k=>[k,c[k]||''])),name,size:blob.size,data,date:new Date().toISOString().slice(0,10),by:me().nom});
+      if(c.sAdr)a.adr=c.sAdr;if(c.sTel)a.tel=c.sTel;
       logAct('Convention générée',typ+' · '+a.nom+' · '+c.entreprise);
       try{if(!SB)localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.docs.pop();ui.err='Espace de stockage du navigateur plein : la convention est seulement téléchargée.'}
       save();await saveFile(blob,name);render();dosModal(id);
