@@ -739,7 +739,7 @@ async function render(){
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
   if(!route.endsWith('-messages'))ui.mthread=null;
   const body=pages[route](u),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
-  const same=ui._rt===route,winY=same?window.scrollY:0,twTop=same?[...document.querySelectorAll('.tw')].map(x=>x.scrollTop):[];ui._rt=route;
+  const same=ui._rt===route,winY=same?window.scrollY:0,twTop=same?[...document.querySelectorAll('.tw')].map(x=>[x.scrollTop,x.scrollLeft]):[];ui._rt=route;
   const navTop=(document.querySelector('.side nav')||{}).scrollTop||0,cvTop=(document.querySelector('.cvl')||{}).scrollTop||0;
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
    <nav>${navOf(u).map(n=>{const k=TC[n[0]];return `<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}${k?`<span class="nb" title="${esc(k.t.join(' · '))}">${k.n}</span>`:''}</a>`}).join('')}</nav>
@@ -747,7 +747,7 @@ async function render(){
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
    <div class="main"><div class="bellbar">${srBtn()}${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${srBtn('mb')}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`;
-  if(same){document.querySelectorAll('.tw').forEach((x,i)=>{if(twTop[i])x.scrollTop=twTop[i]});if(winY)window.scrollTo(0,winY)}
+  if(same){document.querySelectorAll('.tw').forEach((x,i)=>{if(twTop[i]){x.scrollTop=twTop[i][0];x.scrollLeft=twTop[i][1]}});if(winY)window.scrollTo(0,winY)}
   const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
   const cl=document.querySelector('.cvl');if(cl)cl.scrollTop=cvTop;
   const nv=document.querySelector('.side nav');if(nv){nv.scrollTop=navTop;const on=nv.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),q=nv.getBoundingClientRect();if(r.bottom>q.bottom||r.top<q.top)nv.scrollTop+=r.top-q.top-(q.height-r.height)/2}}
