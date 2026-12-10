@@ -19,7 +19,7 @@ const ok=(c,m)=>{console.log((c?'OK   ':'FAIL ')+m);if(!c)FAIL++};
   ok(p.errs.length===0,'Android : aucune erreur JS');
   // iPhone Safari
   p=await mk('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1');
-  h=await p.evaluate(()=>installBanner({}));ok(h.includes('data-act="installHow"'),'iPhone : bandeau « Comment faire ? »');
+  h=await p.evaluate(()=>installBanner({}));ok(h.includes('data-act="installHow"'),'iPhone : bandeau avec bouton Installer');
   await p.evaluate(()=>A.installHow());ok((await p.locator('#mbox').innerText()).includes('Sur l’écran d’accueil'),'iPhone : étapes affichées');
   await p.evaluate(()=>{closeModal();A.installHide()});ok(await p.evaluate(()=>installBanner({}))==='','iPhone : « × » masque le bandeau');
   // iPhone déjà installé

@@ -2082,7 +2082,7 @@ window.addEventListener('appinstalled',()=>{instEvt=null;instSet();if(me())rende
 function instMode(){if(!SB||isStandalone()||instOff())return'';if(instEvt)return'prompt';if(isIOS)return'ios';return''}
 function installBanner(u){
   const m=instMode();if(!m)return'';
-  return `<div class="instbar"><img src="icon-192.png" alt=""><div><b>Installez l’application sur votre écran d’accueil</b><br><span>Accès en un geste, comme une vraie application${m==='ios'?'.':', et alertes sur votre téléphone.'}</span></div><button class="btn sm" data-act="${m==='prompt'?'install':'installHow'}">${m==='prompt'?'Installer':'Comment faire ?'}</button><button class="x" data-act="installHide" aria-label="Masquer" title="Masquer">×</button></div>`;
+  return `<div class="instbar"><img src="icon-192.png" alt=""><div><b>Installer l’application</b></div><button class="btn sm" data-act="${m==='prompt'?'install':'installHow'}">Installer</button><button class="x" data-act="installHide" aria-label="Masquer" title="Masquer">×</button></div>`;
 }
 Object.assign(A,{
   async install(){if(!instEvt)return;try{instEvt.prompt();const r=await instEvt.userChoice;if(r&&r.outcome==='accepted')instSet()}catch(e){}instEvt=null;render()},
