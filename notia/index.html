@@ -818,7 +818,7 @@ async function render(){
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;ui.res=undefined;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
   if(!route.endsWith('-messages'))ui.mthread=null;
-  const body=(route===home(u.role)?resumeCard(u):'')+pages[route](u),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
+  const body=withResume(pages[route](u),route===home(u.role)?resumeCard(u):''),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
   setWm();const same=ui._rt===route,winY=same?window.scrollY:0,twTop=same?[...document.querySelectorAll('.tw')].map(x=>[x.scrollTop,x.scrollLeft]):[];ui._rt=route;
   const navTop=(document.querySelector('.side nav')||{}).scrollTop||0,cvTop=(document.querySelector('.cvl')||{}).scrollTop||0;
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
@@ -2636,6 +2636,15 @@ function resumeItems(u){
     if(miss){const nv=navOf(u).map(n=>n[0]);const r=nv.find(h=>/-(attestations|dossiers)$/.test(h))||home(u.role);add('📄',miss+" étudiant"+(miss>1?'s':'')+" sans attestation d'inscription",r)}
   }
   return it;
+}
+/* Place le résumé juste après le bandeau d'accueil (informations de la personne) ; sinon en tête de page */
+function withResume(html,card){
+  if(!card)return html;
+  const st=html.indexOf('<div class="welcome"');
+  if(st<0)return card+html;
+  const re=/<div\b|<\/div>/g;re.lastIndex=st;let d=0,m;
+  while((m=re.exec(html))){d+=m[0]==='</div>'?-1:1;if(d===0)return html.slice(0,re.lastIndex)+card+html.slice(re.lastIndex)}
+  return card+html;
 }
 function resumeCard(u){
   if(ui.res===false)return `<p><button class="btn sm sec" data-act="resShow">📋 Afficher mon résumé</button></p>`;

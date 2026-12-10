@@ -5,7 +5,7 @@ const U='file://'+path.resolve(__dirname,'../demo.html');
 let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
 const login=async em=>{await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);await p.click(`[data-e="${em}"]`);await p.waitForTimeout(800)};
 for(const [em,re] of [['awa@exemple.fr',/Moyenne générale/],['formateur@ecole.fr',/./],['admin@ecole.fr',/à valider|à traiter|sans attestation/],['commercial@ecole.fr',/./],['rh@ecole.fr',/./]]){
- await login(em);const has=await p.locator('.rescard').count()===1;ok(em.split('@')[0]+' : carte résumé présente',has);
+ await login(em);const has=await p.locator('.rescard').count()===1;ok(em.split('@')[0]+' : carte résumé présente',has);if(has)ok('   résumé placé après le bandeau d\'accueil',await p.evaluate(()=>{const w=document.querySelector('.welcome'),r=document.querySelector('.rescard');return !!w&&!!(w.compareDocumentPosition(r)&Node.DOCUMENT_POSITION_FOLLOWING)}));
  if(has){const t=await p.innerText('.rescard');console.log('   '+t.replace(/\n+/g,' | ').slice(0,260));ok('   contenu',re.test(t))}}
 await login('awa@exemple.fr');
 await p.click('.reslk >> nth=0');await p.waitForTimeout(500);ok('clic sur une ligne : va à la page ('+await p.evaluate(()=>location.hash)+')',!/tableau$/.test(await p.evaluate(()=>location.hash)));
