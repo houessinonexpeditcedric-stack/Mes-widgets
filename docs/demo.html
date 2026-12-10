@@ -211,6 +211,10 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .aim.u{align-self:flex-end;background:var(--pr,#176e6a);color:#fff;border-bottom-right-radius:4px}
 .aim.a{align-self:flex-start;background:#fff;border:1px solid var(--bd);border-bottom-left-radius:4px}
 .ailink{margin-top:.35rem;background:var(--pr,#176e6a);color:#fff;border:0;border-radius:8px;padding:.35rem .7rem;cursor:pointer;font-weight:600;font-size:.85rem}
+.rescard{border-left:5px solid var(--pr,#176e6a)}.reshd{display:flex;justify-content:space-between;align-items:center;gap:.5rem}.reshd h2{margin:0}
+.reslist{list-style:none;margin:.7rem 0 0;padding:0;display:grid;gap:.4rem}
+.reslk{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:#f7f9fc;border:1px solid var(--bd);border-radius:10px;padding:.6rem .75rem;cursor:pointer;font:inherit;color:inherit}
+.reslk span:nth-child(2){flex:1}.reslk span:last-child{color:var(--pr,#176e6a);font-weight:700}.reslk:hover{background:#eef6f5}
 .aisug{display:flex;flex-wrap:wrap;gap:.35rem}.aisug button{background:#fff;border:1px solid var(--bd);border-radius:999px;padding:.3rem .65rem;font-size:.83rem;cursor:pointer;color:var(--pr,#176e6a)}
 .aipan form{display:flex;gap:.4rem;padding:.6rem;border-top:1px solid var(--bd);background:#fff}.aipan form input{flex:1;min-width:0}
 .aipan .ainote{font-size:.74rem;color:#667085;padding:0 .7rem .5rem;background:#fff}
@@ -811,10 +815,10 @@ async function render(){
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'adm-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
   pages['adm-journal']=pgJournal;pages['adm-dossiers']=pages['com-dossiers']=pgDossiers;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>{pages[x+'-attestations']=pgAtt;pages[x+'-signature']=pgSign});['app','for','adm','rh','com','aut'].forEach(x=>{pages[x+'-planning']=pgPlanning;pages[x+'-messages']=pgMessages});['app','for','adm'].forEach(x=>pages[x+'-presence']=pgPresence);
-  document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
+  document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;ui.res=undefined;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
   if(!route.endsWith('-messages'))ui.mthread=null;
-  const body=pages[route](u),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
+  const body=(route===home(u.role)?resumeCard(u):'')+pages[route](u),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
   setWm();const same=ui._rt===route,winY=same?window.scrollY:0,twTop=same?[...document.querySelectorAll('.tw')].map(x=>[x.scrollTop,x.scrollLeft]):[];ui._rt=route;
   const navTop=(document.querySelector('.side nav')||{}).scrollTop||0,cvTop=(document.querySelector('.cvl')||{}).scrollTop||0;
   app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
@@ -1347,7 +1351,7 @@ function drawModeleRel(doc,A){
   y+=22;
   pdfSignature(doc,A,y+4);
 }
-const SAMPLE_CONV=t=>({type:t,entreprise:'Entreprise Exemple SARL',siret:'123 456 789 00012',repr:'Paul Durand',reprFn:'Gérant',eAdr:'10 rue de la République, 31000 Toulouse',tuteur:'Sophie Martin',tFn:'Responsable administrative',tMail:'s.martin@exemple.fr',tTel:'05 61 00 00 00',nom:'Martin',prenom:'Camille',sAdr:'5 avenue des Fleurs, 31200 Toulouse',sTel:'06 00 00 00 00',sMail:'camille.martin@exemple.fr',formation:(S().formations||[])[0]||'',debut:'2026-09-01',fin:t==='alternance'?'2028-08-31':'2026-10-23',heures:'35',modal:'Temps complet',rythme:t==='alternance'?'2 semaines en centre, 2 semaines en entreprise':'',lieu:'10 rue de la République, 31000 Toulouse',amen:'Aucun',grat:'Non',montant:'',avantages:'Titres-restaurant'});
+const SAMPLE_CONV=t=>({type:t,entreprise:'Entreprise Exemple SARL',siret:'123 456 789 00012',repr:'Paul Durand',reprFn:'Gérant',eAdr:'10 rue de la République, 00000 Ville',tuteur:'Sophie Martin',tFn:'Responsable administrative',tMail:'s.martin@exemple.fr',tTel:'05 61 00 00 00',nom:'Martin',prenom:'Camille',sAdr:'5 avenue des Fleurs, 00000 Ville',sTel:'06 00 00 00 00',sMail:'camille.martin@exemple.fr',formation:(S().formations||[])[0]||'',debut:'2026-09-01',fin:t==='alternance'?'2028-08-31':'2026-10-23',heures:'35',modal:'Temps complet',rythme:t==='alternance'?'2 semaines en centre, 2 semaines en entreprise':'',lieu:'10 rue de la République, 00000 Ville',amen:'Aucun',grat:'Non',montant:'',avantages:'Titres-restaurant'});
 const BLANK_CONV=t=>({type:t,entreprise:'',siret:'',repr:'',reprFn:'',eAdr:'',tuteur:'',tFn:'',tMail:'',tTel:'',nom:'',prenom:'',sAdr:'',sTel:'',sMail:'',formation:'',debut:'',fin:'',heures:'',modal:'',rythme:'',lieu:'',amen:'',grat:'',montant:'',avantages:''});
 const MODELES={
   att:{t:"Attestation d'inscription",f:'attestation_inscription',blank:drawModeleAtt,filled:(doc,A)=>{const f=(S().formations||[])[0]||'',u={nom:'Camille MARTIN',naissance:'2003-05-14',mode:'Alternance',groupe:f,annee:'1re année'};drawAttSnap(doc,A,{nom:u.nom,naissance:u.naissance,ay:curAy(),intro:attIntro(),body:attBody(u,false),end:ATT_END})}},
@@ -2615,6 +2619,29 @@ async function composeModal(replyId){
   const q=$('#cpQ');if(q)q.oninput=()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll('#cpL label').forEach(l=>l.style.display=!v||l.dataset.n.includes(v)?'':'none')};
 }
 
+/* Résumé affiché à la connexion : informations importantes selon le rôle */
+function resumeItems(u){
+  const it=[],add=(ic,t,r)=>it.push({ic,t,r}),today=isoD(new Date());
+  const sc=seancesFor(u).filter(x=>!x.annule),td=sc.filter(x=>x.date===today),mn=x=>{const m=modOf(x);return m?m.nom:''};
+  if(td.length)add('📅',"Aujourd'hui : "+td.length+' séance'+(td.length>1?'s':'')+' — '+td.slice(0,3).map(x=>x.debut+' '+mn(x)).join(', '),routeFor(u,'planning'));
+  else{const nx=sc.find(x=>x.date>today);if(nx)add('📅','Prochaine séance : '+longD(nx)+' à '+nx.debut+' · '+mn(nx),routeFor(u,'planning'))}
+  Object.entries(taskCounts(u)).forEach(([r,o])=>o.t.forEach(t=>add('🔔',t.charAt(0).toUpperCase()+t.slice(1),r)));
+  if(u.role==='apprenant'){
+    const g=general(u.id);if(g!=null)add('📊','Moyenne générale actuelle : '+g.toFixed(2).replace('.',',')+' / 20',routeFor(u,'notes'));
+    const nn=db.evals.filter(e=>e.apprenantId===u.id&&e.pub!==false&&e.date>=addD(today,-7)).length;if(nn)add('🆕',nn+' note'+(nn>1?'s':'')+' publiée'+(nn>1?'s':'')+' ces 7 derniers jours',routeFor(u,'notes'));
+    const dn=(db.docsEmis||[]).filter(d=>d.apprenant_id===u.id&&!d.annule).length;if(dn)add('📄',dn+' document'+(dn>1?'s':'')+' officiel'+(dn>1?'s':'')+' disponible'+(dn>1?'s':''),routeFor(u,'docs'));
+    const ds=dosOf(u.id).filter(d=>d.statut==='À signer').length;if(ds)add('✍️',ds+' convention'+(ds>1?'s':'')+' à signer',routeFor(u,'docs'));
+  }else if(['admin','rh','commercial','autre'].includes(u.role)){
+    const miss=apprenants().filter(a=>a.statut==='actif'&&!(db.docsEmis||[]).some(d=>d.apprenant_id===a.id&&d.type==='attestation'&&!d.annule)).length;
+    if(miss){const nv=navOf(u).map(n=>n[0]);const r=nv.find(h=>/-(attestations|dossiers)$/.test(h))||home(u.role);add('📄',miss+" étudiant"+(miss>1?'s':'')+" sans attestation d'inscription",r)}
+  }
+  return it;
+}
+function resumeCard(u){
+  if(ui.res===false)return `<p><button class="btn sm sec" data-act="resShow">📋 Afficher mon résumé</button></p>`;
+  const it=resumeItems(u),pn1=(pn(u).prenom||u.nom||'').trim();
+  return `<div class="card rescard"><div class="reshd"><h2>📋 Votre résumé${pn1?', '+esc(pn1):''}</h2><button class="btn sm sec" data-act="resHide">Masquer</button></div>${it.length?`<ul class="reslist">${it.map(i=>`<li><button class="reslk" data-act="resGo" data-r="${esc(i.r)}"><span>${i.ic}</span><span>${esc(i.t)}</span><span>›</span></button></li>`).join('')}</ul>`:`<p class="muted" style="margin:.6rem 0 0">Rien d'urgent pour le moment. Bonne journée !</p>`}</div>`;
+}
 function taskCounts(u){
   const r={},add=(k,n,t)=>{if(n>0){const o=r[k]||(r[k]={n:0,t:[]});o.n+=n;o.t.push(n+' '+t)}};
   const today=isoD(new Date()),pend=(db.users||[]).filter(x=>x.statut==='en_attente');
@@ -2891,6 +2918,9 @@ const A={
     p=document.createElement('div');p.id='aip';p.className='aipan noprint';p.setAttribute('role','dialog');p.setAttribute('aria-label','Assistant');
     p.innerHTML=`<header><span class="aihd"><img src="${AI_IMG}" alt=""><b>Assistant</b></span><span><button type="button" data-act="aiClear" title="Effacer la conversation">Effacer</button> <button type="button" data-act="aiToggle" aria-label="Fermer">✕</button></span></header><div class="aimsgs" id="aimsgs" aria-live="polite"></div><div class="ainote">${SB?"Réponses automatiques, pouvant contenir des erreurs : vérifiez auprès de l'école pour les points importants. Ne saisissez pas de données personnelles.":"Version de démonstration : réponses préparées à l'avance."}</div><form data-form="aiAsk"><input name="q" maxlength="500" placeholder="Posez votre question…" autocomplete="off" aria-label="Votre question"><button class="btn">Envoyer</button></form>`;
     document.body.appendChild(p);a.open=true;aiPaint();setTimeout(()=>{const i=p.querySelector('input');if(i)i.focus()},50)},
+  resHide(){ui.res=false;render()},
+  resShow(){ui.res=undefined;render()},
+  resGo(t){go(t.dataset.r)},
   aiGo(t){const p=document.getElementById('aip');if(p)p.remove();if(ui.ai)ui.ai.open=false;go(t.dataset.r)},
   aiClear(){if(ui.ai){ui.ai.msgs=[];aiPaint()}},
   aiSug(t){aiSend(t.dataset.q)},
