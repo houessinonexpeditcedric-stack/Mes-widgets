@@ -14,9 +14,16 @@ await p.evaluate(()=>go('adm-messages'));await p.waitForTimeout(400);
 await p.click('[data-act=compose]');await p.waitForTimeout(500);
 await p.fill('#cpQ','Awa');await p.check('#cpL label:not([style*="none"]) input');
 await p.fill('#cmS','Reunion');await p.fill('#cmB','Texte initial');await p.click('#mbox form button:not([type])');await p.waitForTimeout(500);
-await p.click('.cv:has-text("Reunion")');await p.waitForTimeout(400);
-ok('auteur : bouton Modifier visible',await p.locator('[data-act=mEdit]').count()===1);
-ok('auteur : bouton Retirer pour tous visible',await p.locator('[data-act=mRetract]').count()===1);
+/* Une seule conversation par personne, même avec des objets différents */
+await p.evaluate(()=>go('adm-messages'));await p.waitForTimeout(300);
+await p.click('[data-act=compose]');await p.waitForTimeout(400);
+await p.fill('#cpQ','Awa');await p.check('#cpL label:not([style*="none"]) input');
+await p.fill('#cmS','Autre sujet');await p.fill('#cmB','Deuxieme message');await p.click('#mbox form button:not([type])');await p.waitForTimeout(500);
+ok('une seule conversation avec Awa malgré deux objets différents',await p.evaluate(()=>[...document.querySelectorAll('.cv')].filter(r=>r.querySelector('.cvn b').textContent.includes('Awa')).length)===1);
+await p.click('.cv:has-text("Awa")');await p.waitForTimeout(400);
+ok('conversation : les deux messages dans le même fil',(await p.innerText('.chm')).includes('Texte initial')&&(await p.innerText('.chm')).includes('Deuxieme message'));
+ok('auteur : boutons Modifier visibles',await p.locator('[data-act=mEdit]').count()===2);
+ok('auteur : boutons Retirer pour tous visibles',await p.locator('[data-act=mRetract]').count()===2);
 await p.screenshot({path:'/tmp/edit_fil.png'});
 
 /* Modification */
@@ -36,18 +43,18 @@ ok('Awa : toujours un seul exemplaire non lu, sans compteur gonflé',st.lu===fal
 /* Awa : voit la version corrigée, sans boutons */
 await login('awa@exemple.fr');
 await p.evaluate(()=>{ui.mthread=null;go('app-messages')});await p.waitForTimeout(400);
-await p.click('.cv:has-text("Reunion deplacee")');await p.waitForTimeout(400);
+await p.click('.cv:has-text("Marianne")');await p.waitForTimeout(400);
 t=await p.innerText('.page');
 ok('Awa : voit « Texte corrige » avec mention modifié',t.includes('Texte corrige')&&t.includes('modifié'));
 ok('Awa : aucun bouton Modifier ni Retirer sur le message reçu',await p.locator('[data-act=mEdit],[data-act=mRetract]').count()===0);
 
 /* Délai de 10 minutes dépassé : plus de bouton Modifier, Retirer reste possible */
 await login('admin@ecole.fr');
-await p.evaluate(()=>{const s=db.inbox.find(x=>x.kind==='sent'&&x.data.sujet==='Reunion deplacee');const old=new Date(Date.now()-11*60000).toISOString();db.inbox.filter(x=>x.data.thread===s.data.thread&&x.data.de===s.data.de).forEach(x=>x.created_at=old);save()});
+await p.evaluate(()=>{const s=db.inbox.find(x=>x.kind==='sent'&&x.data.sujet==='Reunion deplacee');const old=new Date(Date.now()-11*60000).toISOString();db.inbox.filter(x=>x.data.de===s.data.de).forEach(x=>x.created_at=old);save()});
 await p.evaluate(()=>go('adm-messages'));await p.waitForTimeout(300);
-await p.click('.cv:has-text("Reunion deplacee")');await p.waitForTimeout(400);
+await p.click('.cv:has-text("Awa")');await p.waitForTimeout(400);
 ok('après 11 min : plus de bouton Modifier',await p.locator('[data-act=mEdit]').count()===0);
-ok('après 11 min : Retirer pour tous toujours possible',await p.locator('[data-act=mRetract]').count()===1);
+ok('après 11 min : Retirer pour tous toujours possible',await p.locator('[data-act=mRetract]').count()===2);
 const late=await p.evaluate(async()=>{try{await editMsg(db.inbox.find(x=>x.kind==='sent'&&x.data.sujet==='Reunion deplacee').id,'x','trop tard');return 'accepté'}catch(e){return e.msg}});
 ok('après 11 min : la modification est refusée',/10 minutes/.test(late));
 
