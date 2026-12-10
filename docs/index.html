@@ -1688,6 +1688,25 @@ async function pollInbox(){
 }
 setInterval(pollInbox,45000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollInbox()});
+/* Messagerie ouverte : rafraîchissement rapide (6 s) de la conversation (nouveaux messages, « Lu », modifications), sans perdre le brouillon ni le focus */
+const inboxSig=u=>myInbox(u).map(x=>x.id+':'+x.n+':'+(x.lu?1:0)+':'+((x.data&&x.data.lus)||0)+':'+((x.data&&x.data.edited)||'')).join('|');
+let chatBusy=false;
+async function pollChat(){
+  if(chatBusy||!SB||!tok||!me()||document.hidden||!/-messages$/.test(location.hash.replace(/^#/,'')))return;
+  const u=me();if($('#modal').classList.contains('open'))return;
+  chatBusy=true;
+  try{
+    const before=inboxSig(u);await pullInbox();
+    if(ui.mthread){const c=convos(u).find(z=>z.th===ui.mthread);if(c)markRead(u,c.it.filter(x=>x.kind==='message'&&!x.lu).map(x=>x.id))}
+    if(inboxSig(u)!==before){
+      const a=document.activeElement,foc=a&&a.id==='chIn',s=foc?[a.selectionStart,a.selectionEnd]:null;
+      if(foc)ui.draft=a.value;
+      await render();
+      if(foc){const t=$('#chIn');if(t){t.focus();try{t.setSelectionRange(s[0],s[1])}catch(e){}t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px'}}
+    }
+  }catch(e){}finally{chatBusy=false}
+}
+setInterval(pollChat,6000);
 
 /* --- Cloche et panneau --- */
 const bellBtn=(u,cls='')=>{const n=inboxUnread(u);return `<button class="bell ${cls}" data-act="bell" aria-label="Notifications${n?' : '+n+' non lue(s)':''}" title="Notifications"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>${n?`<span class="bn">${n>99?'99+':n}</span>`:''}</button>`};
