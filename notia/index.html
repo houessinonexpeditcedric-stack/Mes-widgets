@@ -1591,9 +1591,9 @@ function demoSend(to,sujet,corps,replyTo){
   if(replyTo){const o=db.inbox.find(i=>i.id===replyTo&&i.user_id===u.id&&i.kind==='message');if(!o)throw mkErr('Message introuvable');const t=byId(db.users,o.data.de);us=t?[t]:[];thr=o.data.thread;lab=[o.data.deNom]}
   else{thr=uid()+uid();(to||[]).forEach(s=>{const r=demoResolve(u,s);if(!r)throw mkErr('Destinataire non autorisé');us=us.concat(r);lab.push(s.t==='user'?whoNom(s.id):s.t==='groupe'?'Étudiants : '+s.v:RCP_LAB[s.v])})}
   us=[...new Set(us)];if(!us.length)throw mkErr('Aucun destinataire');
-  const d0={thread:thr,sujet:sub,corps:body,de:u.id,deNom:u.nom,deRole:u.role,a:lab.join(', ').slice(0,200),lien:'messages'};
-  us.forEach(x=>db.inbox.push({id:uid(),user_id:x.id,kind:'message',ref:thr,lu:false,n:1,created_at:nowIso(),data:d0}));
-  db.inbox.push({id:uid(),user_id:u.id,kind:'sent',ref:thr,lu:true,n:1,created_at:nowIso(),data:{...d0,nb:us.length}});
+  const d0={thread:thr,sujet:sub,corps:body,de:u.id,deNom:u.nom,deRole:u.role,a:lab.join(', ').slice(0,200),lien:'messages'},ts=nowIso();
+  us.forEach(x=>db.inbox.push({id:uid(),user_id:x.id,kind:'message',ref:thr,lu:false,n:1,created_at:ts,data:d0}));
+  db.inbox.push({id:uid(),user_id:u.id,kind:'sent',ref:thr,lu:true,n:1,created_at:ts,data:{...d0,nb:us.length}});
   save();return us.length;
 }
 
@@ -1602,6 +1602,22 @@ async function pullInbox(){if(!SB||!tok)return;db.inbox=await rest('inbox?select
 async function sendMsg(to,sujet,corps,replyTo){
   if(SB){const n=await rpc('send_message',{p_to:to,p_sujet:sujet,p_corps:corps,p_reply_to:replyTo||null});await pullInbox();return n}
   return demoSend(to,sujet,corps,replyTo);
+}
+const MSG_EDIT_MS=10*60000,MSG_RETRACT_MS=24*3600000;
+const msgAge=x=>Date.now()-new Date(x.created_at).getTime();
+const sameSend=(x,s,u)=>(x.kind==='message'||x.kind==='sent')&&x.data.thread===s.data.thread&&x.data.de===u.id&&x.created_at===s.created_at;
+async function editMsg(sid,sujet,corps){
+  const u=me(),s=(db.inbox||[]).find(i=>i.id===sid&&i.user_id===u.id&&i.kind==='sent');if(!s)throw mkErr('Message introuvable');
+  if(SB){await rpc('edit_message',{p_sent_id:sid,p_sujet:sujet,p_corps:corps});await pullInbox();return}
+  if(msgAge(s)>MSG_EDIT_MS)throw mkErr('Délai dépassé : un message ne se modifie que pendant 10 minutes');
+  const body=String(corps||'').trim().slice(0,4000),sub=String(sujet||'').trim().slice(0,150)||s.data.sujet;if(!body)throw mkErr('Message vide');
+  db.inbox.filter(x=>sameSend(x,s,u)).forEach(x=>{x.data={...x.data,sujet:sub,corps:body,edited:nowIso()}});save();
+}
+async function retractMsg(sid){
+  const u=me(),s=(db.inbox||[]).find(i=>i.id===sid&&i.user_id===u.id&&i.kind==='sent');if(!s)throw mkErr('Message introuvable');
+  if(SB){await rpc('retract_message',{p_sent_id:sid});await pullInbox();return}
+  if(msgAge(s)>MSG_RETRACT_MS)throw mkErr('Délai dépassé : un message ne se retire que pendant 24 heures');
+  db.inbox=db.inbox.filter(x=>!sameSend(x,s,u));save();
 }
 async function loadRecipients(){const u=me();if(SB){if(!ui.rcp||ui.rcpFor!==u.id){ui.rcp=await rpc('list_recipients',{});ui.rcpFor=u.id}return ui.rcp}return demoRecipients(u)}
 const inIds=rows=>'in.('+qe(rows.map(x=>'"'+x.id+'"').join(','))+')';
@@ -1657,7 +1673,7 @@ function msgThread(u,th){
   const last=it.filter(x=>x.kind==='message').pop();
   return `<h1>${esc(it[0].data.sujet)}</h1>${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <p class="actions"><button class="btn sm sec" data-act="mBack">← Retour</button>${last?`<button class="btn sm" data-act="reply" data-id="${esc(last.id)}">Répondre</button>`:''}<button class="btn sm ko" data-act="mDel" data-th="${esc(th)}">Supprimer</button></p>
-  ${it.map(x=>{const mine=x.kind==='sent';return `<div class="card mm ${mine?'me':''}"><div class="muted" style="margin-bottom:.4rem"><b>${mine?'Vous':esc(x.data.deNom)}</b>${mine?'':' · '+esc(ROLES[x.data.deRole]||'')} → ${mine?esc(x.data.a||''):'vous'} · ${new Date(x.created_at).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.data.corps)}</div></div>`}).join('')}`;
+  ${it.map(x=>{const mine=x.kind==='sent';return `<div class="card mm ${mine?'me':''}"><div class="muted" style="margin-bottom:.4rem"><b>${mine?'Vous':esc(x.data.deNom)}</b>${mine?'':' · '+esc(ROLES[x.data.deRole]||'')} → ${mine?esc(x.data.a||''):'vous'} · ${new Date(x.created_at).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}${x.data.edited?' · <i>modifié</i>':''}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.data.corps)}</div>${mine&&msgAge(x)<MSG_RETRACT_MS?`<p class="actions" style="margin:.6rem 0 0">${msgAge(x)<MSG_EDIT_MS?`<button class="btn sm sec" data-act="mEdit" data-id="${esc(x.id)}">Modifier</button>`:''}<button class="btn sm ko" data-act="mRetract" data-id="${esc(x.id)}">Retirer pour tous</button></p>`:''}</div>`}).join('')}`;
 }
 async function composeModal(replyId){
   const u=me();let rep=null,subj='',rc=null;
@@ -2158,6 +2174,11 @@ Object.assign(A,{
   mtab(t){ui.mtab=t.dataset.v;render()},
   mOpen(t){const u=me();ui.mthread=t.dataset.th;markRead(u,myInbox(u).filter(x=>x.kind==='message'&&x.data.thread===t.dataset.th).map(x=>x.id));ui.msg=ui.err='';render()},
   mBack(){ui.mthread=null;ui.msg=ui.err='';render()},
+  mEdit(t){const u=me(),s=(db.inbox||[]).find(i=>i.id===t.dataset.id&&i.user_id===u.id&&i.kind==='sent');if(!s)return;
+    if(msgAge(s)>MSG_EDIT_MS){ui.err='Délai dépassé : un message ne se modifie que pendant 10 minutes.';ui.msg='';return render()}
+    openModal(`<h2>Modifier mon message</h2><p class="muted">Vous pouvez corriger ce message pendant 10 minutes après son envoi. Les destinataires verront la version corrigée, marquée « modifié », sans nouvelle notification.</p><form data-form="editMsg"><input type="hidden" name="sid" value="${esc(s.id)}"><label for="emS">Objet</label><input id="emS" name="sujet" maxlength="150" value="${esc(s.data.sujet)}"><label for="emB">Message</label><textarea id="emB" name="corps" rows="7" maxlength="4000" required>${esc(s.data.corps)}</textarea><div id="emErr" class="err" style="display:none"></div><p class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
+  async mRetract(t){if(!await ask('Retirer ce message pour tout le monde ?\nIl disparaîtra de la messagerie des destinataires.'))return;
+    try{await retractMsg(t.dataset.id);ui.mthread=null;ui.err='';ui.msg='Message retiré chez les destinataires.'}catch(e){ui.err=e.msg||e.message||'Retrait impossible.';ui.msg=''}render()},
   async mDel(t){const u=me();if(!await ask('Supprimer cette conversation de votre messagerie ?\nLes autres personnes la gardent.'))return;
     delRows(myInbox(u).filter(x=>(x.kind==='message'||x.kind==='sent')&&x.data.thread===t.dataset.th));ui.mthread=null;ui.msg='Conversation supprimée.';render()}
 });
@@ -2407,6 +2428,13 @@ const F={
   }
 };
 Object.assign(F,{
+  async editMsg(f){
+    const err=m=>{const x=$('#emErr');if(x){x.textContent=m;x.style.display='block'}};
+    if(!f.corps.value.trim())return err('Le message ne peut pas être vide.');
+    const b=f.querySelector('button:not([type])');b.disabled=true;
+    try{await editMsg(f.sid.value,f.sujet.value,f.corps.value);closeModal();ui.err='';ui.msg='Message modifié.';render()}
+    catch(e){b.disabled=false;err(e.msg||e.message||'Modification impossible.')}
+  },
   async composeMsg(f){
     const rep=f.reply.value,rc=ui.rcpList,err=m=>{const x=$('#cmErr');if(x){x.textContent=m;x.style.display='block'}};let to=[];
     if(!rep){to=[...f.querySelectorAll('input[name=g]:checked')].map(i=>{const g=rc.groups[+i.value];return g.t==='groupe'?{t:'groupe',v:g.v}:{t:'role',v:g.v}}).concat([...f.querySelectorAll('input[name=p]:checked')].map(i=>({t:'user',id:i.value})));
