@@ -2156,7 +2156,12 @@ Object.assign(A,{
     try{const sub=await pushSub();if(sub){try{await rpc('push_unregister',{p_endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}ui.pushSt=await pushState()}
     catch(e){ui.pushErr='Désactivation impossible.'}
     render()},
-  async pushTest(){try{const reg=await navigator.serviceWorker.getRegistration();await reg.showNotification('Excellentia Campus',{body:'Voici à quoi ressemblent vos notifications.',icon:'icon-192.png',badge:'icon-192.png',tag:'test'})}catch(e){ui.pushErr='Affichage impossible.';render()}}
+  async pushTest(){ui.pushErr='';
+    try{if(Notification.permission!=='granted')throw new Error('perm');
+      const reg=await swReg();await navigator.serviceWorker.ready;
+      await reg.showNotification('Excellentia Campus',{body:'Voici à quoi ressemblent vos notifications.',icon:'icon-192.png',badge:'icon-192.png',tag:'test',vibrate:[150,80,150]});
+      toast('Alerte de test envoyée : regardez en haut de l’écran ou dans le centre de notifications.')}
+    catch(e){ui.pushErr=Notification.permission!=='granted'?'Les notifications ne sont pas autorisées pour ce site.':'Affichage impossible sur cet appareil.';render()}}
 });
 if(SB&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').then(()=>pushSync()).catch(()=>{})}catch(e){}}
 window.addEventListener('hashchange',()=>{if(SB&&/-profil$/.test(location.hash.slice(1)))pushRefresh()});

@@ -130,6 +130,11 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) FAIL++;
   await pg.evaluate(async () => { await A.pushOff(); });
   ok(rpcs.some(c => c[0] === 'push_unregister' && c[1].p_endpoint === 'https://push.example/e1'), 'désactivation : push_unregister appelé');
   ok(await pg.evaluate(() => ui.pushSt) === 'off', 'désactivation : état « désactivé »');
+  // Bouton « Tester l'affichage » : retour visible
+  await pg.evaluate(() => { Notification.permission = 'granted'; window.__shown = []; navigator.serviceWorker.getRegistration = async () => ({ pushManager: { getSubscription: async () => null }, showNotification: async (t, o) => { window.__shown.push(t); } }); navigator.serviceWorker.ready = Promise.resolve({}); });
+  await pg.evaluate(async () => { await A.pushTest(); });
+  ok(await pg.evaluate(() => window.__shown.length) === 1, 'test d\'affichage : alerte locale demandée');
+  ok((await pg.evaluate(() => document.querySelector('#toast').textContent)).includes('Alerte de test envoyée'), 'test d\'affichage : message de confirmation à l\'écran');
   // Refus de la permission
   await pg.evaluate(() => { Notification.permission = 'default'; Notification.requestPermission = async () => { Notification.permission = 'denied'; return 'denied'; }; });
   await pg.evaluate(async () => { await A.pushOn(); });

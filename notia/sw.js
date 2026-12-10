@@ -5,7 +5,7 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>{
   let d={};try{d=e.data.json()}catch(_){}
   e.waitUntil(self.registration.showNotification(d.title||'Excellentia Campus',{
-    body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'notif',renotify:true,
+    body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'notif',renotify:true,vibrate:[150,80,150],
     data:{url:'./#go-'+String(d.lien||'messages').replace(/[^a-z0-9_-]/gi,'')}}));
 });
 self.addEventListener('notificationclick',e=>{
