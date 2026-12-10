@@ -144,6 +144,32 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) FAIL++;
   rpcs.length = 0;
   await pg.evaluate(async () => { await pushDrop(); });
   ok(rpcs.some(c => c[0] === 'push_unregister' && c[1].p_endpoint === 'https://push.example/e2'), 'déconnexion : push_unregister avant fermeture de session');
+  // Activation par défaut
+  const setup = (perm, standalone) => pg.evaluate(([perm, standalone]) => {
+    window.__rq = 0; window.__sub = null;
+    const fakeSub = { endpoint: 'https://push.example/auto', toJSON: () => ({ endpoint: 'https://push.example/auto', keys: { p256dh: 'P', auth: 'A' } }), unsubscribe: async () => { window.__sub = null; } };
+    const reg = { pushManager: { getSubscription: async () => window.__sub, subscribe: async () => { window.__sub = fakeSub; return fakeSub; } } };
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { getRegistration: async () => reg, register: async () => reg, ready: Promise.resolve(reg) } });
+    window.Notification = { permission: perm, requestPermission: async () => { window.__rq++; window.Notification.permission = 'granted'; return 'granted'; } };
+    window.matchMedia = q => ({ matches: standalone && /standalone/.test(q) });
+    localStorage.removeItem('notia_push_off'); pushSynced = null; tok = { access: 'a', refresh: 'r', exp: Math.floor(Date.now() / 1000) + 3600, uid: 'u' + Math.random() };
+  }, [perm, standalone]);
+  const click = async () => { await pg.evaluate(() => document.body.dispatchEvent(new MouseEvent('click',{bubbles:true}))); await pg.waitForTimeout(150); };
+  rpcs.length = 0; await setup('default', true); await pg.evaluate(() => pushSync()); await pg.waitForTimeout(100);
+  ok(await pg.evaluate(() => window.__rq) === 0, 'défaut (app installée) : aucune demande avant le premier appui');
+  await click();
+  ok(await pg.evaluate(() => window.__rq) === 1 && rpcs.some(c => c[0] === 'push_register' && c[1].p_endpoint === 'https://push.example/auto'), 'défaut (app installée) : une seule demande d\'autorisation au premier appui, puis inscription automatique');
+  rpcs.length = 0; await setup('default', true); await pg.evaluate(() => { setPushOff(true); return pushSync(); }); await click();
+  ok(await pg.evaluate(() => window.__rq) === 0 && rpcs.length === 0, 'désactivé volontairement : jamais réactivé tout seul');
+  rpcs.length = 0; await setup('default', false); await pg.evaluate(() => pushSync()); await click();
+  ok(await pg.evaluate(() => window.__rq) === 0 && rpcs.length === 0, 'simple navigateur : pas de demande surprise');
+  rpcs.length = 0; await setup('granted', false); await pg.evaluate(() => pushSync()); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => window.__rq) === 0 && rpcs.some(c => c[0] === 'push_register'), 'déjà autorisé : inscription directe, sans nouvelle demande');
+  rpcs.length = 0; await setup('denied', true); await pg.evaluate(() => pushSync()); await click();
+  ok(await pg.evaluate(() => window.__rq) === 0 && rpcs.length === 0, 'refusé dans les réglages du téléphone : rien n\'est forcé');
+  rpcs.length = 0; await setup('default', true); await pg.evaluate(async () => { await A.pushOff(); });
+  ok(await pg.evaluate(() => localStorage.getItem('notia_push_off')) === '1', 'bouton Désactiver : choix mémorisé');
+  await pg.evaluate(async () => { await A.pushOn(); }); ok(await pg.evaluate(() => localStorage.getItem('notia_push_off')) === null, 'bouton Activer : choix effacé');
   // Route go-
   const route = await pg.evaluate(() => { const u = { role: 'apprenant' }; return routeFor(u, 'docs') + '|' + routeFor(u, 'messages'); });
   ok(route === 'app-documents|app-messages', 'liens des notifications : routes « docs » et « messages » valides (' + route + ')');

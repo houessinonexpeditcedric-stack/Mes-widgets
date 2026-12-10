@@ -2125,10 +2125,28 @@ async function pushState(){
   if(Notification.permission==='granted'&&await pushSub())return'on';
   return'off';
 }
+const pushOffFlag=()=>{try{return localStorage.getItem('notia_push_off')==='1'}catch(e){return false}};
+const setPushOff=v=>{try{v?localStorage.setItem('notia_push_off','1'):localStorage.removeItem('notia_push_off')}catch(e){}};
+async function pushEnable(){
+  const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(perm!=='granted')return perm;
+  const reg=await swReg();await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+  await pushSend(sub);return 'granted';
+}
 async function pushSend(sub){const j=sub.toJSON();await rpc('push_register',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent.slice(0,160)})}
 async function pushDrop(){const sub=await pushSub();if(!sub)return;try{await rpc('push_unregister',{p_endpoint:sub.endpoint})}catch(e){}}
 let pushSynced=null;
-async function pushSync(){try{if(!tok||pushSynced===tok.uid)return;pushSynced=tok.uid;if(await pushState()==='on'){const sub=await pushSub();await pushSend(sub)}}catch(e){}}
+async function pushSync(){try{
+  if(!tok||pushSynced===tok.uid)return;pushSynced=tok.uid;
+  const st=await pushState();
+  if(st==='on'){await pushSend(await pushSub());return}
+  if(st!=='off'||pushOffFlag())return;
+  // activé par défaut : déjà autorisé → inscription directe ; application installée → une seule demande d'autorisation, au premier appui
+  if(Notification.permission==='granted'){await pushEnable();pushRefresh()}
+  else if(Notification.permission==='default'&&isStandalone())document.addEventListener('click',()=>{if(!pushOffFlag())pushEnable().then(()=>pushRefresh()).catch(()=>{})},{once:true});
+}catch(e){}}
 function pushCard(u){
   if(!SB)return'';
   const st=ui.pushSt||'';
@@ -2144,15 +2162,12 @@ function pushCard(u){
 }
 async function pushRefresh(){const s=await pushState();if(ui.pushSt!==s){ui.pushSt=s;if(/-profil$/.test(location.hash.slice(1)))render()}}
 Object.assign(A,{
-  async pushOn(){ui.pushErr='';
-    try{const perm=await Notification.requestPermission();if(perm!=='granted'){ui.pushErr=perm==='denied'?'Autorisation refusée.':'Autorisation non accordée.';ui.pushSt=await pushState();return render()}
-      const reg=await swReg();await navigator.serviceWorker.ready;
-      let sub=await reg.pushManager.getSubscription();
-      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
-      await pushSend(sub);ui.pushSt='on'}
+  async pushOn(){ui.pushErr='';setPushOff(false);
+    try{const perm=await pushEnable();if(perm!=='granted'){ui.pushErr=perm==='denied'?'Autorisation refusée.':'Autorisation non accordée.';ui.pushSt=await pushState();return render()}
+      ui.pushSt='on'}
     catch(e){ui.pushErr='Activation impossible : '+((e&&(e.msg||e.message))||'erreur')}
     render()},
-  async pushOff(){ui.pushErr='';
+  async pushOff(){ui.pushErr='';setPushOff(true);
     try{const sub=await pushSub();if(sub){try{await rpc('push_unregister',{p_endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}ui.pushSt=await pushState()}
     catch(e){ui.pushErr='Désactivation impossible.'}
     render()},
