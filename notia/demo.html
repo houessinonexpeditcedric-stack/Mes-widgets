@@ -1148,7 +1148,7 @@ class PdfDoc{
   }
   verifyBlock(url,numero,emp){
     const x=15,sz=24,y=this.H-48,tx=x+sz+6;
-    this.rect(x-2,y-2,sz+4,sz+4,{fill:'#ffffff'});
+    this.rect(x-4,y-4,sz+8,sz+7,{fill:'#ffffff'});
     this.qr(url,x,y,sz);
     this.text('N° '+numero,x,this.H-20.5,{size:8,bold:true});
     this.text('Document authentifié par QR code',tx,y+3.5,{size:9,bold:true,color:'#176e6a'});
@@ -1300,12 +1300,27 @@ function drawBull(doc,A,b){
     {cells:['Moyenne de la classe',...b.col.map(cell),cell(b.gm)],bold:true,bg:'#e2f3f2'}]);
   pdfSignature(doc,A,y+10);
 }
+/* Filigrane : nom de l'école en petits caractères obliques, en fond de chaque page (image légère → le texte du PDF reste propre) */
+async function addWatermark(doc,name){
+  const t=String(name||'').trim();if(!t)return;
+  const dpi=130,cw=Math.round(doc.W/25.4*dpi),ch=Math.round(doc.H/25.4*dpi),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
+  const px=Math.round(10/72*dpi);g.font=`italic ${px}px Helvetica,Arial,sans-serif`;g.fillStyle='#e4e9ef';g.textAlign='center';g.textBaseline='middle';
+  const tw=g.measureText(t).width,sx=tw+Math.round(26/25.4*dpi),sy=Math.round(34/25.4*dpi);
+  g.rotate(-30*Math.PI/180);const R=Math.hypot(cw,ch);let row=0;
+  for(let y=-R;y<R;y+=sy,row++)for(let x=-R+(row%2?sx/2:0);x<R;x+=sx)g.fillText(t,x,y);
+  const im=await prepImg(c.toDataURL('image/png'),Math.max(cw,ch));if(!im)return;
+  const keep=doc.ops;
+  doc.pages.forEach(ops=>{doc.ops=[];doc.image(im,0,0,doc.W,doc.H);ops.unshift(...doc.ops)});
+  doc.ops=keep;
+}
 async function makePdf(title,draw,opt={}){
   const A={logo:await prepImg(S().logo),logoDoc:await prepImg(docLogo(),1500),sig:await prepImg(S().signature)};
   const doc=new PdfDoc(!!opt.landscape);doc.title=title;if(opt.date)doc.dateStr=opt.date;
   draw(doc,A);
   if(opt.verify){doc.ops=doc.pages[doc.pages.length-1];doc.verifyBlock(opt.verify.url,opt.verify.numero,opt.verify.emp)}
   doc.footers(S(),opt.numbers!==false);
+  if(opt.watermark!==false)await addWatermark(doc,S().nom||APP);
   return doc.blob();
 }
 const fslug=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
