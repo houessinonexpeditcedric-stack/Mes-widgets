@@ -9,6 +9,7 @@ URL="${1:-$SB_URL}"; KEY="${2:-$SB_KEY}"
 mkdir -p ../docs
 sed -e "s#^const SB_URL='',SB_KEY='';#const SB_URL='$URL',SB_KEY='$KEY';#" index.html > ../docs/index.html
 cp logo.png ../docs/ 2>/dev/null
+cp sw.js manifest.webmanifest icon-192.png icon-512.png icon-180.png ../docs/ 2>/dev/null
 # Démonstration (données fictives) publiée à côté du site : docs/demo.html
 [ -f demo.html ] && cp demo.html ../docs/demo.html
 touch ../docs/.nojekyll

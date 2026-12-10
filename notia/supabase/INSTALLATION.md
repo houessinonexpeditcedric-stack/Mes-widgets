@@ -42,3 +42,16 @@ Reportez l'adresse obtenue dans *Site URL* (étape 1.3).
 ## Mettre à jour
 
 Après une évolution de `notia/index.html` : `./notia/make-site.sh` puis re-déployer `docs/`. Si `schema.sql` évolue, le relancer dans le SQL Editor.
+
+## Notifications push (téléphone, site fermé)
+
+À faire une seule fois, après `notifications.sql` :
+
+1. **SQL Editor** : exécuter `push.sql` (active l'extension `pg_net`, crée les tables et le déclencheur).
+2. **Edge Functions** > *Deploy a new function* > nom exact `push` > coller le contenu de `supabase/functions/push/index.ts`. Dans les réglages de la fonction, **désactiver « Verify JWT »** (l'appel est protégé par le secret).
+3. **Edge Functions > Secrets** : ajouter `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_SECRET` (valeurs du fichier privé remis séparément) et `VAPID_SUBJECT` = `mailto:contact@excellentia-formation.fr`.
+4. **SQL Editor** : relier la base à la fonction (remplacer `LE_SECRET` par la valeur de `PUSH_SECRET`) :
+   `insert into push_config(url, secret) values ('https://jcunnmdeglsgqzgwbtzp.supabase.co/functions/v1/push', 'LE_SECRET');`
+5. Chaque personne active ensuite les notifications depuis **Mon profil**. Sur iPhone/iPad (iOS 16.4 minimum), il faut d'abord ajouter le site à l'écran d'accueil.
+
+Ne jamais publier la clé privée ni `PUSH_SECRET` (le dépôt est public). La clé publique VAPID est dans `index.html`.

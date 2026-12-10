@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="googlebot" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#176e6a">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Excellentia Campus — Espace en ligne</title>
 <style>
 :root{--p:#176e6a;--p2:#0f5753;--pl:#e2f3f2;--teal:#39aaa6;--or:#fe9d2a;--gold:#f2b400;--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#667085;--bd:#dde3ee;--g:#157f3b;--o:#c76a00;--r:#c62828;--gb:#e3f4e9;--ob:#fdeed9;--rb:#fbe4e4}
@@ -679,6 +682,7 @@ async function render(){
     return;
   }
   if(!u){return go('connexion')}
+  if(route.startsWith('go-')){return go(routeFor(u,route.slice(3)))}
   if(!route.startsWith(PREFIX[u.role])||!navOf(u).some(n=>n[0]===route)){return go(home(u.role))}
   const pages={'app-tableau':pgDash,'app-notes':pgMyNotes,'app-releve':pgMyReleve,'app-documents':pgDocs,'app-profil':pgProfile,
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
@@ -1470,7 +1474,7 @@ function pgYears(u){
   ${a.rows.map((r,i)=>`<tr><td><button class="lk" data-act="viewSnap" data-ay="${esc(a.ay)}" data-i="${i}">${esc(r.nom)}</button></td><td>${esc(r.groupe||'')}${r.annee?' · '+esc(r.annee):''}</td><td class="n">${chip(r.moyenne)}</td><td>${esc(decOf(r))}</td><td><span class="tag ${r.valide?'valide':'en_attente'}">${r.valide?'Validé':'Non validé'}</span></td><td><button class="btn sm sec" data-act="viewSnap" data-ay="${esc(a.ay)}" data-i="${i}">Voir le relevé</button></td></tr>`).join('')||'<tr><td colspan=6 class="muted">Aucun relevé.</td></tr>'}</table></div></div>`).join('')||'<div class="card muted">Aucune année archivée pour le moment.</div>'}`;
 }
 function pgProfile(u){
-  return `<h1>Mon profil</h1><div class="card" style="max-width:480px"><h2>Mon avatar et ma photo</h2><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${avatar(u,'lg')}<div style="flex:1;min-width:12rem"><p class="muted" style="margin:0 0 .6rem">Ajoutez une photo si vous le souhaitez (facultatif), sinon choisissez l'illustration qui vous représente. Visible par la direction et les services habilités. Utilisez une photo de visage, nette, sans autre personne.</p><label class="btn sm" style="cursor:pointer">${photoOk(u)?'Changer la photo':'Ajouter une photo'}<input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" style="display:none"></label>${photoOk(u)?' <button class="btn sm sec" data-act="photoDel">Retirer la photo</button>':''}</div></div><h3 style="margin:1rem 0 0">Ou un avatar</h3>${avPicker(u)}</div>
+  return `<h1>Mon profil</h1><div class="card" style="max-width:480px"><h2>Mon avatar et ma photo</h2><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${avatar(u,'lg')}<div style="flex:1;min-width:12rem"><p class="muted" style="margin:0 0 .6rem">Ajoutez une photo si vous le souhaitez (facultatif), sinon choisissez l'illustration qui vous représente. Visible par la direction et les services habilités. Utilisez une photo de visage, nette, sans autre personne.</p><label class="btn sm" style="cursor:pointer">${photoOk(u)?'Changer la photo':'Ajouter une photo'}<input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" style="display:none"></label>${photoOk(u)?' <button class="btn sm sec" data-act="photoDel">Retirer la photo</button>':''}</div></div><h3 style="margin:1rem 0 0">Ou un avatar</h3>${avPicker(u)}</div>${pushCard(u)}
   <div class="card" style="max-width:480px;margin-top:1rem">${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <form data-form="profile"><div class="row"><div><label>Prénom</label><input name="prenom" value="${esc(pn(u).prenom)}" required></div><div><label>Nom</label><input name="nom" value="${esc(pn(u).nom)}" required></div></div>
   <label>E-mail</label><input value="${esc(u.email)}" disabled>
@@ -1593,7 +1597,7 @@ function demoSend(to,sujet,corps,replyTo){
 }
 
 /* --- Échanges avec le serveur (version hébergée) --- */
-async function pullInbox(){if(!SB||!tok)return;db.inbox=await rest('inbox?select=*&order=created_at.desc&limit=300')}
+async function pullInbox(){if(!SB||!tok)return;db.inbox=await rest('inbox?select=*&order=created_at.desc&limit=300');if(typeof pushSync==='function')pushSync()}
 async function sendMsg(to,sujet,corps,replyTo){
   if(SB){const n=await rpc('send_message',{p_to:to,p_sujet:sujet,p_corps:corps,p_reply_to:replyTo||null});await pullInbox();return n}
   return demoSend(to,sujet,corps,replyTo);
@@ -1993,7 +1997,7 @@ const A={
       archives:db.archives.map(a=>({ay:a.ay,date:a.date,releve:a.rows.find(r=>r.userId===id)})).filter(x=>x.releve)};
     await saveFile(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'mes-donnees-campus.json');
   },
-  async logout(m){if(SB){if(dirty)try{await flush()}catch(e){}dirty=false;try{if(tok)await sbRaw('/auth/v1/logout',{method:'POST'})}catch(e){}setTok(null);resetData()}setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:typeof m==='string'?m:''};go('')},
+  async logout(m){if(SB){if(dirty)try{await flush()}catch(e){}dirty=false;try{await pushDrop()}catch(e){}try{if(tok)await sbRaw('/auth/v1/logout',{method:'POST'})}catch(e){}setTok(null);resetData()}setS(null);ui={mod:'',app:'',fmod:'',fapp:'',open:false,msg:'',err:typeof m==='string'?m:''};go('')},
   resetPwd(t){const x=byId(db.users,t.dataset.id);if(!x||!canManage(me(),x.role))return;openModal(`<h2>Nouveau mot de passe — ${esc(x.nom)}</h2><form data-form="resetPwd" data-id="${x.id}"><label>Mot de passe provisoire</label><input name="pw" value="${randPw()}" minlength="10" required style="font-family:monospace"><p class="muted">Transmettez-le à la personne : elle pourra le changer dans « Mon profil ».</p><p class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
   setStatut(t){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)&&!canManage(me(),u.demande||u.role))return;
     if(t.dataset.v==='actif'){const r=document.querySelector(`[data-roleof="${u.id}"]`),g=document.querySelector(`[data-groupeof="${u.id}"]`),an=document.querySelector(`[data-anneeof="${u.id}"]`);if(an&&u.role!=='autre')u.annee=an.value;const mo=document.querySelector(`[data-modeof="${u.id}"]`);if(mo)u.mode=mo.value;const sv=document.querySelector(`[data-serviceof="${u.id}"]`);if(sv)u.service=sv.value;
@@ -2068,6 +2072,60 @@ const A={
   async reset(){if(!await ask('Effacer toutes les données et revenir à la démonstration ?'))return;
     db=await seed();save();A.logout()}
 };
+/* ========== Notifications push (téléphone / ordinateur, site fermé) ========== */
+const VAPID_PUB='BGJYOfDlA23hfApHby4Ym_WscPWRrV2LCVleCquxp0_k0h2jxLO6ThGmOEPH_g4k6O7uP0iyFm4A615KXeEgS90';
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const PUSH_OK=()=>SB&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=t=>{const p='='.repeat((4-t.length%4)%4),r=atob((t+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const b64e=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function swReg(){return (await navigator.serviceWorker.getRegistration())||await navigator.serviceWorker.register('sw.js')}
+async function pushSub(){if(!PUSH_OK())return null;const r=await navigator.serviceWorker.getRegistration();return r?await r.pushManager.getSubscription():null}
+async function pushState(){
+  if(!SB)return'demo';
+  if(isIOS&&!isStandalone())return'ios-install';
+  if(!PUSH_OK())return'unsupported';
+  if(Notification.permission==='denied')return'denied';
+  if(Notification.permission==='granted'&&await pushSub())return'on';
+  return'off';
+}
+async function pushSend(sub){const j=sub.toJSON();await rpc('push_register',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent.slice(0,160)})}
+async function pushDrop(){const sub=await pushSub();if(!sub)return;try{await rpc('push_unregister',{p_endpoint:sub.endpoint})}catch(e){}}
+let pushSynced=null;
+async function pushSync(){try{if(!tok||pushSynced===tok.uid)return;pushSynced=tok.uid;if(await pushState()==='on'){const sub=await pushSub();await pushSend(sub)}}catch(e){}}
+function pushCard(u){
+  if(!SB)return'';
+  const st=ui.pushSt||'';
+  const T={
+    '':['Vérification…',''],
+    'ios-install':['Sur iPhone / iPad, ajoutez d’abord le site à l’écran d’accueil.','<p class="muted">Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite le site depuis cette icône et revenez ici. (iOS 16.4 ou plus récent.)</p>'],
+    'unsupported':['Ce navigateur ne permet pas les notifications hors du site.','<p class="muted">Essayez avec Chrome, Edge, Firefox ou Safari à jour. La cloche reste disponible dans le site.</p>'],
+    'denied':['Les notifications sont bloquées pour ce site.','<p class="muted">Autorisez-les dans les réglages du navigateur (icône de cadenas à côté de l’adresse, puis « Notifications »), puis rechargez la page.</p>'],
+    'off':['Désactivées sur cet appareil.','<button class="btn sm" data-act="pushOn">Activer les notifications</button>'],
+    'on':['Activées sur cet appareil.','<button class="btn sm sec" data-act="pushTest">Tester l’affichage</button> <button class="btn sm sec" data-act="pushOff">Désactiver</button>']
+  }[st]||['',''];
+  return `<div class="card" style="max-width:480px;margin-top:1rem"><h2>Notifications sur cet appareil</h2><p class="muted" style="margin:0 0 .6rem">Recevez une alerte sur votre téléphone ou votre ordinateur quand il y a du nouveau, même si le site est fermé. Seuls l’expéditeur et l’objet s’affichent, jamais le contenu complet. Chaque appareil se règle séparément.</p><p><strong>${T[0]}</strong></p>${T[1]}${ui.pushErr?`<div class="err">${esc(ui.pushErr)}</div>`:''}</div>`;
+}
+async function pushRefresh(){const s=await pushState();if(ui.pushSt!==s){ui.pushSt=s;if(/-profil$/.test(location.hash.slice(1)))render()}}
+Object.assign(A,{
+  async pushOn(){ui.pushErr='';
+    try{const perm=await Notification.requestPermission();if(perm!=='granted'){ui.pushErr=perm==='denied'?'Autorisation refusée.':'Autorisation non accordée.';ui.pushSt=await pushState();return render()}
+      const reg=await swReg();await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription();
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+      await pushSend(sub);ui.pushSt='on'}
+    catch(e){ui.pushErr='Activation impossible : '+((e&&(e.msg||e.message))||'erreur')}
+    render()},
+  async pushOff(){ui.pushErr='';
+    try{const sub=await pushSub();if(sub){try{await rpc('push_unregister',{p_endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}ui.pushSt=await pushState()}
+    catch(e){ui.pushErr='Désactivation impossible.'}
+    render()},
+  async pushTest(){try{const reg=await navigator.serviceWorker.getRegistration();await reg.showNotification('Excellentia Campus',{body:'Voici à quoi ressemblent vos notifications.',icon:'icon-192.png',badge:'icon-192.png',tag:'test'})}catch(e){ui.pushErr='Affichage impossible.';render()}}
+});
+if(SB&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').then(()=>pushSync()).catch(()=>{})}catch(e){}}
+window.addEventListener('hashchange',()=>{if(SB&&/-profil$/.test(location.hash.slice(1)))pushRefresh()});
+if(SB)setTimeout(()=>pushRefresh(),0);
+
 Object.assign(A,{
   bell(){ui.bell=!ui.bell;render()},
   notifAll(){markRead(me(),null);render()},
