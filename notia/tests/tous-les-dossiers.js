@@ -13,6 +13,9 @@ const [d]=await Promise.all([p.waitForEvent('download',{timeout:20000}),p.click(
 ok('téléchargement depuis la ligne',/Attestation|Relev/i.test(execSync('pdftotext /tmp/dos_att.pdf -',{encoding:'utf8'})));
 await p.fill('[data-change=dq2]','Awa');await p.press('[data-change=dq2]','Tab');await p.waitForTimeout(300);
 ok('recherche',(await p.locator('table.vt tr').count())<=3);
+const opts=await p.locator('[data-change=dfy] option').count();ok('filtre par classe ('+(opts-1)+' classes)',opts>=2);
+await p.selectOption('[data-change=dfy]',{index:1});await p.waitForTimeout(300);
+const nf=await p.locator('table.vt tr').count();ok('filtre : moins de lignes',nf>1&&nf<n);
 await login('commercial@ecole.fr');await p.evaluate(()=>go('com-dossiers'));await p.waitForTimeout(400);
 ok('commercial : page accessible',(await p.innerText('.page')).includes('Tous les dossiers'));
 await login('rh@ecole.fr');ok('RH : pas de menu dossiers',!(await p.innerText('body')).includes('Tous les dossiers'));
