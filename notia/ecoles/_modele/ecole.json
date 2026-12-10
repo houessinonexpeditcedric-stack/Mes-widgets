@@ -1,0 +1,36 @@
+{
+  "slug": "a-remplir",
+  "app": "À_REMPLIR Nom de l'application (ex. Campus Dupont)",
+  "court": "À_REMPLIR Nom court (ex. Dupont)",
+  "nom": "À_REMPLIR Nom officiel de l'école",
+  "slogan": "À_REMPLIR Slogan ou phrase d'accroche",
+  "description": "À_REMPLIR Deux ou trois phrases de présentation de l'école (page d'accueil).",
+  "signataire": "La Direction",
+  "annees": [
+    "1re année",
+    "2e année"
+  ],
+  "formations": [
+    "À_REMPLIR Formation 1",
+    "À_REMPLIR Formation 2"
+  ],
+  "adresse": "À_REMPLIR Adresse postale complète",
+  "mentions": "À_REMPLIR Mentions légales du pied de page des PDF (n° de déclaration d'activité, SIRET, forme juridique…)",
+  "tel": "À_REMPLIR 00 00 00 00 00",
+  "email": "À_REMPLIR contact@exemple.fr",
+  "siteUrl": "À_REMPLIR https://www.exemple.fr/",
+  "cfa": "",
+  "couleurs": {
+    "p": "#176e6a",
+    "p2": "#0f5753",
+    "pl": "#e2f3f2",
+    "teal": "#39aaa6",
+    "or": "#fe9d2a",
+    "gold": "#f2b400"
+  },
+  "supabase": {
+    "url": "À_REMPLIR https://xxxx.supabase.co",
+    "key": "À_REMPLIR clé publique « publishable » (jamais la clé secrète)"
+  },
+  "vapidPublic": "À_REMPLIR clé publique des notifications push (voir le guide)"
+}

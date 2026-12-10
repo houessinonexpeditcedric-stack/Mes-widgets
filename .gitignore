@@ -4,3 +4,6 @@ app/build/
 local.properties
 .idea/
 *.iml
+
+# Sites construits pour d'autres écoles (générés par notia/tools/build.py)
+notia/dist/

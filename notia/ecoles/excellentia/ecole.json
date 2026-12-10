@@ -1,0 +1,47 @@
+{
+  "slug": "excellentia",
+  "app": "Excellentia Campus",
+  "court": "Excellentia",
+  "nom": "Excellentia Formation",
+  "slogan": "Une porte ouverte sur votre avenir…",
+  "description": "Acteur de la formation professionnelle à Toulouse depuis 2008, l'école accompagne salariés, entreprises, indépendants et demandeurs d'emploi grâce à des formations professionnelles, métiers et sur-mesure, ainsi qu'un centre de formation d'apprentis (CFA).",
+  "signataire": "La Direction",
+  "annees": [
+    "1re année",
+    "2e année"
+  ],
+  "formations": [
+    "TP Assistant Ressources Humaines",
+    "TP Gestionnaire de paie",
+    "TP Conseiller de vente",
+    "TP Négociateur technico-commercial",
+    "TP Formateur Professionnel d'Adultes",
+    "TP Assistant manager d'unité marchande",
+    "TP Manager d'établissement marchand",
+    "TP Agent de médiation, information, services",
+    "TP Employé polyvalent en restauration",
+    "Office Manager",
+    "Certification CléA Management",
+    "Anglais professionnel – préparation au TOEIC",
+    "Français langue étrangère (FLE)"
+  ],
+  "adresse": "3 chemin du Pigeonnier de la Cépière, 31100 Toulouse",
+  "mentions": "N° d'activité : 76310884731 - UAI 0313058F - Code NAF : 8559A - SIRET : 831 713 839 00023 - SARL au capital de 2000 € - RCS Toulouse",
+  "tel": "05 61 40 12 12",
+  "email": "contact@excellentia-formation.fr",
+  "siteUrl": "https://www.excellentia-formation.fr/",
+  "cfa": "CFA ExF Education",
+  "vapidPublic": "BGJYOfDlA23hfApHby4Ym_WscPWRrV2LCVleCquxp0_k0h2jxLO6ThGmOEPH_g4k6O7uP0iyFm4A615KXeEgS90",
+  "couleurs": {
+    "p": "#176e6a",
+    "p2": "#0f5753",
+    "pl": "#e2f3f2",
+    "teal": "#39aaa6",
+    "or": "#fe9d2a",
+    "gold": "#f2b400"
+  },
+  "supabase": {
+    "url": "https://jcunnmdeglsgqzgwbtzp.supabase.co",
+    "key": "sb_publishable_hM8xA5JSvhkmptJBDV9-UA__Xa1EjSY"
+  }
+}
