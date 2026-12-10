@@ -1326,14 +1326,22 @@ function drawModeleRel(doc,A){
   y+=22;
   pdfSignature(doc,A,y+4);
 }
-async function modeleDl(kind){
+const SAMPLE_CONV=t=>({type:t,entreprise:'Entreprise Exemple SARL',siret:'123 456 789 00012',repr:'Paul Durand',reprFn:'Gérant',eAdr:'10 rue de la République, 31000 Toulouse',tuteur:'Sophie Martin',tFn:'Responsable administrative',tMail:'s.martin@exemple.fr',tTel:'05 61 00 00 00',nom:'Martin',prenom:'Camille',sAdr:'5 avenue des Fleurs, 31200 Toulouse',sTel:'06 00 00 00 00',sMail:'camille.martin@exemple.fr',formation:(S().formations||[])[0]||'',debut:'2026-09-01',fin:t==='alternance'?'2028-08-31':'2026-10-23',heures:'35',modal:'Temps complet',rythme:t==='alternance'?'2 semaines en centre, 2 semaines en entreprise':'',lieu:'10 rue de la République, 31000 Toulouse',amen:'Aucun',grat:'Non',montant:'',avantages:'Titres-restaurant'});
+const BLANK_CONV=t=>({type:t,entreprise:'',siret:'',repr:'',reprFn:'',eAdr:'',tuteur:'',tFn:'',tMail:'',tTel:'',nom:'',prenom:'',sAdr:'',sTel:'',sMail:'',formation:'',debut:'',fin:'',heures:'',modal:'',rythme:'',lieu:'',amen:'',grat:'',montant:'',avantages:''});
+const MODELES={
+  att:{t:"Attestation d'inscription",f:'attestation_inscription',blank:drawModeleAtt,filled:(doc,A)=>{const f=(S().formations||[])[0]||'',u={nom:'Camille MARTIN',naissance:'2003-05-14',mode:'Alternance',groupe:f,annee:'1re année'};drawAttSnap(doc,A,{nom:u.nom,naissance:u.naissance,ay:curAy(),intro:attIntro(),body:attBody(u,false),end:ATT_END})}},
+  rel:{t:'Relevé de notes',f:'releve_de_notes',blank:drawModeleRel,filled:(doc,A)=>{const f=(S().formations||[])[0]||'';drawRel(doc,A,{nom:'Camille MARTIN',groupe:f,annee:'1re année',ay:curAy(),mode:'Alternance',titre:titreOf(f),valide:true,final:true,g:14.2,decision:'Admis(e)',profAvis:'Étudiante sérieuse et investie, bon travail tout au long de l\'année.',ms:[{nom:'Gestion',coef:3,avg:15,appr:'Très bon travail'},{nom:'Communication',coef:2,avg:13.5,appr:'Bonne progression'},{nom:'Droit du travail',coef:2,avg:12,appr:'Efforts à poursuivre'},{nom:'Anglais professionnel',coef:1,avg:16,appr:'Excellent niveau'}]})}},
+  stage:{t:'Convention de stage',f:'convention_de_stage',blank:(doc,A)=>convDraw(doc,A,BLANK_CONV('stage')),filled:(doc,A)=>convDraw(doc,A,SAMPLE_CONV('stage'))},
+  alt:{t:"Contrat / convention d'alternance",f:'convention_alternance',blank:(doc,A)=>convDraw(doc,A,BLANK_CONV('alternance')),filled:(doc,A)=>convDraw(doc,A,SAMPLE_CONV('alternance'))}
+};
+async function modeleDl(kind,filled){
+  const m=MODELES[kind];if(!m)return;
   toast('Génération du PDF…');
-  try{
-    const att=kind==='att';
-    await savePdf(await makePdf(att?"Modèle d'attestation d'inscription":'Modèle de relevé de notes',att?drawModeleAtt:drawModeleRel),att?'Modele_attestation_inscription.pdf':'Modele_releve_de_notes.pdf');
-  }catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}
+  try{await savePdf(await makePdf((filled?'Exemple rempli : ':'Modèle vierge : ')+m.t,filled?m.filled:m.blank),(filled?'Exemple_rempli_':'Modele_vierge_')+m.f+'.pdf')}
+  catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}
 }
-const modelesCard=()=>`<div class="card"><h2>Modèles vierges</h2><p class="muted">Modèles à imprimer et à remplir à la main, aux couleurs de l'école (logo, cachet, signature, filigrane). Ils n'ont ni numéro ni QR code : pour un document officiel vérifiable, émettez-le depuis l'application.</p><p class="actions"><button class="btn sec" data-act="modeleAtt">Modèle d'attestation d'inscription (PDF)</button><button class="btn sec" data-act="modeleRel">Modèle de relevé de notes (PDF)</button></p></div>`;
+const modelesCard=()=>`<div class="card"><h2>Modèles et exemples de documents</h2><p class="muted">Pour chaque document de l'école : un <b>modèle vierge</b> à imprimer et remplir à la main, et un <b>exemple déjà rempli</b> (données fictives) pour voir le résultat. Tous portent le logo, le cachet, la signature et le filigrane de l'école. Ils n'ont ni numéro ni QR code : pour un document officiel vérifiable, émettez-le depuis l'application.</p>
+<div class="tw"><table class="vt"><tr><th>Document</th><th>Modèle vierge</th><th>Exemple rempli</th></tr>${Object.entries(MODELES).map(([k,m])=>`<tr><td><b>${esc(m.t)}</b></td><td><button class="btn sm sec" data-act="modeleDl" data-k="${k}">Télécharger</button></td><td><button class="btn sm" data-act="modeleDl" data-k="${k}" data-f="1">Télécharger</button></td></tr>`).join('')}</table></div></div>`;
 function drawBull(doc,A,b){
   let y=pdfHeader(doc,A,'Bulletin de classe',`${b.f||'Toutes formations'} - ${b.an||'Toutes années'}${b.mo?' - '+b.mo:''} - ${curAy()}`);
   const n=b.mods.length,rest=doc.W-30-52-24,cw=n?Math.min(34,rest/n):0;
@@ -2184,7 +2192,7 @@ function pgDossiers(u){
   <input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="dq2" value="${esc(ui.dq2||'')}" style="margin-bottom:.6rem">
   <div class="row">${sel('groupe','Classe (formation)',vals('groupe'))}${sel('annee','Année',vals('annee'))}${sel('mode','Mode de formation',vals('mode'))}${sel('sexe','Sexe',['Femme','Homme'])}${sel('doc','Documents',[['sans-att',"Sans attestation d'inscription"],['sans-rel','Sans relevé de notes'],['sans-stage','Sans convention de stage'],['sans-contrat','Sans contrat / alternance'],['att',"Avec attestation d'inscription"],['rel','Avec relevé de notes'],['stage','Avec convention de stage'],['contrat','Avec contrat / alternance']],true)}</div>
   ${nf?`<p class="actions" style="margin-top:.6rem"><button class="btn sm sec" data-act="dfReset">Effacer les filtres (${nf})</button></p>`:''}</div>
-  <div class="card"><h2>${l.length} étudiant(s) <small class="muted">sur ${all.length}</small></h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'—')}${a.sexe?' · '+esc(a.sexe):''}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS)}</td><td>${dc(a,d=>isC(d)&&!isS(d))}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant ne correspond.</td></tr>'}</table></div></div>`;
+  <div class="card"><h2>${l.length} étudiant(s) <small class="muted">sur ${all.length}</small></h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'—')}${a.sexe?' · '+esc(a.sexe):''}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS)}</td><td>${dc(a,d=>isC(d)&&!isS(d))}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant ne correspond.</td></tr>'}</table></div></div>${modelesCard()}`;
 }
 function emisCard(u){
   const adm=u.role==='admin';let l=(db.docsEmis||[]).slice().sort((a,b)=>a.emis_at<b.emis_at?1:-1).filter(d=>adm||u.role==='apprenant'?true:d.emis_par===u.id),tot=l.length,q=(ui.eq||'').toLowerCase().trim();
@@ -2704,8 +2712,7 @@ const A={
     try{await savePdf(await makePdf(j.title,j.draw,j.opt),j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
   emisAll(){ui.eAll=true;render()},
   dfReset(){ui.df={};ui.dq2='';render()},
-  modeleAtt(){return modeleDl('att')},
-  modeleRel(){return modeleDl('rel')},
+  modeleDl(t){return modeleDl(t.dataset.k,!!t.dataset.f)},
   emisVerif(t){window.open(verifUrl(t.dataset.id),'_blank','noopener')},
   emisAnnulAsk(t){if(me().role!=='admin')return;const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;
     openModal(`<h2>Annuler ce document ?</h2><p><b>${esc(d.numero)}</b> — ${esc(d.nom)} (${esc(DOC_TYPES[d.type]||d.type)}).<br>La page de vérification indiquera que ce document est annulé. Cette action est définitive.</p><div class="err" id="anErr" style="display:none"></div>
