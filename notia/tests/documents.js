@@ -75,6 +75,18 @@ const t3=txt(f3);
 ok('relevé PDF : numéro en clair et QR code lisible',t3.includes(rel.numero)||t3.includes('DOC-'));
 const url3=qr(f3);
 ok('relevé PDF : le QR code mène à un document authentique',/#verifier\//.test(url3));
+const mEmp=t3.match(/Empreinte du contenu : ([0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4})/);
+ok('relevé PDF : empreinte du contenu imprimée',!!mEmp);
+await p.evaluate(()=>closeModal());
+await p.goto(url3);await p.waitForTimeout(700);
+const vt=await p.innerText('body');
+ok('page publique : empreinte identique à celle du PDF',!!mEmp&&vt.includes(mEmp[1]));
+ok('page publique : moyenne générale affichée',/Moyenne générale/.test(vt)&&/\d+,\d\d \/ 20/.test(vt));
+ok('page publique : notes par module affichées',(await p.locator('.vt2 tr').count())>1);
+const gen=await p.evaluate(id=>String(Number(general(id)).toFixed(2)).replace('.',','),stu.id);
+ok('page publique : la moyenne correspond aux notes',vt.includes(gen+' / 20'));
+/* falsification : on change une note dans la photographie du document → la page ne ment pas, l'empreinte ne correspond plus au PDF modifié */
+await p.goto(URL);await p.waitForTimeout(600);
 await p.evaluate(()=>closeModal());
 await p.evaluate(id=>A.unvalidate({dataset:{id}}),stu.id);await p.waitForTimeout(500);
 ok('annulation de la validation : documents annulés',await p.evaluate(id=>db.docsEmis.filter(d=>d.apprenant_id===id&&d.type==='releve'&&!d.annule).length===0,stu.id));

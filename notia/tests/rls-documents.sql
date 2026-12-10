@@ -51,7 +51,10 @@ select 'documents intacts (attendu 3):', count(*) from documents_emis;
 -- Public (sans compte) : vérification par identifiant uniquement
 set role anon;
 select 'public : document trouvé (attendu t Ecole Test Awa D releve):', r->>'trouve', r->>'ecole', r->>'nom', r->>'type' from (select public.verifier_document(:'did') r) q;
-select 'public : aucune donnée sensible (attendu clés sans contenu/notes):', (select string_agg(k, ',' order by k) from jsonb_object_keys(public.verifier_document(:'did')) k);
+select 'public : clés renvoyées (attendu annule,annule_at,ecole,emis_at,empreinte,nom,numero,resume,trouve,type):', (select string_agg(k, ',' order by k) from jsonb_object_keys(public.verifier_document(:'did')) k);
+select 'public : empreinte SHA-256 de 64 caractères hexadécimaux (attendu t):', (r->>'empreinte') ~ '^[0-9a-f]{64}$' from (select public.verifier_document(:'did') r) q;
+select 'public : le résumé donne la moyenne et les modules (attendu t t):', (r->'resume') ? 'moyenne', jsonb_typeof(r->'resume'->'modules') = 'array' from (select public.verifier_document(:'did') r) q;
+select 'public : le résumé ne contient pas de données privées (attendu clés):', (select string_agg(k, ',' order by k) from jsonb_object_keys(public.verifier_document(:'did')->'resume') k);
 select 'public : inconnu (attendu f):', public.verifier_document('00000000-0000-0000-0000-000000000000')->>'trouve';
 select 'public : identifiant invalide (attendu f):', public.verifier_document('pas-un-uuid')->>'trouve';
 select 'public : recherche par numéro impossible (attendu f):', public.verifier_document(:'n1')->>'trouve';

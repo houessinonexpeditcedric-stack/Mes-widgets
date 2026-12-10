@@ -832,7 +832,7 @@ grant execute on function public.launch_presence(text, int), public.close_presen
 -- Principe :
 --  * chaque document émis par l'administration est enregistré ici avec un numéro lisible (DOC-2026-00123)
 --    et une photographie (« contenu ») de ce qui a été émis ;
---  * le PDF porte un QR code vers la page de vérification ; cette page ne donne QUE : nom, type, date, école, statut ;
+--  * le PDF porte un QR code vers la page de vérification ; cette page donne : nom, type, date, école, statut, chiffres clés (moyenne, notes par module) et l'empreinte du contenu ;
 --  * personne ne peut créer, modifier ou supprimer un document directement : tout passe par les fonctions ci-dessous.
 
 create table if not exists public.doc_compteurs (annee int primary key, n int not null default 0);
@@ -849,10 +849,13 @@ create table if not exists public.documents_emis (
   emis_par_nom text,
   ecole text not null default '',                    -- nom de l'école au moment de l'émission
   contenu jsonb not null default '{}'::jsonb,        -- notes, année, formation… (photographie du document)
+  empreinte text,                                    -- empreinte numérique (SHA-256) du contenu : détecte toute modification
   annule boolean not null default false,
   annule_at timestamptz,
   annule_motif text
 );
+alter table public.documents_emis add column if not exists empreinte text;
+update public.documents_emis set empreinte = encode(sha256(convert_to(contenu::text, 'UTF8')), 'hex') where empreinte is null;
 create index if not exists documents_emis_app_idx on public.documents_emis (apprenant_id, emis_at desc);
 alter table public.documents_emis enable row level security;
 
@@ -871,7 +874,7 @@ create policy docsemis_select on public.documents_emis for select to authenticat
 create or replace function public.emettre_document(p_apprenant uuid, p_type text, p_contenu jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me_role text := public.my_role(); stu record; an int := extract(year from (now() at time zone 'Europe/Paris'))::int;
-        cnt int; sch text; d record; nm text; doc_id uuid; num text;
+        cnt int; sch text; d record; nm text; doc_id uuid; num text; emp text;
 begin
   if me_role is null then raise exception 'Connexion requise'; end if;
   if p_type not in ('releve', 'attestation') then raise exception 'Type de document inconnu'; end if;
@@ -885,14 +888,15 @@ begin
    where apprenant_id = p_apprenant and type = p_type and contenu = p_contenu and not annule and emis_par = auth.uid()
      and emis_at > now() - interval '10 minutes' order by emis_at desc limit 1;
   if found then return jsonb_build_object('id', d.id, 'numero', d.numero, 'emis_at', d.emis_at, 'nouveau', false); end if;
+  emp := encode(sha256(convert_to(p_contenu::text, 'UTF8')), 'hex');
   insert into public.doc_compteurs(annee, n) values (an, 1) on conflict (annee) do update set n = public.doc_compteurs.n + 1 returning doc_compteurs.n into cnt;
   num := 'DOC-' || an || '-' || lpad(cnt::text, 5, '0');
   select coalesce(data->>'nom', '') into nm from public.profiles where id = auth.uid();
   select coalesce(data->>'nom', '') into sch from public.settings where key = 'main';
-  insert into public.documents_emis(numero, apprenant_id, nom, type, emis_par, emis_par_nom, ecole, contenu)
-  values (num, p_apprenant, coalesce(stu.data->>'nom', ''), p_type, auth.uid(), nm, coalesce(sch, ''), p_contenu)
+  insert into public.documents_emis(numero, apprenant_id, nom, type, emis_par, emis_par_nom, ecole, contenu, empreinte)
+  values (num, p_apprenant, coalesce(stu.data->>'nom', ''), p_type, auth.uid(), nm, coalesce(sch, ''), p_contenu, emp)
   returning id into doc_id;
-  return jsonb_build_object('id', doc_id, 'numero', num, 'emis_at', now(), 'nouveau', true);
+  return jsonb_build_object('id', doc_id, 'numero', num, 'emis_at', now(), 'nouveau', true, 'empreinte', emp);
 end $$;
 
 -- Annuler un document (Direction) : la page de vérification l'indiquera
@@ -906,16 +910,26 @@ begin
 end $$;
 
 -- Page publique de vérification : accessible SANS compte, uniquement avec l'identifiant (UUID) du QR code.
--- Ne renvoie jamais les notes ni aucune autre donnée.
+-- Elle renvoie les informations d'identité du document et ses chiffres clés (formation, année, moyenne, notes par module),
+-- pour que la personne qui vérifie puisse les comparer avec le document qu'elle a en main (une note modifiée se voit tout de suite).
 create or replace function public.verifier_document(p_id text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare d record; u uuid;
+declare d record; u uuid; res jsonb;
 begin
   begin u := p_id::uuid; exception when others then return jsonb_build_object('trouve', false); end;
-  select numero, type, emis_at, ecole, nom, annule, annule_at into d from public.documents_emis where id = u;
+  select numero, type, emis_at, ecole, nom, annule, annule_at, contenu, empreinte into d from public.documents_emis where id = u;
   if not found then return jsonb_build_object('trouve', false); end if;
+  if d.type = 'releve' then
+    res := jsonb_build_object('formation', d.contenu->>'groupe', 'annee_etudes', d.contenu->>'annee', 'annee', d.contenu->>'ay',
+             'moyenne', d.contenu->'g',
+             'modules', coalesce((select jsonb_agg(jsonb_build_object('nom', m->>'nom', 'coef', m->'coef', 'avg', m->'avg'))
+                                    from jsonb_array_elements(case when jsonb_typeof(d.contenu->'ms') = 'array' then d.contenu->'ms' else '[]'::jsonb end) m), '[]'::jsonb));
+  else
+    res := jsonb_build_object('annee', d.contenu->>'ay');
+  end if;
   return jsonb_build_object('trouve', true, 'numero', d.numero, 'type', d.type, 'emis_at', d.emis_at, 'ecole', d.ecole,
-                            'nom', d.nom, 'annule', d.annule, 'annule_at', d.annule_at);
+                            'nom', d.nom, 'annule', d.annule, 'annule_at', d.annule_at,
+                            'empreinte', coalesce(d.empreinte, encode(sha256(convert_to(d.contenu::text, 'UTF8')), 'hex')), 'resume', res);
 end $$;
 
 revoke all on function public.emettre_document(uuid, text, jsonb), public.annuler_document(uuid, text), public.verifier_document(text) from public, anon, authenticated;

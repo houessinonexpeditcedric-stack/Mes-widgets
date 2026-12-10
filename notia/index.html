@@ -52,6 +52,8 @@ td.n,th.n{text-align:right}
 .bellbar{position:sticky;top:0;z-index:12;display:flex;justify-content:flex-end;align-items:center;height:54px;padding:0 1.4rem;pointer-events:none}
 .bell{position:relative;background:#fff;border:1px solid var(--bd);color:var(--p);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1);pointer-events:auto;padding:0}
 .srbtn{background:#fff;border:1px solid var(--bd);color:var(--p);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1);pointer-events:auto;padding:0;margin-right:.6rem}.mbar .srbtn{margin:0 0 0 auto;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;width:38px;height:38px;box-shadow:none}.mbar .srbtn+.bell{margin-left:.5rem}.sres h4{margin:.8rem 0 .2rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu,#667085)}.sres .nr{width:100%}.pcard{border:1px solid var(--bd);border-radius:12px;padding:.8rem 1rem;margin:.6rem 0;background:#fff}.pcard.open{border-color:var(--p);box-shadow:0 0 0 2px var(--pl)}.pcard .bigsign{font-size:1.1rem;padding:.8rem 1.4rem}.pcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:.8rem}.pcal .ph{text-align:center;font-size:.75rem;color:#667085;text-transform:uppercase}.pcd{border:1px solid var(--bd);background:#fff;border-radius:10px;min-height:56px;padding:.25rem .15rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font:inherit;color:inherit}.pcd .pn{font-weight:600;font-size:.85rem}.pcd .pm{font-size:.95rem;font-weight:800;letter-spacing:.05em;min-height:1.2rem}.pcd.out{opacity:.4}.pcd.td{outline:2px solid var(--or)}.pcd.sel{box-shadow:0 0 0 2px var(--p)}.pcd.ok{background:var(--gb);color:var(--g)}.pcd.ko{background:var(--rb);color:var(--r)}.pcd.open{background:var(--ob);color:var(--o)}.pcd.none{background:#eef0f3;color:#667085}.pcd.fut{background:#f4f9f9}.plg{display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;margin:.6rem 0 0}.lk-ok{color:var(--g)}.lk-ko{color:var(--r)}.lk-open{color:var(--o)}.lk-none{color:#667085}
+.vt2{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.88rem}.vt2 th,.vt2 td{border-bottom:1px solid var(--bd);padding:.35rem .4rem;text-align:left}.vt2 th:nth-child(n+2),.vt2 td:nth-child(n+2){text-align:right}
+.vemp{background:#f4f7f9;border-radius:8px;padding:.6rem .8rem;margin:.8rem 0 0;font-size:.9rem;text-align:center}
 .vwrap{min-height:100vh;display:grid;place-items:start center;padding:2rem 1rem;background:var(--bg)}.vbox{background:#fff;border:1px solid var(--bd);border-radius:16px;max-width:560px;width:100%;padding:1.6rem 1.4rem;box-shadow:0 4px 18px rgba(0,0,0,.06)}.vhead{display:flex;align-items:center;gap:.7rem;margin-bottom:.6rem}.vhead .logo,.vhead .logo-ph{width:44px;height:44px;border-radius:50%}.vbox h1{font-size:1.25rem;margin:.2rem 0 1rem}.vres{border-radius:12px;padding:1.2rem;text-align:center}.vres.ok{background:var(--gb);color:var(--g)}.vres.ko{background:var(--rb);color:var(--r)}.vres .vi{font-size:2.6rem;font-weight:800;line-height:1}.vres h2{margin:.4rem 0}.vres p{color:var(--tx);margin:.4rem 0}.vres dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem .9rem;text-align:left;margin:1rem 0 0;color:var(--tx)}.vres dt{color:var(--mu)}.vres dd{margin:0;font-weight:600}
 .pst{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}
 .mbar .bell{margin-left:auto;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;width:38px;height:38px;box-shadow:none;font-size:1rem}
@@ -1143,7 +1145,7 @@ class PdfDoc{
       P.push(`${this.X(x+c*ms)} ${this.Y(y+(r+1)*ms)} ${((e-c)*ms*k).toFixed(2)} ${(ms*k).toFixed(2)} re`);c=e}}
     this.ops.push(`q 0 0 0 rg ${P.join(' ')} f Q`);
   }
-  verifyBlock(url,numero){
+  verifyBlock(url,numero,emp){
     const x=15,sz=24,y=this.H-48,tx=x+sz+6;
     this.rect(x-2,y-2,sz+4,sz+4,{fill:'#ffffff'});
     this.qr(url,x,y,sz);
@@ -1152,6 +1154,7 @@ class PdfDoc{
     let yy=y+8.5;
     this.wrap("Scannez le QR code pour vérifier que ce document a bien été émis par l'établissement, ou ouvrez l'adresse suivante :",84,7.5,false).forEach(l=>{this.text(l,tx,yy,{size:7.5,color:'#475467'});yy+=3.4});
     this.wrap(url,84,6.5,false).forEach(l=>{this.text(l,tx,yy,{size:6.5,color:'#667085'});yy+=3});
+    if(emp){yy+=1.2;this.text('Empreinte du contenu : '+emp,tx,yy,{size:7,bold:true,color:'#176e6a'})}
   }
   footers(s,numbers){
     const n=this.pages.length;
@@ -1300,7 +1303,7 @@ async function makePdf(title,draw,opt={}){
   const A={logo:await prepImg(S().logo),logoDoc:await prepImg(docLogo(),1500),sig:await prepImg(S().signature)};
   const doc=new PdfDoc(!!opt.landscape);doc.title=title;if(opt.date)doc.dateStr=opt.date;
   draw(doc,A);
-  if(opt.verify){doc.ops=doc.pages[doc.pages.length-1];doc.verifyBlock(opt.verify.url,opt.verify.numero)}
+  if(opt.verify){doc.ops=doc.pages[doc.pages.length-1];doc.verifyBlock(opt.verify.url,opt.verify.numero,opt.verify.emp)}
   doc.footers(S(),opt.numbers!==false);
   return doc.blob();
 }
@@ -2027,15 +2030,38 @@ function pgPresence(u){
 /* ========== Documents officiels émis (relevés, attestations) : numéro, QR code, vérification publique ========== */
 const DOC_TYPES={releve:'Relevé de notes',attestation:"Attestation d'inscription"};
 const verifUrl=id=>appUrl()+'#verifier/'+id;
+
+function sha256hex(str){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b=new TextEncoder().encode(str),l=b.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(b);m[l]=0x80;
+  const dv=new DataView(m.buffer);dv.setUint32(n-8,Math.floor(l*8/4294967296));dv.setUint32(n-4,(l*8)>>>0);
+  let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const w=new Array(64);
+  const R=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=R(w[i-15],7)^R(w[i-15],18)^(w[i-15]>>>3),c=R(w[i-2],17)^R(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+a+w[i-7]+c)>>>0}
+    let [a,bb,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){const t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&bb)^(a&c)^(bb&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=bb;bb=a;a=(t1+t2)>>>0}
+    H=[a,bb,c,d,e,f,g,h].map((x,i)=>(H[i]+x)>>>0);
+  }
+  return H.map(x=>x.toString(16).padStart(8,'0')).join('');
+}
+const empFmt=h=>h?String(h).slice(0,12).toUpperCase().replace(/(.{4})(?=.)/g,'$1-'):'';
+const empOf=d=>d.empreinte||sha256hex(JSON.stringify(d.contenu||{}));
+function resumeOf(d){
+  const c=d.contenu||{};
+  return d.type==='releve'?{formation:c.groupe||'',annee_etudes:c.annee||'',annee:c.ay||'',moyenne:c.g==null?null:c.g,modules:(c.ms||[]).map(m=>({nom:m.nom,coef:m.coef,avg:m.avg}))}:{annee:c.ay||''};
+}
 const fmtIso=iso=>iso?new Date(iso).toLocaleDateString('fr-FR'):'';
 const emisFor=(aid,type,pred)=>(db.docsEmis||[]).filter(x=>x.apprenant_id===aid&&x.type===type&&!x.annule&&(!pred||pred(x))).sort((a,b)=>a.emis_at<b.emis_at?1:-1)[0];
 const emisJob=d=>({title:DOC_TYPES[d.type],name:`${d.type==='releve'?'Releve':'Attestation'}_${fslug(d.nom)}_${d.numero}.pdf`,
   draw:(doc,A)=>d.type==='releve'?drawRel(doc,A,d.contenu):drawAttSnap(doc,A,d.contenu),
-  opt:{verify:{numero:d.numero,url:verifUrl(d.id)},date:fmtIso(d.emis_at)}});
+  opt:{verify:{numero:d.numero,url:verifUrl(d.id),emp:empFmt(empOf(d))},date:fmtIso(d.emis_at)}});
 async function pullEmis(){
   if(!SB||!tok)return;
-  try{db.docsEmis=await rest('documents_emis?select=id,numero,apprenant_id,nom,type,emis_at,emis_par_nom,ecole,contenu,annule,annule_motif&order=emis_at.desc&limit=300')}
-  catch(e){db.docsEmis=db.docsEmis||[]}
+  const q=c=>rest('documents_emis?select=id,numero,apprenant_id,nom,type,emis_at,emis_par_nom,ecole,contenu,annule,annule_motif'+c+'&order=emis_at.desc&limit=300');
+  try{db.docsEmis=await q(',empreinte')}
+  catch(e){try{db.docsEmis=await q('')}catch(e2){db.docsEmis=db.docsEmis||[]}}
 }
 /* Émission : seules la Direction (relevés et attestations) et le personnel habilité (attestations) peuvent émettre */
 function demoIssue(by,aid,type,contenu,dedupe){
@@ -2043,7 +2069,7 @@ function demoIssue(by,aid,type,contenu,dedupe){
   const cj=JSON.stringify(contenu);
   if(dedupe){const x=(db.docsEmis||[]).find(d=>d.apprenant_id===aid&&d.type===type&&!d.annule&&d.emis_par===by.id&&JSON.stringify(d.contenu)===cj&&Date.now()-new Date(d.emis_at)<600000);if(x)return x}
   const an=new Date().getFullYear();db.docCnt=db.docCnt||{};db.docCnt[an]=(db.docCnt[an]||0)+1;
-  const d={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():uid()+uid(),numero:'DOC-'+an+'-'+String(db.docCnt[an]).padStart(5,'0'),apprenant_id:aid,nom:stu.nom,type,emis_at:nowIso(),emis_par:by.id,emis_par_nom:by.nom,ecole:S().nom||'',contenu,annule:false,annule_motif:''};
+  const d={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():uid()+uid(),numero:'DOC-'+an+'-'+String(db.docCnt[an]).padStart(5,'0'),apprenant_id:aid,nom:stu.nom,type,emis_at:nowIso(),emis_par:by.id,emis_par_nom:by.nom,ecole:S().nom||'',contenu,empreinte:sha256hex(JSON.stringify(contenu)),annule:false,annule_motif:''};
   db.docsEmis.push(d);return d;
 }
 async function emitDoc(sp){
@@ -2082,11 +2108,16 @@ async function verifyLoad(id){
   try{
     let r;
     if(SB)r=await rpc('verifier_document',{p_id:id},false);
-    else{const d=(db.docsEmis||[]).find(x=>x.id===id);r=d?{trouve:true,numero:d.numero,type:d.type,emis_at:d.emis_at,ecole:d.ecole,nom:d.nom,annule:d.annule,annule_at:d.annule_at||null}:{trouve:false}}
+    else{const d=(db.docsEmis||[]).find(x=>x.id===id);r=d?{trouve:true,numero:d.numero,type:d.type,emis_at:d.emis_at,ecole:d.ecole,nom:d.nom,annule:d.annule,annule_at:d.annule_at||null,empreinte:empOf(d),resume:resumeOf(d)}:{trouve:false}}
     ui.vf={id,st:r&&r.trouve?'ok':'ko',r};
   }catch(e){ui.vf={id,st:'err',msg:e.msg||'Vérification impossible pour le moment.'}}
   if(/^#verifier\//.test(location.hash))render();
 }
+function vContent(r){const x=r.resume||{};
+  if(r.type==='releve')return `${x.formation?`<dt>Formation</dt><dd>${esc(x.formation)}${x.annee_etudes?' · '+esc(x.annee_etudes):''}</dd>`:''}${x.annee?`<dt>Année scolaire</dt><dd>${esc(x.annee)}</dd>`:''}<dt>Moyenne générale</dt><dd><b>${x.moyenne==null?'—':String(Number(x.moyenne).toFixed(2)).replace('.',',')+' / 20'}</b></dd>`;
+  return x.annee?`<dt>Année scolaire</dt><dd>${esc(x.annee)}</dd>`:''}
+function vTable(r){const m=(r.resume||{}).modules;if(r.type!=='releve'||!m||!m.length)return '';
+  return `<table class="vt2"><tr><th>Module</th><th>Coef.</th><th>Moyenne</th></tr>${m.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.coef)}</td><td><b>${x.avg==null?'—':String(Number(x.avg).toFixed(2)).replace('.',',')}</b></td></tr>`).join('')}</table>`}
 function pgVerify(){
   const v=ui.vf||{st:'load'},r=v.r||{},s=S();
   let body;
@@ -2096,9 +2127,9 @@ function pgVerify(){
   else if(r.annule)body=`<div class="vres ko"><div class="vi">✗</div><h2>Document annulé</h2><p>Ce document a été annulé par ${esc(r.ecole||'l\'établissement')}${r.annule_at?' le '+esc(fmtIso(r.annule_at)):''}. Il n'est plus valable.</p>
     <dl><dt>Étudiant</dt><dd>${esc(r.nom)}</dd><dt>Document</dt><dd>${esc(DOC_TYPES[r.type]||r.type)}</dd><dt>Numéro</dt><dd>${esc(r.numero)}</dd></dl></div>`;
   else body=`<div class="vres ok"><div class="vi">✓</div><h2>Document authentique</h2><p>Document authentique émis par <b>${esc(r.ecole||s.nom||'l\'établissement')}</b> le <b>${esc(fmtIso(r.emis_at))}</b>.</p>
-    <dl><dt>Étudiant</dt><dd>${esc(r.nom)}</dd><dt>Document</dt><dd>${esc(DOC_TYPES[r.type]||r.type)}</dd><dt>Numéro</dt><dd>${esc(r.numero)}</dd></dl></div>`;
+    <dl><dt>Étudiant</dt><dd>${esc(r.nom)}</dd><dt>Document</dt><dd>${esc(DOC_TYPES[r.type]||r.type)}</dd><dt>Numéro</dt><dd>${esc(r.numero)}</dd>${vContent(r)}</dl>${vTable(r)}<p class="vemp">Empreinte du contenu : <b>${esc(empFmt(r.empreinte))}</b><br><small>Elle doit être identique à celle imprimée sur le document.</small></p></div>`;
   return `<main class="vwrap"><div class="vbox"><div class="vhead">${logo('logo')}<b>${esc(s.nom||APP)}</b></div><h1>Vérification d'un document</h1>${body}
-  <p class="muted" style="font-size:.82rem;margin-top:1.2rem">Cette page confirme l'existence du document et rappelle son numéro, son type, sa date d'émission et le nom de l'étudiant. Comparez ces informations avec celles du document que vous avez en main. Les notes et les autres données personnelles ne sont jamais affichées.</p>${siteUrl()?`<p style="text-align:center;margin:.8rem 0 0"><a href="${esc(siteUrl())}" rel="noopener">Site de l'école</a></p>`:''}</div></main>`;
+  <p class="muted" style="font-size:.82rem;margin-top:1.2rem">Cette page confirme l'existence du document et rappelle son numéro, son type, sa date d'émission, le nom de l'étudiant et, pour un relevé, les notes enregistrées par l'école. Si l'une de ces informations diffère de celles du document que vous avez en main, ou si l'empreinte est différente, le document a été modifié. Comparez ces informations avec celles du document que vous avez en main. Les notes et les autres données personnelles ne sont jamais affichées.</p>${siteUrl()?`<p style="text-align:center;margin:.8rem 0 0"><a href="${esc(siteUrl())}" rel="noopener">Site de l'école</a></p>`:''}</div></main>`;
 }
 
 /* --- Cloche et panneau --- */
