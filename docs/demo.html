@@ -197,6 +197,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 #modal .box{background:#fff;border-radius:12px;padding:1.2rem;width:100%;max-width:640px}
 #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:.6em 1.1em;border-radius:8px;z-index:60;display:none}
 /* relevé */
+.pvwrap iframe{width:100%;height:68vh;border:1px solid var(--bd);border-radius:8px;background:#f4f6fa}
 .rel{background:#fff var(--wm,none);border:1px solid var(--bd);border-radius:12px;padding:1.5rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rel .hd{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:3px solid var(--p);padding-bottom:.8rem;margin-bottom:1rem;flex-wrap:wrap}
 .rel .hd .logo{height:64px}.rel .hd .logodoc{height:58px;max-width:100%;object-fit:contain;margin-bottom:.2rem}
@@ -379,7 +380,7 @@ async function hash(p){
   catch(e){let h=5381;for(const c of 'ns20|'+p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'x'+h}
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
-function openModal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('open');document.body.classList.add('mopen')}
+function openModal(h){$('#mbox').style.maxWidth='';$('#mbox').innerHTML=h;$('#modal').classList.add('open');document.body.classList.add('mopen')}
 function ask(msg){return new Promise(r=>{openModal(`<h2>Confirmation</h2><p style="white-space:pre-line">${esc(msg)}</p><p class="actions"><button class="btn ko" id="qy">Confirmer</button><button class="btn sec" id="qn">Annuler</button></p>`);$('#qy').onclick=()=>{closeModal();r(true)};$('#qn').onclick=()=>{closeModal();r(false)}})}
 function closeModal(){$('#modal').classList.remove('open');document.body.classList.remove('mopen')}
 const CANPRINT=window.self===window.top;
@@ -1341,7 +1342,7 @@ async function modeleDl(kind,filled){
   catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}
 }
 const modelesCard=()=>`<div class="card"><h2>Modèles et exemples de documents</h2><p class="muted">Pour chaque document de l'école : un <b>modèle vierge</b> à imprimer et remplir à la main, et un <b>exemple déjà rempli</b> (données fictives) pour voir le résultat. Tous portent le logo, le cachet, la signature et le filigrane de l'école. Ils n'ont ni numéro ni QR code : pour un document officiel vérifiable, émettez-le depuis l'application.</p>
-<div class="tw"><table class="vt"><tr><th>Document</th><th>Modèle vierge</th><th>Exemple rempli</th></tr>${Object.entries(MODELES).map(([k,m])=>`<tr><td><b>${esc(m.t)}</b></td><td><button class="btn sm sec" data-act="modeleDl" data-k="${k}">Télécharger</button></td><td><button class="btn sm" data-act="modeleDl" data-k="${k}" data-f="1">Télécharger</button></td></tr>`).join('')}</table></div></div>`;
+<div class="tw"><table class="vt"><tr><th>Document</th><th>Modèle vierge</th><th>Exemple rempli</th></tr>${Object.entries(MODELES).map(([k,m])=>`<tr><td><b>${esc(m.t)}</b></td><td><button class="btn sm sec" data-act="modeleView" data-k="${k}">Voir</button> <button class="btn sm sec" data-act="modeleDl" data-k="${k}">Télécharger</button></td><td><button class="btn sm sec" data-act="modeleView" data-k="${k}" data-f="1">Voir</button> <button class="btn sm" data-act="modeleDl" data-k="${k}" data-f="1">Télécharger</button></td></tr>`).join('')}</table></div></div>`;
 function drawBull(doc,A,b){
   let y=pdfHeader(doc,A,'Bulletin de classe',`${b.f||'Toutes formations'} - ${b.an||'Toutes années'}${b.mo?' - '+b.mo:''} - ${curAy()}`);
   const n=b.mods.length,rest=doc.W-30-52-24,cw=n?Math.min(34,rest/n):0;
@@ -1385,6 +1386,15 @@ async function saveFile(blob,name){
   toast("Téléchargement indisponible dans cet aperçu : utilisez l'adresse hébergée");
 }
 const savePdf=saveFile;
+/* Aperçu d'un document (PDF ou image) avant de le télécharger */
+let _pv=null;
+function previewBlob(blob,title,name){
+  if(_pv&&_pv.url)URL.revokeObjectURL(_pv.url);
+  const url=URL.createObjectURL(blob);_pv={blob,name,url};
+  openModal(`<h2>${esc(title)}</h2><div class="pvwrap">${/^image\//.test(blob.type)?`<img src="${url}" alt="Aperçu" style="max-width:100%;display:block;margin:auto">`:`<iframe src="${url}" title="Aperçu du document"></iframe>`}</div><p class="muted" style="font-size:.85rem">Sur téléphone, seule la première page peut s'afficher ici : utilisez « Ouvrir dans un nouvel onglet » pour tout voir.</p><p class="actions"><button class="btn" data-act="prevDl">Télécharger</button><a class="btn sec" href="${url}" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a><button class="btn sec" data-act="close">Fermer</button></p>`);
+  $('#mbox').style.maxWidth='920px';
+}
+const docBlob=d=>{const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:d.data.slice(5,d.data.indexOf(';'))})};
 
 function relData(aid){
   const u=byId(db.users,aid),ms=moduleAvgs(aid).filter(x=>x.avg!=null);
@@ -1436,7 +1446,7 @@ const kb=n=>n<1024?n+' o':n<1048576?Math.round(n/1024)+' Ko':(n/1048576).toFixed
 function docTable(u,del){
   const l=db.docs.filter(d=>!isDos(d)&&docSee(d,u));
   return `<div class="tw"><table class="vt"><tr><th>Document</th><th>Catégorie</th><th>Destinataires</th><th>Ajouté le</th><th></th></tr>
-  ${l.map(d=>`<tr><td><b>${esc(d.nom)}</b><br><small class="muted">${esc(d.name)} · ${kb(d.size)}</small></td><td>${esc(d.cat)}</td><td>${esc(DOC_AUD[d.aud])}</td><td>${esc(fmtDate(d.date))}</td><td class="actions"><button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>${del?`<button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document disponible pour le moment.</td></tr>'}</table></div>`;
+  ${l.map(d=>`<tr><td><b>${esc(d.nom)}</b><br><small class="muted">${esc(d.name)} · ${kb(d.size)}</small></td><td>${esc(d.cat)}</td><td>${esc(DOC_AUD[d.aud])}</td><td>${esc(fmtDate(d.date))}</td><td class="actions"><button class="btn sm sec" data-act="docView" data-id="${d.id}">Voir</button> <button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>${del?`<button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document disponible pour le moment.</td></tr>'}</table></div>`;
 }
 const DOS_TYPES=['Convention de stage','Contrat d\'alternance','Attestation de l\'entreprise','Pièce administrative','Autre'];
 const DOS_ST=['À signer','Signée','Terminée'];
@@ -1446,7 +1456,7 @@ const canSign=u=>!!u&&(u.role==='admin'||(u.peutSign===true&&CONV_ROLES.includes
 const canConv=u=>!!u&&(u.role==='admin'||(u.peutConv===true&&CONV_ROLES.includes(u.role)));
 const canDos=u=>!!u&&(u.role==='admin'||u.role==='commercial'||canConv(u));
 function dosTable(id,edit){const l=dosOf(id);
-  return `<div class="tw"><table class="vt"><tr><th>Document</th><th>Entreprise / tuteur</th><th>Période</th><th>Statut</th><th></th></tr>${l.map(d=>`<tr><td><b>${esc(d.type||d.nom)}</b><br><small class="muted">${d.size?esc(d.name)+' · '+kb(d.size):'Sans fichier pour le moment'}</small></td><td>${esc(d.entreprise||'—')}${d.tuteur?'<br><small class="muted">Tuteur : '+esc(d.tuteur)+'</small>':''}</td><td>${d.debut?esc(fmtDate(d.debut))+' → '+esc(d.fin?fmtDate(d.fin):'…'):'—'}</td><td>${edit?`<select data-change="dosSt" data-id="${d.id}">${DOS_ST.map(t=>`<option ${t===d.statut?'selected':''}>${esc(t)}</option>`).join('')}</select>`:`<span class="tag ${d.statut==='Signée'?'valide':d.statut==='Terminée'?'actif':'attente'}">${esc(d.statut||'—')}</span>`}</td><td class="actions">${d.size?`<button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:''}${edit?`<label class="btn sm sec" style="cursor:pointer">${d.size?'Remplacer':'Joindre le fichier'}<input type="file" data-change="dosFile" data-id="${d.id}" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style="display:none"></label><button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document dans le dossier.</td></tr>'}</table></div>`}
+  return `<div class="tw"><table class="vt"><tr><th>Document</th><th>Entreprise / tuteur</th><th>Période</th><th>Statut</th><th></th></tr>${l.map(d=>`<tr><td><b>${esc(d.type||d.nom)}</b><br><small class="muted">${d.size?esc(d.name)+' · '+kb(d.size):'Sans fichier pour le moment'}</small></td><td>${esc(d.entreprise||'—')}${d.tuteur?'<br><small class="muted">Tuteur : '+esc(d.tuteur)+'</small>':''}</td><td>${d.debut?esc(fmtDate(d.debut))+' → '+esc(d.fin?fmtDate(d.fin):'…'):'—'}</td><td>${edit?`<select data-change="dosSt" data-id="${d.id}">${DOS_ST.map(t=>`<option ${t===d.statut?'selected':''}>${esc(t)}</option>`).join('')}</select>`:`<span class="tag ${d.statut==='Signée'?'valide':d.statut==='Terminée'?'actif':'attente'}">${esc(d.statut||'—')}</span>`}</td><td class="actions">${d.size?`<button class="btn sm sec" data-act="docView" data-id="${d.id}">Voir</button> <button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:''}${edit?`<label class="btn sm sec" style="cursor:pointer">${d.size?'Remplacer':'Joindre le fichier'}<input type="file" data-change="dosFile" data-id="${d.id}" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style="display:none"></label><button class="btn sm ko" data-act="docDel" data-id="${d.id}">Supprimer</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun document dans le dossier.</td></tr>'}</table></div>`}
 function dosModal(id){const a=byId(db.users,id);if(!a)return;
   openModal(`<h2>Dossier de ${esc(a.nom)}</h2><p class="muted">${esc(a.groupe||'')} ${esc(a.annee||'')}. Visible uniquement par l'étudiant, la direction et le service commercial.</p>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${dosTable(id,true)}
   <form data-form="addDossier"><input type="hidden" name="uid" value="${esc(id)}">${canConv(me())?`<p><button type="button" class="btn" data-act="convModal" data-id="${esc(id)}">Générer une convention (stage ou alternance)</button></p>`:''}<h3>Ajouter un document</h3><div class="row"><div><label>Type</label><select name="type">${DOS_TYPES.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div><div><label>Statut</label><select name="statut">${DOS_ST.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div></div>
@@ -1579,7 +1589,7 @@ function convModal(id){const a=byId(db.users,id);if(!a||!canConv(me()))return;co
   <div class="row"><div><label>Gratification (stage)</label><select name="grat"><option>Non</option><option>Oui</option></select></div>${f('montant','Montant mensuel (€)')}</div>${f('avantages','Avantages en nature (repas, transport…)')}
   <h3>École</h3><div class="row">${f('ecoleRepr',"Représentant(e) de l'école",S().dirigeant)}${f('ecoleFn','Qualité',S().qualite||'Dirigeant(e)')}</div>
   <input type="hidden" name="formation" value="${esc(a.groupe||'')}">
-  <p class="actions"><button class="btn">Générer le PDF</button><button type="button" class="btn sec" data-act="dossier" data-id="${esc(id)}">Retour au dossier</button></p></form>`)}
+  <p class="actions"><button type="button" class="btn sec" data-act="convPrev">Aperçu avant de générer</button><button class="btn">Générer le PDF</button><button type="button" class="btn sec" data-act="dossier" data-id="${esc(id)}">Retour au dossier</button></p></form>`)}
 function pgAtt(u){
   const q=(ui.q||'').toLowerCase(),l=apprenants().filter(a=>a.statut==='actif'&&(!q||(a.nom+' '+a.email+' '+(a.groupe||'')).toLowerCase().includes(q)));
   return banner(u,"Attestations d'inscription")+`<div class="card"><p class="muted">Émettez l'attestation d'inscription d'un étudiant : elle reçoit un numéro et un QR code de vérification (PDF). Les notes ne sont pas accessibles depuis cette page.</p><input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="usearch" value="${esc(ui.q||'')}">
@@ -2176,7 +2186,7 @@ async function annulCur(aid){
 const emisStat=d=>d.annule?'<span class="tag refuse">Annulé</span>':'<span class="tag actif">Authentique</span>';
 function emisTable(list,withName,admin){
   return list.length?`<div class="tw"><table class="vt"><tr><th>N°</th><th>Document</th>${withName?'<th>Étudiant</th>':''}<th>Émis le</th><th>Statut</th><th></th></tr>${list.map(d=>`<tr><td><b>${esc(d.numero)}</b></td><td>${esc(DOC_TYPES[d.type]||d.type)}${d.type==='releve'&&d.contenu&&d.contenu.ay?'<br><small class="muted">'+esc(d.contenu.ay)+'</small>':''}</td>${withName?`<td>${esc(d.nom)}</td>`:''}<td>${esc(fmtIso(d.emis_at))}</td><td>${emisStat(d)}${d.annule&&d.annule_motif?'<br><small class="muted">'+esc(d.annule_motif)+'</small>':''}</td>
-    <td class="actions"><button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><button class="btn sm sec" data-act="emisVerif" data-id="${esc(d.id)}">Vérifier</button>${admin&&!d.annule?`<button class="btn sm ko" data-act="emisAnnulAsk" data-id="${esc(d.id)}">Annuler</button>`:''}</td></tr>`).join('')}</table></div>`
+    <td class="actions"><button class="btn sm sec" data-act="emisView" data-id="${esc(d.id)}">Voir</button><button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><button class="btn sm sec" data-act="emisVerif" data-id="${esc(d.id)}">Vérifier</button>${admin&&!d.annule?`<button class="btn sm ko" data-act="emisAnnulAsk" data-id="${esc(d.id)}">Annuler</button>`:''}</td></tr>`).join('')}</table></div>`
     :'<p class="muted" style="margin:0">Aucun document émis pour le moment.</p>';
 }
 function pgDossiers(u){
@@ -2188,8 +2198,8 @@ function pgDossiers(u){
   const vals=k=>[...new Set(all.map(a=>a[k]).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr'));
   const l=all.filter(a=>(!q||(a.nom+' '+a.email+' '+(a.groupe||'')).toLowerCase().includes(q))&&(!F.groupe||a.groupe===F.groupe)&&(!F.annee||a.annee===F.annee)&&(!F.mode||a.mode===F.mode)&&(!F.sexe||a.sexe===F.sexe)&&(!F.doc||(F.doc.startsWith('sans-')?!has[F.doc.slice(5)](a):has[F.doc.slice(4)](a)))).sort((x,y)=>(x.groupe||'').localeCompare(y.groupe||'','fr')||(x.annee||'').localeCompare(y.annee||'','fr')||x.nom.localeCompare(y.nom,'fr'));
   const sel=(k,lab,list,pair)=>`<div><label>${lab}</label><select data-change="dfl" data-k="${k}"><option value="">Tous</option>${list.map(v=>{const o=pair?v:[v,v];return `<option value="${esc(o[0])}" ${F[k]===o[0]?'selected':''}>${esc(o[1])}</option>`}).join('')}</select></div>`;
-  const emCell=(a,t)=>{const d=em(a,t)[0];return d?`<button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><br><small class="muted">${esc(d.numero)}${d.type==='releve'&&d.contenu&&d.contenu.ay?' · '+esc(d.contenu.ay):''}</small>`:(t==='attestation'&&['admin','rh','commercial','autre'].includes(u.role)?`<button class="btn sm sec" data-act="attest" data-id="${a.id}">Émettre</button>`:'<span class="muted">—</span>')};
-  const dc=(a,f,gen)=>{const x=dosOf(a.id).filter(f);return x.length?x.map(d=>`<div style="margin-bottom:.35rem">${d.size?`<button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:'<span class="muted">Sans fichier</span>'}<br><small class="muted">${esc(d.statut||'')}${d.entreprise?' · '+esc(d.entreprise):''}</small></div>`).join(''):(gen&&canConv(u)?`<button class="btn sm sec" data-act="convModal" data-id="${a.id}" data-t="${gen}">Générer</button>`:'<span class="muted">—</span>')};
+  const emCell=(a,t)=>{const d=em(a,t)[0];return d?`<button class="btn sm sec" data-act="emisView" data-id="${esc(d.id)}">Voir</button> <button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><br><small class="muted">${esc(d.numero)}${d.type==='releve'&&d.contenu&&d.contenu.ay?' · '+esc(d.contenu.ay):''}</small>`:(t==='attestation'&&['admin','rh','commercial','autre'].includes(u.role)?`<button class="btn sm sec" data-act="attest" data-id="${a.id}">Émettre</button>`:'<span class="muted">—</span>')};
+  const dc=(a,f,gen)=>{const x=dosOf(a.id).filter(f);return x.length?x.map(d=>`<div style="margin-bottom:.35rem">${d.size?`<button class="btn sm sec" data-act="docView" data-id="${d.id}">Voir</button> <button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:'<span class="muted">Sans fichier</span>'}<br><small class="muted">${esc(d.statut||'')}${d.entreprise?' · '+esc(d.entreprise):''}</small></div>`).join(''):(gen&&canConv(u)?`<button class="btn sm sec" data-act="convModal" data-id="${a.id}" data-t="${gen}">Générer</button>`:'<span class="muted">—</span>')};
   const nf=Object.values(F).filter(Boolean).length+(q?1:0);
   return banner(u,'Tous les dossiers')+`<div class="card"><p class="muted">Une ligne par étudiant, avec tous ses documents. Attestation et relevé : le dernier document valable. Pour ajouter, joindre ou supprimer un fichier, ouvrez le dossier de l'étudiant.</p>
   <input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="dq2" value="${esc(ui.dq2||'')}" style="margin-bottom:.6rem">
@@ -2714,6 +2724,17 @@ const A={
   async emisDl(t){const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;toast('Génération du PDF…');const j=emisJob(d);
     try{await savePdf(await makePdf(j.title,j.draw,j.opt),j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
   emisAll(){ui.eAll=true;render()},
+  prevDl(){if(_pv)saveFile(_pv.blob,_pv.name)},
+  async emisView(t){const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;toast('Préparation de l\'aperçu…');const j=emisJob(d);
+    try{previewBlob(await makePdf(j.title,j.draw,j.opt),j.title,j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
+  async docView(t){const d=byId(db.docs,t.dataset.id);if(!d||!docSee(d,me()))return;await ensureFile('docs',d);if(!d.data)return;const bl=docBlob(d);
+    if(!/^(application\/pdf|image\/)/.test(bl.type))return saveFile(bl,d.name);previewBlob(bl,d.nom||d.name,d.name)},
+  async modeleView(t){const m=MODELES[t.dataset.k];if(!m)return;const f=!!t.dataset.f;toast('Préparation de l\'aperçu…');
+    try{previewBlob(await makePdf((f?'Exemple rempli : ':'Modèle vierge : ')+m.t,f?m.filled:m.blank),(f?'Exemple rempli : ':'Modèle vierge : ')+m.t,(f?'Exemple_rempli_':'Modele_vierge_')+m.f+'.pdf')}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
+  async convPrev(t){const f=t.closest('form');if(!f)return;const c={};[...f.elements].forEach(e=>{if(e.name)c[e.name]=e.value.trim()});const alt=c.type==='alternance';
+    toast('Préparation de l\'aperçu…');try{const bl=await convBlob(c);const id=c.uid;previewBlob(bl,'Aperçu : '+(alt?"convention d'alternance":'convention de stage'),'Apercu_convention.pdf');ui.convDraft={id,c};
+      $('#mbox .actions').insertAdjacentHTML('afterbegin','<button class="btn ok" data-act="convBack">Retour au formulaire</button>')}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
+  convBack(){const d=ui.convDraft;if(!d)return closeModal();convModal(d.c.uid);Object.entries(d.c).forEach(([k,v])=>{const el=document.querySelector('#mbox [name='+k+']');if(el&&el.type!=='hidden')el.value=v})},
   dfReset(){ui.df={};ui.dq2='';render()},
   modeleDl(t){return modeleDl(t.dataset.k,!!t.dataset.f)},
   emisVerif(t){window.open(verifUrl(t.dataset.id),'_blank','noopener')},

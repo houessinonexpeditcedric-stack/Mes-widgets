@@ -1,0 +1,22 @@
+// Test : aperçu des documents avant téléchargement (demo.html).
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1300,height:900},acceptDownloads:true})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
+await p.goto(U);await p.waitForTimeout(500);await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(700);
+const shown=async()=>await p.locator('#mbox iframe').count()===1&&await p.locator('#modal.open').count()===1;
+await p.evaluate(()=>go('adm-dossiers'));await p.waitForTimeout(500);
+await p.click('[data-act=emisView] >> nth=0');await p.waitForTimeout(1200);ok('aperçu d\'un document émis',await shown());
+const src=await p.getAttribute('#mbox iframe','src');ok('aperçu = blob PDF',/^blob:/.test(src));
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=prevDl]')]);ok('téléchargement depuis l\'aperçu',/\.pdf$/.test(d.suggestedFilename()));
+await p.click('#mbox [data-act=close]');await p.waitForTimeout(200);ok('fermeture',await p.locator('#modal.open').count()===0);
+await p.evaluate(()=>go('adm-validation'));await p.waitForTimeout(500);
+await p.click('[data-act=modeleView][data-k=stage][data-f]');await p.waitForTimeout(1200);ok('aperçu d\'un exemple rempli',await shown());
+await p.click('#mbox [data-act=close]');await p.waitForTimeout(200);
+const id=await p.evaluate(()=>db.users.find(u=>u.role==='apprenant').id);
+await p.evaluate(id=>A.convModal({dataset:{id}}),id);await p.waitForTimeout(300);
+await p.fill('#mbox [name=entreprise]','Société Aperçu');await p.fill('#mbox [name=debut]','2026-09-01');await p.fill('#mbox [name=fin]','2026-10-01');
+await p.click('[data-act=convPrev]');await p.waitForTimeout(1500);ok('aperçu de la convention avant génération',await shown());
+ok('rien n\'est ajouté au dossier',await p.evaluate(id=>db.docs.filter(d=>d.aud==='u:'+id&&/Société Aperçu/.test(d.entreprise||'')).length===0,id));
+await p.click('[data-act=convBack]');await p.waitForTimeout(300);ok('retour au formulaire, saisie conservée',(await p.inputValue('#mbox [name=entreprise]'))==='Société Aperçu');
+ok('aucune erreur JavaScript '+JSON.stringify(errs),!errs.length);console.log('FAIL='+FAIL);await b.close()})();
