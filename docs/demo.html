@@ -452,7 +452,7 @@ async function seed(){
     if(i%2===0)u.valide=true}
   E(a,m5,'Contrôle 1',13,20);E(a,m5,'Examen',14.5,20);E(a,m7,'Présentation orale',16,20);E(a,m8,'TP tableur',18,20);E(b,m6,'Étude de cas',12,20);E(b,m6,'Examen',10.5,20);E(b,m7,'Dossier',15,20);E(b,m8,'TP tableur',13,20);
   a.valide=true;
-  d.settings.formations=['BTS Gestion de la PME (apprentissage)','Excel','Ressources humaines et paie'].concat(d.settings.formations.filter(f=>!/^(Excel)$/.test(f)));d.settings.cfa=ECOLE.cfa||'';d.settings.titres={'BTS Gestion de la PME (apprentissage)':'Brevet de technicien supérieur Gestion de la PME','Ressources humaines et paie':'Titre professionnel Assistant Ressources Humaines'};
+  d.settings.formations=['BTS Gestion de la PME (apprentissage)','Excel','Ressources humaines et paie'].concat(d.settings.formations.filter(f=>!/^(Excel)$/.test(f)));d.settings.cfa=ECOLE.cfa||'';d.settings.dirigeant='Mme Claire FONTAINE';d.settings.titres={'BTS Gestion de la PME (apprentissage)':'Brevet de technicien supérieur Gestion de la PME','Ressources humaines et paie':'Titre professionnel Assistant Ressources Humaines'};
   d.codes.push({id:uid(),code:'DEMO-BTS1',formation:'BTS Gestion de la PME (apprentissage)',annee:'1re année',mode:'Alternance',max:0,uses:0,actif:true},{id:uid(),code:'DEMO-BTS2',formation:'BTS Gestion de la PME (apprentissage)',annee:'2e année',max:0,uses:0,actif:true});
   d.archives.push({ay:'2025-2026',date:'2026-07-04',rows:[{userId:b.id,nom:'Lucas Bernard',groupe:'BTS Gestion de la PME (apprentissage)',annee:'1re année',valide:true,moyenne:12.75,modules:[{nom:'Algorithmique',coef:3,avg:12.5},{nom:'HTML / CSS',coef:2,avg:14},{nom:'Anglais technique',coef:1,avg:11}]}]});
   d.docs=[];d.cours=[];
