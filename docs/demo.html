@@ -205,6 +205,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .aim{max-width:88%;padding:.55rem .75rem;border-radius:12px;line-height:1.45;font-size:.93rem;word-wrap:break-word}
 .aim.u{align-self:flex-end;background:var(--pr,#176e6a);color:#fff;border-bottom-right-radius:4px}
 .aim.a{align-self:flex-start;background:#fff;border:1px solid var(--bd);border-bottom-left-radius:4px}
+.ailink{margin-top:.35rem;background:var(--pr,#176e6a);color:#fff;border:0;border-radius:8px;padding:.35rem .7rem;cursor:pointer;font-weight:600;font-size:.85rem}
 .aisug{display:flex;flex-wrap:wrap;gap:.35rem}.aisug button{background:#fff;border:1px solid var(--bd);border-radius:999px;padding:.3rem .65rem;font-size:.83rem;cursor:pointer;color:var(--pr,#176e6a)}
 .aipan form{display:flex;gap:.4rem;padding:.6rem;border-top:1px solid var(--bd);background:#fff}.aipan form input{flex:1;min-width:0}
 .aipan .ainote{font-size:.74rem;color:#667085;padding:0 .7rem .5rem;background:#fff}
@@ -1403,22 +1404,26 @@ const savePdf=saveFile;
 /* ===== Assistant IA (aide sur l'école et l'application) ===== */
 const AI_SUGG=["Comment obtenir une attestation ?","Où voir mon emploi du temps ?","Comment installer l'application ?","Comment vérifier un document ?"];
 const AI_FAQ=[
- [['attestation','scolarite','inscription'],"L'attestation d'inscription est émise par l'administration (Direction, RH ou service commercial). Une fois émise, elle apparaît dans « Mes documents officiels » : vous pouvez la voir puis la télécharger. Sinon, écrivez-leur via la Messagerie."],
- [['releve','bulletin'],"Le relevé de notes officiel est validé par la Direction. Dès qu'il est validé, il apparaît dans « Mes documents officiels » avec un numéro et un QR code."],
- [['note','moyenne','resultat'],"Vos notes sont dans le menu « Notes » : seules les notes publiées par vos enseignants sont visibles, avec la moyenne par module et la moyenne générale."],
- [['emploi','planning','horaire','prochain cours'],"Votre emploi du temps est dans le menu « Emploi du temps », avec les séances, les salles et les annulations."],
+ [['attestation','scolarite','inscription'],"L'attestation d'inscription est émise par l'administration (Direction, RH ou service commercial). Une fois émise, elle apparaît dans « Mes documents officiels » : vous pouvez la voir puis la télécharger. Sinon, écrivez-leur via la Messagerie. [[docs]] [[messages]]"],
+ [['releve','bulletin'],"Le relevé de notes officiel est validé par la Direction. Dès qu'il est validé, il apparaît dans « Mes documents officiels » avec un numéro et un QR code. [[releve]]"],
+ [['note','moyenne','resultat'],"Vos notes sont dans le menu « Notes » : seules les notes publiées par vos enseignants sont visibles, avec la moyenne par module et la moyenne générale. [[notes]]"],
+ [['emploi','planning','horaire','prochain cours'],"Votre emploi du temps est dans le menu « Emploi du temps », avec les séances, les salles et les annulations. [[planning]]"],
  [['installer','ecran d accueil','application mobile','telephone'],"Sur téléphone, ouvrez le site dans Safari (iPhone) ou Chrome (Android), puis « Ajouter à l'écran d'accueil ». Sur iPhone, les notifications demandent iOS 16.4 minimum et l'ouverture depuis l'icône installée."],
  [['verifier','qr','authentique','faux'],"Scannez le QR code du document : une page publique indique s'il est authentique et affiche les chiffres officiels. Vous pouvez aussi y déposer le PDF ou une photo pour contrôler qu'il n'a pas été modifié."],
- [['mot de passe','mdp','connexion','connecter'],"Pour changer votre mot de passe, allez dans « Mon profil ». Si vous l'avez oublié, utilisez « Mot de passe oublié » sur la page de connexion ou demandez à la Direction."],
+ [['mot de passe','mdp','connexion','connecter'],"Pour changer votre mot de passe, allez dans « Mon profil » [[profil]]. Si vous l'avez oublié, utilisez « Mot de passe oublié » sur la page de connexion ou demandez à la Direction."],
  [['notification','alerte','push'],"Les notifications s'activent depuis l'application installée sur l'écran d'accueil. Acceptez la demande d'autorisation, puis vérifiez les réglages de notifications de votre téléphone."],
- [['absence','presence','emargement','appel','signer'],"Quand l'enseignant ouvre l'appel, un message apparaît : vous signez votre présence depuis l'application pendant la séance."],
- [['convention','stage','alternance','contrat'],"Les conventions de stage et d'alternance sont générées par la Direction ou les personnes autorisées, depuis votre dossier. Le PDF est ensuite dans votre dossier avec le statut « À signer »."],
- [['message','contacter','ecrire','direction'],"Utilisez le menu « Messagerie » pour écrire à la Direction ou à vos enseignants. Vous serez notifié de la réponse."],
- [['photo','avatar','profil'],"Dans « Mon profil », vous pouvez choisir un avatar ou ajouter votre photo, et la retirer à tout moment."]
+ [['absence','presence','emargement','appel','signer'],"Quand l'enseignant ouvre l'appel, un message apparaît : vous signez votre présence depuis l'application pendant la séance. [[presence]]"],
+ [['convention','stage','alternance','contrat'],"Les conventions de stage et d'alternance sont générées par la Direction ou les personnes autorisées, depuis votre dossier. Le PDF est ensuite dans votre dossier avec le statut « À signer ». [[docs]]"],
+ [['message','contacter','ecrire','direction'],"Utilisez le menu « Messagerie » pour écrire à la Direction ou à vos enseignants. Vous serez notifié de la réponse. [[messages]]"],
+ [['photo','avatar','profil'],"Dans « Mon profil », vous pouvez choisir un avatar ou ajouter votre photo, et la retirer à tout moment. [[profil]]"]
 ];
 const aiNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’]/g,' ');
+const AI_LINKS={notes:['notes','saisie'],releve:['releve'],planning:['planning'],presence:['presence'],cours:['cours'],docs:['documents','docs'],messages:['messages'],profil:['profil'],attestations:['attestations'],dossiers:['dossiers'],validation:['validation'],users:['utilisateurs','etudiants','personnel'],tableau:['tableau','accueil']};
+function aiLink(u,key){const sf=AI_LINKS[key];if(!sf||!u)return null;const n=navOf(u).find(x=>sf.some(k=>x[0]===PREFIX[u.role]+k));return n?{r:n[0],l:n[1]}:null}
+function aiHtml(t){const u=me();let h=esc(t).replace(/\n/g,'<br>');
+  h=h.replace(/\[\[([a-z]+)\]\]/g,(m,k)=>{const l=aiLink(u,k);return l?`<br><button type="button" class="ailink" data-act="aiGo" data-r="${esc(l.r)}">→ ${esc(l.l)}</button>`:''});return h}
 function aiDemoReply(q){const n=aiNorm(q);let best=null,sc=0;AI_FAQ.forEach(f=>{const c=f[0].filter(k=>n.includes(k)).length;if(c>sc){sc=c;best=f}});
-  return best?best[1]:"Je suis l'assistant de démonstration : je connais seulement quelques questions courantes (attestation, relevé, notes, emploi du temps, installation, vérification d'un document, mot de passe…). Sur le vrai site, une IA répond à toute question sur l'école et l'application."}
+  return best?best[1]:"Je connais seulement quelques questions courantes (attestation, relevé, notes, emploi du temps, installation, vérification d'un document, mot de passe…). Pour le reste, écrivez à l'école depuis la Messagerie. [[messages]]"}
 function aiSync(u){
   const b=document.getElementById('aib');
   if(!u){if(b)b.remove();const p=document.getElementById('aip');if(p)p.remove();ui.ai=null;return}
@@ -1427,7 +1432,7 @@ function aiSync(u){
 }
 function aiPaint(){
   const m=document.getElementById('aimsgs');if(!m||!ui.ai)return;
-  const h=t=>esc(t).replace(/\n/g,'<br>');
+  const h=aiHtml;
   m.innerHTML=(ui.ai.msgs.length?'':`<div class="aim a">Bonjour ! Je peux vous aider à utiliser l'application et répondre aux questions sur l'école. Je ne vois aucune de vos notes ni données personnelles.</div><div class="aisug">${AI_SUGG.map(s=>`<button type="button" data-act="aiSug" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>`)+ui.ai.msgs.map(x=>`<div class="aim ${x.r}">${h(x.t)}</div>`).join('')+(ui.ai.busy?'<div class="aim a">…</div>':'');
   m.scrollTop=m.scrollHeight;
 }
@@ -1439,7 +1444,7 @@ async function aiSend(q){
     if(SB){const j=await sbRaw('/functions/v1/assistant',{method:'POST',body:{messages:a.msgs.slice(-8).map(x=>({role:x.r==='u'?'user':'assistant',content:x.t}))}});rep=j&&j.reply}
     else{await new Promise(r=>setTimeout(r,500));rep=aiDemoReply(q)}
     a.msgs.push({r:'a',t:rep||"Je n'ai pas de réponse. Contactez l'école."});
-  }catch(e){a.msgs.push({r:'a',t:(e&&e.status===404)?"L'assistant n'est pas encore installé sur ce site.":(e&&e.msg)||"L'assistant est momentanément indisponible."})}
+  }catch(e){a.msgs.push({r:'a',t:(e&&(e.status===404||e.status===503))?aiDemoReply(q):(e&&e.msg)||"L'assistant est momentanément indisponible."})}
   a.busy=false;aiPaint();
 }
 /* Aperçu d'un document (PDF ou image) avant de le télécharger */
@@ -2785,6 +2790,7 @@ const A={
     p=document.createElement('div');p.id='aip';p.className='aipan noprint';p.setAttribute('role','dialog');p.setAttribute('aria-label','Assistant');
     p.innerHTML=`<header><b>💬 Assistant</b><span><button type="button" data-act="aiClear" title="Effacer la conversation">Effacer</button> <button type="button" data-act="aiToggle" aria-label="Fermer">✕</button></span></header><div class="aimsgs" id="aimsgs" aria-live="polite"></div><div class="ainote">${SB?"Les réponses viennent d'une IA et peuvent contenir des erreurs : vérifiez auprès de l'école pour les points importants. Ne saisissez pas de données personnelles.":"Version de démonstration : réponses préparées à l'avance."}</div><form data-form="aiAsk"><input name="q" maxlength="500" placeholder="Posez votre question…" autocomplete="off" aria-label="Votre question"><button class="btn">Envoyer</button></form>`;
     document.body.appendChild(p);a.open=true;aiPaint();setTimeout(()=>{const i=p.querySelector('input');if(i)i.focus()},50)},
+  aiGo(t){const p=document.getElementById('aip');if(p)p.remove();if(ui.ai)ui.ai.open=false;go(t.dataset.r)},
   aiClear(){if(ui.ai){ui.ai.msgs=[];aiPaint()}},
   aiSug(t){aiSend(t.dataset.q)},
   prevDl(){if(_pv)saveFile(_pv.blob,_pv.name)},
