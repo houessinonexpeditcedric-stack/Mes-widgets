@@ -2142,6 +2142,8 @@ async function emitDoc(sp){
 }
 function demoBackfill(){
   const adm=db.users.find(x=>x.role==='admin');if(!adm)return;
+  const FEM=['Awa','Inès','Laetitia','Maëlle','Emma','Chloé','Sarah','Léa','Maya','Jade','Lina','Sofia','Camille','Eva','Zoé','Anaïs'];
+  db.users.forEach(x=>{if(x.role==='apprenant'&&!x.sexe)x.sexe=FEM.includes((x.nom||'').split(' ')[0])?'Femme':'Homme'});
   db.users.filter(x=>x.role==='apprenant'&&x.statut==='actif').forEach(a=>{
     demoIssue(adm,a.id,'attestation',attSnap(a));
     if(a.valide)demoIssue(adm,a.id,'releve',relData(a.id));
@@ -2160,16 +2162,22 @@ function emisTable(list,withName,admin){
     :'<p class="muted" style="margin:0">Aucun document émis pour le moment.</p>';
 }
 function pgDossiers(u){
-  const q=(ui.dq2||'').toLowerCase().trim(),cl=ui.dfy||'';
-  const all=apprenants().filter(a=>a.statut==='actif'),clOf=a=>(a.groupe||'Sans formation')+' · '+(a.annee||'—');
-  const classes=[...new Set(all.map(clOf))].sort((x,y)=>x.localeCompare(y,'fr'));
-  const l=all.filter(a=>(!q||(a.nom+' '+a.email+' '+(a.groupe||'')).toLowerCase().includes(q))&&(!cl||clOf(a)===cl)).sort((x,y)=>clOf(x).localeCompare(clOf(y),'fr')||x.nom.localeCompare(y.nom,'fr'));
+  const q=(ui.dq2||'').toLowerCase().trim(),F=ui.df||{};
+  const all=apprenants().filter(a=>a.statut==='actif');
   const em=(a,t)=>(db.docsEmis||[]).filter(d=>d.apprenant_id===a.id&&d.type===t&&!d.annule).sort((x,y)=>x.emis_at<y.emis_at?1:-1);
+  const isS=d=>/stage/i.test(d.type||''),isC=d=>/contrat|alternance/i.test(d.type||'');
+  const has={att:a=>!!em(a,'attestation').length,rel:a=>!!em(a,'releve').length,stage:a=>dosOf(a.id).some(isS),contrat:a=>dosOf(a.id).some(d=>isC(d)&&!isS(d))};
+  const vals=k=>[...new Set(all.map(a=>a[k]).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr'));
+  const l=all.filter(a=>(!q||(a.nom+' '+a.email+' '+(a.groupe||'')).toLowerCase().includes(q))&&(!F.groupe||a.groupe===F.groupe)&&(!F.annee||a.annee===F.annee)&&(!F.mode||a.mode===F.mode)&&(!F.sexe||a.sexe===F.sexe)&&(!F.doc||(F.doc.startsWith('sans-')?!has[F.doc.slice(5)](a):has[F.doc.slice(4)](a)))).sort((x,y)=>(x.groupe||'').localeCompare(y.groupe||'','fr')||(x.annee||'').localeCompare(y.annee||'','fr')||x.nom.localeCompare(y.nom,'fr'));
+  const sel=(k,lab,list,pair)=>`<div><label>${lab}</label><select data-change="dfl" data-k="${k}"><option value="">Tous</option>${list.map(v=>{const o=pair?v:[v,v];return `<option value="${esc(o[0])}" ${F[k]===o[0]?'selected':''}>${esc(o[1])}</option>`}).join('')}</select></div>`;
   const emCell=(a,t)=>{const d=em(a,t)[0];return d?`<button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><br><small class="muted">${esc(d.numero)}${d.type==='releve'&&d.contenu&&d.contenu.ay?' · '+esc(d.contenu.ay):''}</small>`:'<span class="muted">—</span>'};
   const dc=(a,f)=>{const x=dosOf(a.id).filter(f);return x.length?x.map(d=>`<div style="margin-bottom:.35rem">${d.size?`<button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:'<span class="muted">Sans fichier</span>'}<br><small class="muted">${esc(d.statut||'')}${d.entreprise?' · '+esc(d.entreprise):''}</small></div>`).join(''):'<span class="muted">—</span>'};
-  const isS=d=>/stage/i.test(d.type||''),isC=d=>/contrat|alternance/i.test(d.type||'');
-  return banner(u,'Tous les dossiers')+`<div class="card"><p class="muted">Une ligne par étudiant, avec tous ses documents. Attestation et relevé : le dernier document valable. Pour ajouter, joindre ou supprimer un fichier, ouvrez le dossier de l'étudiant.</p><div class="row"><div style="flex:2"><input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="dq2" value="${esc(ui.dq2||'')}"></div><div><select data-change="dfy"><option value="">Toutes les classes (${all.length})</option>${classes.map(x=>`<option value="${esc(x)}" ${x===cl?'selected':''}>${esc(x)} (${all.filter(a=>clOf(a)===x).length})</option>`).join('')}</select></div></div></div>
-  <div class="card"><h2>${l.length} étudiant(s)</h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(clOf(a))}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS)}</td><td>${dc(a,d=>isC(d)&&!isS(d))}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant.</td></tr>'}</table></div></div>`;
+  const nf=Object.values(F).filter(Boolean).length+(q?1:0);
+  return banner(u,'Tous les dossiers')+`<div class="card"><p class="muted">Une ligne par étudiant, avec tous ses documents. Attestation et relevé : le dernier document valable. Pour ajouter, joindre ou supprimer un fichier, ouvrez le dossier de l'étudiant.</p>
+  <input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="dq2" value="${esc(ui.dq2||'')}" style="margin-bottom:.6rem">
+  <div class="row">${sel('groupe','Classe (formation)',vals('groupe'))}${sel('annee','Année',vals('annee'))}${sel('mode','Mode de formation',vals('mode'))}${sel('sexe','Sexe',['Femme','Homme'])}${sel('doc','Documents',[['sans-att',"Sans attestation d'inscription"],['sans-rel','Sans relevé de notes'],['sans-stage','Sans convention de stage'],['sans-contrat','Sans contrat / alternance'],['att',"Avec attestation d'inscription"],['rel','Avec relevé de notes'],['stage','Avec convention de stage'],['contrat','Avec contrat / alternance']],true)}</div>
+  ${nf?`<p class="actions" style="margin-top:.6rem"><button class="btn sm sec" data-act="dfReset">Effacer les filtres (${nf})</button></p>`:''}</div>
+  <div class="card"><h2>${l.length} étudiant(s) <small class="muted">sur ${all.length}</small></h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'—')}${a.sexe?' · '+esc(a.sexe):''}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS)}</td><td>${dc(a,d=>isC(d)&&!isS(d))}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant ne correspond.</td></tr>'}</table></div></div>`;
 }
 function emisCard(u){
   const adm=u.role==='admin';let l=(db.docsEmis||[]).slice().sort((a,b)=>a.emis_at<b.emis_at?1:-1).filter(d=>adm||u.role==='apprenant'?true:d.emis_par===u.id),tot=l.length,q=(ui.eq||'').toLowerCase().trim();
@@ -2607,7 +2615,7 @@ function pgUsers(u,title){
   <p><button class="btn">Créer le compte</button></p></form></div>
   <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}<div>${svcSel('data-change="ys"',ui.ys||'','Tous les services')}</div></div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / service</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${avatar(x,'sm')}${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
-  <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label>`:svcSel(`data-change="service" data-id="${x.id}"`,x.service||'')}</td>
+  <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label> <select data-change="sexe" data-id="${x.id}" style="width:auto"><option value="">— Sexe —</option><option ${x.sexe==='Femme'?'selected':''}>Femme</option><option ${x.sexe==='Homme'?'selected':''}>Homme</option></select>`:svcSel(`data-change="service" data-id="${x.id}"`,x.service||'')}</td>
   <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${isAdm&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à créer et modifier l'emploi du temps"><input type="checkbox" data-change="peutPlan" data-id="${x.id}" ${x.peutPlan?'checked':''} style="width:auto"> Planning</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à changer le cachet et la signature de l'école"><input type="checkbox" data-change="peutSign" data-id="${x.id}" ${x.peutSign?'checked':''} style="width:auto"> Signature</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${isAdm&&photoOk(x)?`<button class="btn sm sec" data-act="photoDelFor" data-id="${x.id}" title="Retirer la photo de profil de cette personne">Retirer la photo</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
 }
 function pgModules(){
@@ -2688,6 +2696,7 @@ const A={
   async emisDl(t){const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;toast('Génération du PDF…');const j=emisJob(d);
     try{await savePdf(await makePdf(j.title,j.draw,j.opt),j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
   emisAll(){ui.eAll=true;render()},
+  dfReset(){ui.df={};ui.dq2='';render()},
   modeleAtt(){return modeleDl('att')},
   modeleRel(){return modeleDl('rel')},
   emisVerif(t){window.open(verifUrl(t.dataset.id),'_blank','noopener')},
@@ -3004,7 +3013,7 @@ document.addEventListener('change',e=>{
   else if(c==='usearch'){ui.q=t.value;render()}
   else if(c==='eq'){ui.eq=t.value;render()}
   else if(c==='dq2'){ui.dq2=t.value;render()}
-  else if(c==='dfy'){ui.dfy=t.value;render()}
+  else if(c==='dfl'){ui.df={...(ui.df||{}),[t.dataset.k]:t.value};render()}
   else if(c==='presgo'){ui.prd=t.value||isoD(new Date());ui.msg=ui.err='';render()}
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
     if(u.role==='admin'&&t.value!=='admin'&&db.users.filter(x=>x.role==='admin'&&x.statut==='actif').length<2){ui.err='Il doit rester au moins un administrateur actif.';return render()}
@@ -3035,6 +3044,7 @@ document.addEventListener('change',e=>{
       db.docs=db.docs.filter(x=>x.id!==d.id);db.docs.push(nd);logAct('Fichier joint au dossier',d.nom);save();ui.err='';render();dosModal(uidd)};fr.readAsDataURL(file)}
   else if(c==='vmode'){ui.vm=t.value;render()}
   else if(c==='mode'){byId(db.users,t.dataset.id).mode=t.value;save();toast('Mode de formation mis à jour');render()}
+  else if(c==='sexe'){byId(db.users,t.dataset.id).sexe=t.value;save();toast('Enregistré')}
   else if(c==='naiss'){byId(db.users,t.dataset.id).naissance=t.value;save();toast('Date de naissance enregistrée')}
   else if(c==='mannee'){byId(db.modules,t.dataset.id).annee=t.value;db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});save();toast('Année du module mise à jour')}
   else if(c==='groupe'){const x=byId(db.users,t.dataset.id);x.groupe=t.value;x.valide=false;save();toast('Formation mise à jour (relevé à revalider)')}
