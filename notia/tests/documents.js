@@ -81,6 +81,7 @@ await p.evaluate(()=>closeModal());
 await p.goto(url3);await p.waitForTimeout(700);
 const vt=await p.innerText('body');
 ok('page publique : empreinte identique à celle du PDF',!!mEmp&&vt.includes(mEmp[1]));
+ok('page publique : consigne « comparez avec votre document » visible',/À faire : comparez/.test(vt)&&(await p.locator('.vwarn').isVisible()));
 ok('page publique : moyenne générale affichée',/Moyenne générale/.test(vt)&&/\d+,\d\d \/ 20/.test(vt));
 ok('page publique : notes par module affichées',(await p.locator('.vt2 tr').count())>1);
 const gen=await p.evaluate(id=>String(Number(general(id)).toFixed(2)).replace('.',','),stu.id);
