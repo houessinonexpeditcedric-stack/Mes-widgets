@@ -1,0 +1,35 @@
+// Test : réponses du mode gratuit de l'assistant, adaptées au rôle (demo.html).
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:800}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
+const login=async em=>{await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);await p.click(`[data-e="${em}"]`);await p.waitForTimeout(700)};
+const ask=q=>p.evaluate(q=>aiDemoReply(q),q);
+const cases=[
+ ['awa@exemple.fr',"Comment obtenir mon attestation d'inscription ?",/émise par l'administration/],
+ ['awa@exemple.fr',"Où est mon relevé de notes ?",/Mes documents officiels/],
+ ['awa@exemple.fr',"quelle est ma moyenne",/moyenne par module/],
+ ['awa@exemple.fr',"j'ai besoin d'une convention de stage",/statut « À signer »/],
+ ['awa@exemple.fr',"comment installer sur iphone",/Safari/],
+ ['awa@exemple.fr',"mon mot de passe est oublié",/Mot de passe oublié/],
+ ['awa@exemple.fr',"quelle est l'adresse de l'école",/Adresse/],
+ ['awa@exemple.fr',"merci",/Avec plaisir/],
+ ['awa@exemple.fr',"xyzzy plugh",/pas bien compris/],
+ ['formateur@ecole.fr',"comment saisir une note ?",/Publier/],
+ ['formateur@ecole.fr',"comment faire l'appel",/Lancez l'appel/],
+ ['admin@ecole.fr',"comment valider un relevé",/Validation/],
+ ['admin@ecole.fr',"comment générer une convention",/Aperçu avant de générer/],
+ ['admin@ecole.fr',"comment donner des droits à quelqu'un",/Droits étendus/],
+ ['admin@ecole.fr',"comment clôturer l'année",/Clôturer l'année/],
+ ['admin@ecole.fr',"comment utiliser les filtres des dossiers",/classe, année, mode/],
+ ['commercial@ecole.fr',"comment émettre une attestation",/Attestations/],
+ ['rh@ecole.fr',"comment créer un compte",/RH : personnel/]
+];
+let cur='';
+for(const [em,q,re] of cases){if(em!==cur){await login(em);cur=em}const r=await ask(q);ok(em.split('@')[0]+' : « '+q+' »',re.test(r.t))}
+await login('awa@exemple.fr');
+const r=await ask('attestation');ok('questions de suite proposées',r.sug&&r.sug.length>=1);
+await p.click('#aib');await p.fill('#aip input[name=q]','comment vérifier un document ?');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(1000);
+ok('puces de suite affichées sous la réponse',await p.locator('#aimsgs .aisug button').count()>=1);
+await p.screenshot({path:'/tmp/ai_long.png'});
+ok('aucune erreur JavaScript '+JSON.stringify(errs),!errs.length);console.log('FAIL='+FAIL);await b.close()})();
