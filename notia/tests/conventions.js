@@ -10,7 +10,7 @@ for(const typ of ['stage','alternance']){
  await p.fill('input[name=entreprise]','Entreprise Exemple SA');await p.fill('input[name=siret]','123 456 789 00012');await p.fill('input[name=repr]','Jean Dupont');await p.fill('input[name=reprFn]','Directeur');await p.fill('input[name=eAdr]','1 rue de l\'Exemple, 31000 Toulouse');
  await p.fill('input[name=tuteur]','Marie Martin');await p.fill('input[name=tFn]','Responsable RH');await p.fill('input[name=tMail]','marie@exemple.fr');await p.fill('input[name=tTel]','0500000000');
  await p.fill('input[name=debut]','2026-09-01');await p.fill('input[name=fin]','2026-10-23');await p.fill('input[name=lieu]','1 rue de l\'Exemple, Toulouse');
- const [d]=await Promise.all([p.waitForEvent('download',{timeout:20000}),p.click('form[data-form=genConv] button.btn')]);
+ const [d]=await Promise.all([p.waitForEvent('download',{timeout:20000}),p.click('form[data-form=genConv] button.btn:not(.sec)')]);
  await d.saveAs(OUT+'conv_'+typ+'.pdf');console.log('ok',typ);
  await p.waitForTimeout(500);await p.click('#mbox [data-act=close]').catch(()=>{});
 }

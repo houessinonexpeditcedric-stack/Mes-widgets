@@ -13,7 +13,7 @@ ok('type présélectionné',await p.inputValue('#mbox [name=type]')==='stage'||t
 ok('pas de liste d\'entreprises au départ',await p.locator('[data-change=convPick]').count()===0);
 const v={entreprise:'Hôtel Test',siret:'111 222 333 00044',repr:'Jean Test',reprFn:'Directeur',eAdr:'1 rue Test, Toulouse',tuteur:'Anne Tuteur',tFn:'RH',tMail:'a@t.fr',tTel:'0102030405',sAdr:'2 rue Élève',sTel:'0600000000',debut:'2026-09-01',fin:'2026-10-01'};
 for(const [k,x] of Object.entries(v))await p.fill(`#mbox [name=${k}]`,x);
-const [d]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.click('form[data-form=genConv] button.btn')]);await p.waitForTimeout(500);
+const [d]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.click('form[data-form=genConv] button.btn:not(.sec)')]);await p.waitForTimeout(500);
 ok('adresse mémorisée sur l\'étudiant',await p.evaluate(id=>db.users.find(u=>u.id===id).adr==='2 rue Élève',ids[0]));
 // 2e convention : tout est repris
 await p.evaluate(()=>closeModal());await p.evaluate(id=>A.convModal({dataset:{id}}),ids[1]);await p.waitForTimeout(300);
