@@ -51,6 +51,7 @@ td.n,th.n{text-align:right}
 /* Notifications et messagerie */
 .bellbar{position:sticky;top:0;z-index:12;display:flex;justify-content:flex-end;align-items:center;height:54px;padding:0 1.4rem;pointer-events:none}
 .bell{position:relative;background:#fff;border:1px solid var(--bd);color:var(--p);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1);pointer-events:auto;padding:0}
+.srbtn{background:#fff;border:1px solid var(--bd);color:var(--p);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1);pointer-events:auto;padding:0;margin-right:.6rem}.mbar .srbtn{margin:0 0 0 auto;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;width:38px;height:38px;box-shadow:none}.mbar .srbtn+.bell{margin-left:.5rem}.sres h4{margin:.8rem 0 .2rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu,#667085)}.sres .nr{width:100%}.pcard{border:1px solid var(--bd);border-radius:12px;padding:.8rem 1rem;margin:.6rem 0;background:#fff}.pcard.open{border-color:var(--p);box-shadow:0 0 0 2px var(--pl)}.pcard .bigsign{font-size:1.1rem;padding:.8rem 1.4rem}.pst{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}
 .mbar .bell{margin-left:auto;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;width:38px;height:38px;box-shadow:none;font-size:1rem}
 .bn{position:absolute;top:-5px;right:-5px;background:var(--or);color:#1b2433;border-radius:20px;min-width:1.2rem;height:1.2rem;font-size:.72rem;font-weight:800;display:grid;place-items:center;padding:0 .28rem;line-height:1}
 @media(max-width:800px){.bellbar{display:none}}
@@ -614,10 +615,10 @@ async function pull(){
   ks.forEach((k,i)=>colls[k].load(res[i]));
   if(!ks.includes('log'))db.log=[];
   if(!ks.includes('codes'))db.codes=[];
-  normalize();takeSnap();lastPull=Date.now();try{await pullInbox()}catch(e){}
+  normalize();takeSnap();lastPull=Date.now();try{await pullInbox()}catch(e){}try{await pullPres()}catch(e){}
   return{ok:1};
 }
-function resetData(){['users','modules','evals','apps','codes','archives','docs','cours','seances','log','inbox'].forEach(k=>db[k]=[]);snap={};dirty=false}
+function resetData(){['users','modules','evals','apps','codes','archives','docs','cours','seances','log','inbox','appels','emarg'].forEach(k=>db[k]=[]);snap={};dirty=false}
 async function ensureFile(k,it){
   if(!SB||!it||it.data||!it.hasFile)return;
   const r=await rest(colls[k].t+'?select=file_data&id=eq.'+it.id);it.data=(r[0]&&r[0].file_data)||'';
@@ -640,7 +641,7 @@ window.addEventListener('beforeunload',e=>{if(SB&&(dirty||pushing)){e.preventDef
 
 function save(){if(SB)return markDirty();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 function normalize(){
-  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.inbox)db.inbox=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
+  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.inbox)db.inbox=[];if(!db.appels)db.appels=[];if(!db.emarg)db.emarg=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
 }
 async function sbRecovery(){
   const h=location.hash;
@@ -688,12 +689,12 @@ function classAvg(mid,aids){
 
 /* ========== Navigation ========== */
 const NAV={
-  apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-cours','Mes cours'],['app-planning','Emploi du temps'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
-  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-planning','Mon emploi du temps'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
+  apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-cours','Mes cours'],['app-planning','Emploi du temps'],['app-presence','Présence'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
+  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-planning','Mon emploi du temps'],['for-presence','Présences'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
   rh:[['rh-personnel','Personnel'],['rh-attestations','Attestations'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
   commercial:[['com-etudiants','Étudiants & inscriptions'],['com-attestations','Attestations'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-attestations','Attestations'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -729,7 +730,7 @@ async function render(){
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'adm-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
   pages['adm-journal']=pgJournal;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
-  ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>{pages[x+'-attestations']=pgAtt;pages[x+'-signature']=pgSign});['app','for','adm','rh','com','aut'].forEach(x=>{pages[x+'-planning']=pgPlanning;pages[x+'-messages']=pgMessages});
+  ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>{pages[x+'-attestations']=pgAtt;pages[x+'-signature']=pgSign});['app','for','adm','rh','com','aut'].forEach(x=>{pages[x+'-planning']=pgPlanning;pages[x+'-messages']=pgMessages});['app','for','adm'].forEach(x=>pages[x+'-presence']=pgPresence);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
   if(!route.endsWith('-messages'))ui.mthread=null;
@@ -740,7 +741,7 @@ async function render(){
    <div class="who"><a href="#${PREFIX[u.role]}profil" title="Mon profil" style="color:inherit;text-decoration:none">${avatar(u)}<b>${esc(u.nom)}</b></a><br><span class="rchip ${u.role}">${ROLES[u.role]}</span>${(u.service||u.fonction)&&(u.service||u.fonction)!==ROLES[u.role]&&(u.service||u.fonction)!=='Direction'?`<br><small style="color:#a8dcd9">${esc(u.service||u.fonction)}</small>`:''}
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
-   <div class="main"><div class="bellbar">${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`;
+   <div class="main"><div class="bellbar">${srBtn()}${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${srBtn('mb')}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`;
   const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
   const cl=document.querySelector('.cvl');if(cl)cl.scrollTop=cvTop;
   const nv=document.querySelector('.side nav');if(nv){nv.scrollTop=navTop;const on=nv.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),q=nv.getBoundingClientRect();if(r.bottom>q.bottom||r.top<q.top)nv.scrollTop+=r.top-q.top-(q.height-r.height)/2}}
@@ -1581,8 +1582,8 @@ function seaRow(s,mg){
 const nowIso=()=>new Date().toISOString();
 const myInbox=u=>(db.inbox||[]).filter(x=>x.user_id===u.id).sort((a,b)=>a.created_at<b.created_at?1:a.created_at>b.created_at?-1:0);
 const inboxUnread=(u,kind)=>myInbox(u).filter(x=>!x.lu&&(kind?x.kind===kind:x.kind!=='sent')).length;
-const NOTIF_ICO={message:'✉️',doc:'📄',note:'📝',releve:'✅',planning:'📅',cours:'📚',inscription:'👤'};
-const ROUTE_KEYS={docs:['docs','documents'],notes:['notes'],releve:['releve'],planning:['planning'],cours:['cours'],messages:['messages'],users:['utilisateurs','etudiants','personnel']};
+const NOTIF_ICO={message:'✉️',doc:'📄',note:'📝',releve:'✅',planning:'📅',presence:'✍️',cours:'📚',inscription:'👤'};
+const ROUTE_KEYS={docs:['docs','documents'],notes:['notes'],releve:['releve'],planning:['planning'],presence:['presence'],cours:['cours'],messages:['messages'],users:['utilisateurs','etudiants','personnel']};
 const routeFor=(u,key)=>navOf(u).map(n=>n[0]).find(h=>(ROUTE_KEYS[key]||[]).some(k=>h===PREFIX[u.role]+k))||home(u.role);
 const ago=iso=>{const s=(Date.now()-new Date(iso))/1000;if(s<60)return "à l'instant";if(s<3600)return Math.floor(s/60)+' min';if(s<86400)return Math.floor(s/3600)+' h';if(s<172800)return 'hier';return new Date(iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 const RCP_LAB={admin:'La Direction',rh:'Les ressources humaines',commercial:'Le service commercial',formateur:'Les enseignants',autre:"L'autre personnel",staff:'Tout le personnel',apprenant:'Tous les étudiants',mes_etudiants:'Mes étudiants',tous:'Tout le monde'};
@@ -1708,6 +1709,149 @@ async function pollChat(){
 }
 setInterval(pollChat,6000);
 
+/* ========== Recherche dans la plateforme ========== */
+const nrm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const srBtn=(cls='')=>`<button class="srbtn ${cls}" data-act="search" aria-label="Rechercher dans la plateforme" title="Rechercher (Ctrl+K)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`;
+function srIndex(u){
+  const out=[],hs=navOf(u).map(n=>n[0]),today=isoD(new Date());
+  navOf(u).forEach(n=>out.push({g:'Pages',t:n[1],s:'',r:n[0]}));
+  const usr=hs.find(h=>/-(utilisateurs|etudiants|personnel)$/.test(h)),ann=hs.find(h=>/-annuaire$/.test(h));
+  (db.users||[]).filter(x=>x.statut==='actif'&&x.id!==u.id).forEach(x=>{
+    const sub=ROLES[x.role]+(x.groupe?' · '+x.groupe:x.fonction?' · '+x.fonction:'');
+    if(usr&&canManage(u,x.role))out.push({g:'Personnes',t:x.nom,s:sub+' · '+(x.email||''),r:usr,q:x.nom});
+    else if(ann&&x.role!=='apprenant')out.push({g:'Personnes',t:x.nom,s:sub,r:ann,dq:x.nom});
+  });
+  const mods=u.role==='admin'?db.modules:u.role==='formateur'?db.modules.filter(m=>m.formateurId===u.id):u.role==='apprenant'?db.modules.filter(m=>applies(m,u)):[];
+  const mr=u.role==='admin'?'adm-modules':routeFor(u,'notes');
+  mods.forEach(m=>out.push({g:'Modules',t:m.nom,s:[m.annee,mForms(m).join(', '),whoNom(m.formateurId)].filter(Boolean).join(' · '),r:mr}));
+  const cr=routeFor(u,'cours');
+  if(/cours$/.test(cr))(db.cours||[]).forEach(c=>{const m=byId(db.modules,c.moduleId);out.push({g:'Cours',t:c.titre,s:m?m.nom:'',r:cr})});
+  const dr=routeFor(u,'docs');
+  if(/(docs|documents)$/.test(dr))(db.docs||[]).filter(d=>!isDos(d)).forEach(d=>out.push({g:'Documents',t:d.nom||d.titre||'Document',s:d.cat||'',r:dr}));
+  const pr=routeFor(u,'planning');
+  if(/planning$/.test(pr)){const l=u.role==='admin'?(db.seances||[]).slice().sort(seaCmp):seancesFor(u);
+    l.filter(x=>x.date>=today&&!x.annule).slice(0,80).forEach(x=>{const m=modOf(x);if(m)out.push({g:'Séances',t:m.nom,s:longD(x.date)+' · '+x.debut+' – '+x.fin+(x.salle?' · '+x.salle:''),r:pr,plw:mondayOf(x.date)})})}
+  return out;
+}
+function srRun(q){
+  const u=me(),idx=ui.srIdx||(ui.srIdx=srIndex(u)),tk=nrm(q).split(/\s+/).filter(Boolean);
+  let hit=tk.length?idx.filter(i=>{const h=nrm(i.t+' '+i.s);return tk.every(k=>h.includes(k))}):idx.filter(i=>i.g==='Pages');
+  const per={},res=[];hit.forEach(i=>{per[i.g]=(per[i.g]||0)+1;if(per[i.g]<=(tk.length?6:30))res.push(i)});
+  ui.sr=res;
+  const gs=[...new Set(res.map(i=>i.g))];
+  return gs.length?gs.map(g=>`<h4>${esc(g)}</h4>`+res.map((i,n)=>i.g===g?`<button class="nr" data-act="srGo" data-i="${n}"><span class="nt"><b>${esc(i.t)}</b>${i.s?`<br><span class="muted">${esc(i.s)}</span>`:''}</span></button>`:'').join('')).join(''):`<p class="muted" style="padding:.8rem 0">Aucun résultat pour « ${esc(q)} ». Essayez un autre mot, ou un nom, un module, un cours.</p>`;
+}
+function srOpen(){
+  const u=me();if(!u)return;ui.srIdx=null;ui.bell=false;
+  openModal(`<h2>Rechercher</h2><p class="muted" style="margin:.2rem 0 .6rem">Une page, une personne, un module, un cours, un document ou une séance.</p><input id="srQ" type="search" placeholder="Que cherchez-vous ?" autocomplete="off" aria-label="Rechercher" style="width:100%"><div class="sres" id="srRes">${srRun('')}</div><p class="actions" style="margin-top:1rem"><button type="button" class="btn sec" data-act="close">Fermer</button></p>`);
+  setTimeout(()=>{const i=$('#srQ');if(i)i.focus()},30);
+}
+document.addEventListener('input',e=>{if(e.target.id==='srQ'){const r=$('#srRes');if(r)r.innerHTML=srRun(e.target.value)}});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&me()){e.preventDefault();srOpen();return}
+  if(e.target.id==='srQ'&&e.key==='Enter'){e.preventDefault();const b=document.querySelector('#srRes [data-act="srGo"]');if(b)b.click()}
+  if(e.target.id==='srQ'&&e.key==='Escape')closeModal();
+});
+
+/* ========== Signature de présence (émargement) ========== */
+const appelOf=s=>(db.appels||[]).find(a=>a.seance_id===s.id);
+const appelOpen=a=>!!a&&!a.ferme_at&&new Date(a.expire_at).getTime()>Date.now();
+const emOf=(a,uid)=>a&&(db.emarg||[]).find(e=>e.appel_id===a.id&&e.user_id===uid);
+const hhmm=iso=>new Date(iso).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const rosterOf=s=>{const m=modOf(s);return m?(db.users||[]).filter(x=>x.role==='apprenant'&&x.statut==='actif'&&applies(m,x)).sort((a,b)=>a.nom.localeCompare(b.nom)):[]};
+const presCanLaunch=(u,s)=>{const m=modOf(s);return !!m&&!s.annule&&(u.role==='admin'||(u.role==='formateur'&&m.formateurId===u.id&&s.date===isoD(new Date())))};
+function presTodo(u){
+  const today=isoD(new Date());
+  return (db.seances||[]).filter(s=>s.date===today&&!s.annule&&modOf(s)&&(u.role==='apprenant'?applies(modOf(s),u):modOf(s).formateurId===u.id)).filter(s=>{const a=appelOf(s);return appelOpen(a)&&!emOf(a,u.id)}).length;
+}
+async function pullPres(){
+  if(!SB||!tok)return;
+  try{const[a,e]=await Promise.all([rest('appels?select=*&order=ouvert_at.desc&limit=500'),restAll('emargements','select=*')]);db.appels=a;db.emarg=e;ui.presOff=false}
+  catch(x){db.appels=db.appels||[];db.emarg=db.emarg||[];ui.presOff=true}
+}
+async function presLaunch(s,min){
+  if(SB){await rpc('launch_presence',{p_seance:s.id,p_minutes:min});await pullPres();return}
+  const u=me(),m=modOf(s);if(!m)throw mkErr('Module introuvable');
+  if(s.annule)throw mkErr('Cette séance est annulée');
+  if(u.role==='formateur'){if(m.formateurId!==u.id)throw mkErr('Action non autorisée');if(s.date!==isoD(new Date()))throw mkErr('La signature ne peut être lancée que le jour de la séance')}
+  else if(u.role!=='admin')throw mkErr('Action non autorisée');
+  min=Math.min(Math.max(+min||15,5),180);
+  let a=appelOf(s);if(appelOpen(a))throw mkErr('La signature est déjà ouverte');
+  const now=new Date(),exp=new Date(now.getTime()+min*60000).toISOString();
+  if(a)Object.assign(a,{ouvert_at:now.toISOString(),expire_at:exp,ferme_at:null,par:u.id,par_nom:u.nom});
+  else{a={id:uid(),seance_id:s.id,module_id:s.moduleId,date:s.date,debut:s.debut,fin:s.fin,par:u.id,par_nom:u.nom,ouvert_at:now.toISOString(),expire_at:exp,ferme_at:null};db.appels.push(a)}
+  demoNotify(rosterOf(s).concat(byId(db.users,m.formateurId)||[]),'presence',s.id,'Signature de présence',m.nom+' — à signer maintenant','presence');
+  save();
+}
+async function presClose(a){
+  if(SB){await rpc('close_presence',{p_appel:a.id});await pullPres();return}
+  const u=me(),m=byId(db.modules,a.module_id);if(!(u.role==='admin'||(m&&m.formateurId===u.id)))throw mkErr('Action non autorisée');
+  a.ferme_at=nowIso();save();
+}
+async function presSign(a){
+  if(SB){await rpc('sign_presence',{p_appel:a.id});await pullPres();return}
+  const u=me(),m=byId(db.modules,a.module_id);
+  if(a.ferme_at||new Date(a.expire_at)<=new Date())throw mkErr('La signature est fermée');
+  if(u.role==='apprenant'){if(!m||!applies(m,u))throw mkErr('Ce cours ne vous concerne pas')}
+  else if(u.role==='formateur'){if(!m||m.formateurId!==u.id)throw mkErr('Ce cours ne vous concerne pas')}
+  else throw mkErr('Action non autorisée');
+  if(!emOf(a,u.id))db.emarg.push({appel_id:a.id,user_id:u.id,role:u.role,nom:u.nom,signe_at:nowIso()});
+  save();
+}
+const presSig=()=>(db.appels||[]).map(a=>a.id+(appelOpen(a)?'o':'c')+(a.ferme_at||'')+a.expire_at).join()+'|'+(db.emarg||[]).length;
+let presLast='',presBusy=false;
+async function pollPres(){
+  if(presBusy||!me()||document.hidden||!/-presence$/.test(location.hash.replace(/^#/,'')))return;
+  presBusy=true;
+  try{
+    if(SB){if(!tok)return;await pullPres()}
+    const sg=presSig();
+    if(sg!==presLast){presLast=sg;const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!$('#modal').classList.contains('open'))render()}
+  }catch(e){}finally{presBusy=false}
+}
+setInterval(pollPres,6000);
+window.addEventListener('hashchange',()=>{if(/-presence$/.test(location.hash))setTimeout(pollPres,50)});
+function presCard(s,u){
+  const m=modOf(s)||{nom:'Module supprimé'},a=appelOf(s),open=appelOpen(a),stu=u.role==='apprenant';
+  const mine=emOf(a,u.id),ts=a&&(db.emarg||[]).find(e=>e.appel_id===a.id&&e.role==='formateur');
+  const head=`<div class="t"><b>${esc(s.debut)} – ${esc(s.fin)} · ${esc(m.nom)}</b>${s.annule?' <span class="tag refuse">Annulée</span>':''}${open?' <span class="tag en_attente">Signature ouverte</span>':''}</div><small class="muted">${[fmtDate(s.date),s.salle,profOf(s)&&('avec '+profOf(s))].filter(Boolean).map(esc).join(' · ')}</small>`;
+  let body='';
+  if(s.annule)body='';
+  else if(stu){
+    body=mine?`<div class="pst"><span class="tag actif">✓ Présence signée à ${hhmm(mine.signe_at)}</span></div>`
+      :open?`<div class="pst"><button class="btn cta bigsign" data-act="presSign" data-id="${esc(a.id)}">✍️ Je signe ma présence</button><small class="muted">Ouverte jusqu'à ${hhmm(a.expire_at)}</small></div>`
+      :a?`<div class="pst"><span class="tag refuse">Non signée — la signature est clôturée</span></div>`
+      :`<div class="pst"><span class="muted">En attente : l'enseignant ou la Direction doit lancer la signature.</span></div>`;
+  }else{
+    const ro=rosterOf(s),sg=a?ro.filter(x=>emOf(a,x.id)):[];
+    const valid=a&&!open&&ts?`<span class="tag actif">Cours validé</span>`:a&&!open?`<span class="tag refuse">Non validé : l'enseignant n'a pas signé</span>`:'';
+    body=`<div class="pst">${a?`<span class="tag">Enseignant : ${ts?'✓ signé à '+hhmm(ts.signe_at):'en attente'}</span><span class="tag">${sg.length} / ${ro.length} étudiant(s)</span>${valid}`:'<span class="muted">La signature n\'a pas été lancée.</span>'}</div>
+    <div class="pst">${presCanLaunch(u,s)&&!open?`<select id="pm-${esc(s.id)}" style="width:auto" aria-label="Durée de la signature"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option></select><button class="btn" data-act="presLaunch" data-id="${esc(s.id)}">${a?'Relancer la signature':'Lancer la signature'}</button>`:''}
+    ${open?`${u.role==='formateur'&&!mine?`<button class="btn cta" data-act="presSign" data-id="${esc(a.id)}">✍️ Je signe ma présence</button>`:''}<button class="btn sec" data-act="presClose" data-id="${esc(a.id)}">Clôturer</button><small class="muted">Ouverte jusqu'à ${hhmm(a.expire_at)}${a.par_nom?' · lancée par '+esc(a.par_nom):''}</small>`:''}</div>
+    ${a&&ro.length?`<details style="margin-top:.5rem"><summary>Liste des étudiants</summary><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Signature</th></tr>${ro.map(x=>{const e=emOf(a,x.id);return `<tr><td>${esc(x.nom)}</td><td>${e?'<span class="tag actif">✓ '+hhmm(e.signe_at)+'</span>':open?'<span class="muted">en attente</span>':'<span class="tag refuse">Absent</span>'}</td></tr>`}).join('')}</table></div></details>`:''}`;
+  }
+  return `<div class="pcard ${open?'open':''}">${head}${body}</div>`;
+}
+function pgPresence(u){
+  const today=isoD(new Date());if(!ui.prd)ui.prd=today;
+  const d=ui.prd,adm=u.role==='admin';
+  const all=adm?(db.seances||[]).slice():seancesFor(u),day=all.filter(s=>s.date===d&&modOf(s)).sort(seaCmp);
+  presLast=presSig();
+  let resume='';
+  if(u.role==='apprenant'){
+    const from=addD(today,-30),l=all.filter(s=>s.date>=from&&s.date<=today&&!s.annule&&appelOf(s)),ok=l.filter(s=>emOf(appelOf(s),u.id)).length;
+    resume=`<div class="card"><b>Mon assiduité (30 derniers jours)</b><p style="margin:.4rem 0 0">${l.length?`${ok} présence(s) signée(s) sur ${l.length} séance(s) avec signature demandée.`:'Aucune séance avec signature demandée pour le moment.'}</p></div>`;
+  }
+  const expl=u.role==='apprenant'?'Quand l\'enseignant lance la signature, vous recevez une notification : appuyez sur « Je signe ma présence » pendant qu\'elle est ouverte. Sans signature lancée, rien n\'est possible.'
+    :u.role==='formateur'?'Le jour de votre séance, lancez la signature : les étudiants reçoivent une notification et peuvent signer pendant la durée choisie. Signez aussi votre présence : le cours est validé quand vous avez signé.'
+    :'Vous pouvez lancer ou relancer la signature de n\'importe quelle séance, suivre qui a signé et clôturer. Le cours est validé quand l\'enseignant a signé.';
+  return banner(u,'Signature de présence')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
+  ${ui.presOff?`<div class="err">La signature de présence n'est pas encore activée sur le serveur (script <code>presence.sql</code> à exécuter dans Supabase).</div>`:''}
+  <div class="card"><p class="muted" style="margin:0 0 .6rem">${expl}</p><div class="actions" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center"><button class="btn sm sec" data-act="presDay" data-v="-1">◀</button><button class="btn sm sec" data-act="presDay" data-v="0">Aujourd'hui</button><button class="btn sm sec" data-act="presDay" data-v="1">▶</button><input type="date" style="width:auto" data-change="presgo" value="${esc(d)}" aria-label="Choisir une date"><b>${esc(longD(d))}${d===today?' · aujourd\'hui':''}</b></div></div>
+  ${resume}
+  ${day.length?day.map(s=>presCard(s,u)).join(''):`<div class="card muted">Aucune séance ce jour-là.</div>`}`;
+}
+
 /* --- Cloche et panneau --- */
 const bellBtn=(u,cls='')=>{const n=inboxUnread(u);return `<button class="bell ${cls}" data-act="bell" aria-label="Notifications${n?' : '+n+' non lue(s)':''}" title="Notifications"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>${n?`<span class="bn">${n>99?'99+':n}</span>`:''}</button>`};
 const notifRow=x=>{const d=x.data||{},m=x.kind==='message';return `<button class="nr ${x.lu?'':'un'}" data-act="notifOpen" data-id="${esc(x.id)}"><span class="ni">${NOTIF_ICO[x.kind]||'🔔'}</span><span class="nt"><b>${m?esc(d.deNom||'Message'):esc(d.titre||'Notification')}${x.n>1?` <span class="nn">× ${x.n}</span>`:''}</b><br><span class="muted">${m?esc(d.sujet||''):esc(d.texte||'')}</span></span><span class="nd">${ago(x.created_at)}</span></button>`};
@@ -1792,8 +1936,8 @@ function taskCounts(u){
     add('adm-validation',apprenants().filter(a=>!a.valide&&general(a.id)!=null).length,'relevé(s) à valider')}
   else if(u.role==='rh')add('rh-personnel',pend.filter(x=>canManage(u,x.demande||x.role)).length,'demande(s) du personnel');
   else if(u.role==='commercial'){add('com-etudiants',pend.filter(x=>canManage(u,x.demande||x.role)).length,'inscription(s) à traiter');add('com-etudiants',sign,'document(s) à signer')}
-  else if(u.role==='formateur'){const ids=myMods(u).map(m=>m.id);add('for-saisie',db.evals.filter(e=>inCur(e)&&e.pub===false&&ids.includes(e.moduleId)).length,'note(s) en brouillon à publier')}
-  else if(u.role==='apprenant'){const au=addD(today,14);add('app-planning',(db.seances||[]).filter(x=>x.annule&&x.date>=today&&x.date<=au&&modOf(x)&&applies(modOf(x),u)).length,'séance(s) annulée(s) à venir')}
+  else if(u.role==='formateur'){const ids=myMods(u).map(m=>m.id);add('for-saisie',db.evals.filter(e=>inCur(e)&&e.pub===false&&ids.includes(e.moduleId)).length,'note(s) en brouillon à publier');add('for-presence',presTodo(u),'signature(s) de présence à faire')}
+  else if(u.role==='apprenant'){const au=addD(today,14);add('app-planning',(db.seances||[]).filter(x=>x.annule&&x.date>=today&&x.date<=au&&modOf(x)&&applies(modOf(x),u)).length,'séance(s) annulée(s) à venir');add('app-presence',presTodo(u),'signature(s) de présence à faire')}
   const mu=inboxUnread(u,'message');if(mu)add(PREFIX[u.role]+'messages',mu,'message(s) non lu(s)');
   return r;
 }
@@ -2051,6 +2195,17 @@ function evalForm(e,lockMods){
 
 /* ========== Actions ========== */
 const A={
+  search:srOpen,
+  srGo(t){const it=(ui.sr||[])[+t.dataset.i];if(!it)return;closeModal();
+    if(it.q!=null)ui.q=it.q;if(it.dq!=null)ui.dq=it.dq;if(it.plw)ui.plw=it.plw;
+    if(location.hash==='#'+it.r)render();else go(it.r)},
+  async presLaunch(t){const s=byId(db.seances,t.dataset.id);if(!s)return;const el=document.getElementById('pm-'+s.id);ui.err=ui.msg='';
+    try{await presLaunch(s,el?+el.value:15);ui.msg='Signature lancée : les étudiants concernés sont prévenus.'}catch(e){ui.err=e.msg||e.message||'Impossible de lancer la signature.'}render()},
+  async presClose(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;ui.err=ui.msg='';
+    try{await presClose(a);ui.msg='Signature clôturée.'}catch(e){ui.err=e.msg||e.message||'Impossible de clôturer.'}render()},
+  async presSign(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;ui.err=ui.msg='';
+    try{await presSign(a);ui.msg='Présence signée. Merci !'}catch(e){ui.err=e.msg||e.message||'Signature impossible.';try{await pullPres()}catch(x){}}render()},
+  presDay(t){const v=+t.dataset.v,td=isoD(new Date());ui.prd=v===0?td:addD(ui.prd||td,v);ui.msg=ui.err='';render()},
   menu(){ui.open=!ui.open;render()},
   close:closeModal,
   print(){window.print()},
@@ -2329,6 +2484,7 @@ document.addEventListener('change',e=>{
   else if(c==='jdec'){const x=byId(db.users,t.dataset.id);x.decision=t.value;logAct('Décision du jury',x.nom+' : '+(DEC[t.value]||'—'));save();render()}
   else if(c==='javis'){byId(db.users,t.dataset.id).avis=t.value.trim();save()}
   else if(c==='usearch'){ui.q=t.value;render()}
+  else if(c==='presgo'){ui.prd=t.value||isoD(new Date());ui.msg=ui.err='';render()}
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
     if(u.role==='admin'&&t.value!=='admin'&&db.users.filter(x=>x.role==='admin'&&x.statut==='actif').length<2){ui.err='Il doit rester au moins un administrateur actif.';return render()}
     if(u.role==='formateur'&&t.value!=='formateur'&&me().role==='admin')db.modules.forEach(m=>{if(m.formateurId===u.id)m.formateurId=null});
