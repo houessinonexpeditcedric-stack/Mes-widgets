@@ -7,6 +7,8 @@ await p.goto(U);await p.waitForTimeout(500);await p.goto(U+'#connexion');await p
 ok('pas de bouton avant connexion',await p.locator('#aib').count()===0);
 await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(800);
 ok('bouton Assistant présent',await p.locator('#aib').count()===1);
+await p.evaluate(()=>{location.hash=''});await p.waitForTimeout(500);ok('pas d\'assistant sur la page d\'accueil publique',await p.locator('#aib').count()===0);
+await p.evaluate(()=>go('app-tableau'));await p.waitForTimeout(500);ok('assistant de retour dans l\'espace',await p.locator('#aib').count()===1);
 await p.click('#aib');await p.waitForTimeout(300);ok('panneau ouvert',await p.locator('#aip').count()===1);
 ok('suggestions affichées',await p.locator('.aisug button').count()===4);
 await p.click('.aisug button >> nth=0');await p.waitForTimeout(1000);

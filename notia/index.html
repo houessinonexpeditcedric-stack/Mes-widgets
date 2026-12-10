@@ -791,7 +791,7 @@ function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" a
 async function render(){
   if(!db)return; // la base n'est pas encore chargée : le premier affichage se fera à la fin du chargement
   const route=(location.hash.replace(/^#/,'')||'');
-  const u=me();aiSync(u);
+  const u=me();aiSync(u&&route.startsWith(PREFIX[u.role])?u:null);
   const app=$('#app');
   if(route.startsWith('verifier/')){const id=route.slice(9).replace(/[^0-9a-zA-Z-]/g,'').slice(0,64);if(!ui.vf||ui.vf.id!==id){ui.vf={id,st:'load'};ui.vc=null;verifyLoad(id)}app.innerHTML=pgVerify();document.title='Vérification d\'un document — '+APP;window.scrollTo(0,0);return}
   const ANCH=['formations','espace','contact'];
