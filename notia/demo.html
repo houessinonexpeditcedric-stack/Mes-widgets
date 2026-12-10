@@ -2197,7 +2197,7 @@ function pushCard(u){
     'unsupported':['Ce navigateur ne permet pas les notifications hors du site.','<p class="muted">Essayez avec Chrome, Edge, Firefox ou Safari à jour. La cloche reste disponible dans le site.</p>'],
     'denied':['Les notifications sont bloquées pour ce site.','<p class="muted">Autorisez-les dans les réglages du navigateur (icône de cadenas à côté de l’adresse, puis « Notifications »), puis rechargez la page.</p>'],
     'off':['Désactivées sur cet appareil.','<button class="btn sm" data-act="pushOn">Activer les notifications</button>'],
-    'on':['Activées sur cet appareil.','<button class="btn sm sec" data-act="pushTest">Tester l’affichage</button> <button class="btn sm sec" data-act="pushOff">Désactiver</button>']
+    'on':['Activées sur cet appareil.','<button class="btn sm sec" data-act="pushTest">Tester l’affichage</button> <button class="btn sm sec" data-act="pushOff">Désactiver</button>'+(isAndroid?'<p class="muted" style="margin:.8rem 0 0">Les alertes n’apparaissent qu’au centre de notifications ? Dans les réglages du téléphone : Notifications, puis cette application, puis activez les <b>notifications flottantes</b> (ou « bannière »).</p>':'')]
   }[st]||['',''];
   return `<div class="card" style="max-width:480px;margin-top:1rem"><h2>Notifications sur cet appareil</h2><p class="muted" style="margin:0 0 .6rem">Recevez une alerte sur votre téléphone ou votre ordinateur quand il y a du nouveau, même si le site est fermé. Seuls l’expéditeur et l’objet s’affichent, jamais le contenu complet. Chaque appareil se règle séparément.</p><p><strong>${T[0]}</strong></p>${T[1]}${ui.pushErr?`<div class="err">${esc(ui.pushErr)}</div>`:''}</div>`;
 }
