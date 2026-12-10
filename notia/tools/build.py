@@ -147,6 +147,10 @@ def main():
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(site)
     open(os.path.join(out, "demo.html"), "w", encoding="utf-8").write(demo)
     shutil.copy(logo_path, os.path.join(out, "logo.png"))
+    ocr_src = os.path.join(ROOT, "ocr")
+    if os.path.isdir(ocr_src):
+        shutil.rmtree(os.path.join(out, "ocr"), ignore_errors=True)
+        shutil.copytree(ocr_src, os.path.join(out, "ocr"))
     swp = os.path.join(ROOT, "sw.js")
     sw = open(swp, encoding="utf-8").read().replace("Excellentia Campus", cfg["app"])
     open(os.path.join(out, "sw.js"), "w", encoding="utf-8").write(sw)
