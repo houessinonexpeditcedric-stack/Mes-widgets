@@ -407,7 +407,7 @@ async function seed(){
     nom:ECOLE.nom,slogan:ECOLE.slogan,
     description:ECOLE.description,
     ay:defAy(),signataire:ECOLE.signataire,codeRequis:true,autoCode:false,annees:ECOLE.annees,formations:ECOLE.formations,
-    adresse:ECOLE.adresse,mentions:ECOLE.mentions,dirigeant:'',tel:ECOLE.tel,email:ECOLE.email,logo:ECOLE.logo}};
+    adresse:ECOLE.adresse,mentions:ECOLE.mentions,dirigeant:'',qualite:'',tel:ECOLE.tel,email:ECOLE.email,logo:ECOLE.logo}};
   const U=async(nom,email,pw,role,statut,groupe,fonction,annee)=>{const u={id:uid(),annee:annee||'',prenom:nom.split(' ')[0],nomfam:nom.split(' ').slice(1).join(' '),nom,email,pwd:await hash(pw),role,statut,groupe:groupe||'',fonction:fonction||'',valide:false};d.users.push(u);return u};
   const St=async(nom,email,role,fonction,service,pw)=>{const u=await U(nom,email,pw||'demo1234',role,'actif','',fonction);u.service=service;return u};
   await St('Marianne Delcourt','admin@ecole.fr','admin','Directrice','Direction','admin123');
@@ -452,7 +452,7 @@ async function seed(){
     if(i%2===0)u.valide=true}
   E(a,m5,'Contrôle 1',13,20);E(a,m5,'Examen',14.5,20);E(a,m7,'Présentation orale',16,20);E(a,m8,'TP tableur',18,20);E(b,m6,'Étude de cas',12,20);E(b,m6,'Examen',10.5,20);E(b,m7,'Dossier',15,20);E(b,m8,'TP tableur',13,20);
   a.valide=true;
-  d.settings.formations=['BTS Gestion de la PME (apprentissage)','Excel','Ressources humaines et paie'].concat(d.settings.formations.filter(f=>!/^(Excel)$/.test(f)));d.settings.cfa=ECOLE.cfa||'';d.settings.dirigeant='Mme Claire FONTAINE';d.settings.titres={'BTS Gestion de la PME (apprentissage)':'Brevet de technicien supérieur Gestion de la PME','Ressources humaines et paie':'Titre professionnel Assistant Ressources Humaines'};
+  d.settings.formations=['BTS Gestion de la PME (apprentissage)','Excel','Ressources humaines et paie'].concat(d.settings.formations.filter(f=>!/^(Excel)$/.test(f)));d.settings.cfa=ECOLE.cfa||'';d.settings.dirigeant='Mme Claire FONTAINE';d.settings.qualite='Dirigeante';d.settings.titres={'BTS Gestion de la PME (apprentissage)':'Brevet de technicien supérieur Gestion de la PME','Ressources humaines et paie':'Titre professionnel Assistant Ressources Humaines'};
   d.codes.push({id:uid(),code:'DEMO-BTS1',formation:'BTS Gestion de la PME (apprentissage)',annee:'1re année',mode:'Alternance',max:0,uses:0,actif:true},{id:uid(),code:'DEMO-BTS2',formation:'BTS Gestion de la PME (apprentissage)',annee:'2e année',max:0,uses:0,actif:true});
   d.archives.push({ay:'2025-2026',date:'2026-07-04',rows:[{userId:b.id,nom:'Lucas Bernard',groupe:'BTS Gestion de la PME (apprentissage)',annee:'1re année',valide:true,moyenne:12.75,modules:[{nom:'Algorithmique',coef:3,avg:12.5},{nom:'HTML / CSS',coef:2,avg:14},{nom:'Anglais technique',coef:1,avg:11}]}]});
   d.docs=[];d.cours=[];
@@ -1377,7 +1377,7 @@ function relData(aid){
 }
 function releve(aid,printBtn){return relHtml(relData(aid),printBtn)}
 const sig=(lab)=>`<div class="sigrow"><div>Fait à ${esc(ville()||'…')}, le ${new Date().toLocaleDateString('fr-FR')}</div><div class="sigbox"><span>${esc(lab||S().signataire||'La Direction')}</span>${S().signature?`<img src="${S().signature}" alt="Cachet et signature">`:'<div class="sigph">Cachet et signature</div>'}</div></div>`;
-const attIntro=()=>{const s=S();return (s.dirigeant?`Je soussigné(e), ${s.dirigeant}, agissant en qualité de représentant(e) légal(e) de l'organisme ${s.nom}`:`La direction de ${s.nom}`)+(s.adresse?`, dont le siège social est situé au ${s.adresse}`:'')+', atteste que :'};
+const attIntro=()=>{const s=S();return (s.dirigeant?`Je soussigné(e), ${s.dirigeant}, agissant en qualité de ${s.qualite||'représentant(e) légal(e)'} de l'organisme ${s.nom}`:`La direction de ${s.nom}`)+(s.adresse?`, dont le siège social est situé au ${s.adresse}`:'')+', atteste que :'};
 const attBody=(u,h)=>{const b=t=>h?`<b>${esc(t)}</b>`:t,x=t=>h?esc(t):t,pre=u.mode?`en ${u.mode.toLowerCase()} : `:'en formation ',t=titreOf(u.groupe),c=S().cfa;return `est inscrit(e) ${c?x('auprès de '+c+' '):''}pour l'année scolaire ${b(curAy())}, ${x(pre)}${b(u.groupe||'—')}${u.annee?' ('+b(u.annee)+')':''}${t?x(', préparant : '+t):''}.`};
 const ATT_END="Cette attestation est délivrée pour servir et valoir ce que de droit, notamment dans le cadre de procédures administratives ou d'inscription auprès d'établissements ou organismes.";
 function attestHtml(u){
@@ -1465,7 +1465,7 @@ function convDraw(doc,A,c){
   w.u(alt?"Entreprise d'accueil (employeur)":"Organisme d'accueil");
   w.kv('Nom',c.entreprise);w.kv('Représenté par',c.repr+(c.reprFn?' – '+c.reprFn:''));w.kv('Adresse',c.eAdr);w.kv('SIRET',c.siret);
   w.u('Organisme de formation');
-  w.kv('Nom',s.nom);w.kv('Représenté par',c.ecoleRepr||s.dirigeant||'');w.kv('En qualité de',c.ecoleFn);
+  w.kv('Nom',s.nom);w.kv('Représenté par',c.ecoleRepr||s.dirigeant||'');w.kv('En qualité de',c.ecoleFn||s.qualite||'');
   const mt=(s.mentions||'').match(/SIRET\s*:\s*([\d ]+)/i);w.kv('SIRET',mt?mt[1].trim():'');w.kv('Adresse',s.adresse);w.kv('Courriel',s.email);w.kv('Téléphone',s.tel);
   w.u(alt?"L'alternant(e)":'Le / la stagiaire (apprenant·e)');
   w.kv('Nom',c.nom);w.kv('Prénom',c.prenom);w.kv('Adresse',c.sAdr);w.kv('Téléphone',c.sTel);w.kv('Courriel',c.sMail);w.kv('Formation préparée',c.formation);
@@ -1559,7 +1559,7 @@ function convModal(id){const a=byId(db.users,id);if(!a||!canConv(me()))return;co
   <h3>Déroulement</h3><div class="row">${f('debut','Début','','date')}${f('fin','Fin','','date')}</div><div class="row">${f('heures','Heures par semaine','35')}<div><label>Modalité (stage)</label><select name="modal"><option>Temps complet</option><option>Temps partiel</option><option>Alternance</option></select></div></div>
   ${f('rythme',"Rythme d'alternance (alternance)",'ex. 2 semaines en centre, 2 semaines en entreprise')}${f('lieu','Lieu précis du stage / de la mission')}${f('amen','Aménagements particuliers (horaires décalés, nuit…)')}
   <div class="row"><div><label>Gratification (stage)</label><select name="grat"><option>Non</option><option>Oui</option></select></div>${f('montant','Montant mensuel (€)')}</div>${f('avantages','Avantages en nature (repas, transport…)')}
-  <h3>École</h3><div class="row">${f('ecoleRepr',"Représentant(e) de l'école",S().dirigeant)}${f('ecoleFn','Qualité','Dirigeant(e)')}</div>
+  <h3>École</h3><div class="row">${f('ecoleRepr',"Représentant(e) de l'école",S().dirigeant)}${f('ecoleFn','Qualité',S().qualite||'Dirigeant(e)')}</div>
   <input type="hidden" name="formation" value="${esc(a.groupe||'')}">
   <p class="actions"><button class="btn">Générer le PDF</button><button type="button" class="btn sec" data-act="dossier" data-id="${esc(id)}">Retour au dossier</button></p></form>`)}
 function pgAtt(u){
@@ -2160,9 +2160,11 @@ function emisTable(list,withName,admin){
     :'<p class="muted" style="margin:0">Aucun document émis pour le moment.</p>';
 }
 function emisCard(u){
-  const adm=u.role==='admin',l=(db.docsEmis||[]).slice().sort((a,b)=>a.emis_at<b.emis_at?1:-1).filter(d=>adm||u.role==='apprenant'?true:d.emis_par===u.id).slice(0,100);
+  const adm=u.role==='admin';let l=(db.docsEmis||[]).slice().sort((a,b)=>a.emis_at<b.emis_at?1:-1).filter(d=>adm||u.role==='apprenant'?true:d.emis_par===u.id),tot=l.length,q=(ui.eq||'').toLowerCase().trim();
+  if(u.role!=='apprenant'){if(q)l=l.filter(d=>(d.nom+' '+d.numero+' '+(DOC_TYPES[d.type]||d.type)).toLowerCase().includes(q));}
+  const shown=u.role==='apprenant'||ui.eAll||q?l:l.slice(0,50);
   if(u.role==='apprenant')return `<div class="card" style="margin-top:1rem"><h2>Mes documents officiels</h2><p class="muted">Chaque document officiel porte un numéro et un QR code : toute personne qui le scanne peut vérifier qu'il a bien été émis par l'école.</p>${emisTable(l.filter(d=>d.apprenant_id===u.id),false,false)}</div>`;
-  return `<div class="card" style="margin-top:1rem"><h2>Documents officiels émis ${adm?'':'par moi '}<small class="muted">(${l.length})</small></h2><p class="muted">Relevés de notes et attestations avec numéro et QR code de vérification. ${adm?'Vous pouvez annuler un document émis par erreur : la page de vérification l\'indiquera.':''}</p>${emisTable(l,true,adm)}</div>`;
+  return `<div class="card" style="margin-top:1rem"><h2>Documents officiels émis ${adm?'':'par moi '}<small class="muted">(${tot})</small></h2><p class="muted">Relevés de notes et attestations avec numéro et QR code de vérification. ${adm?'Vous pouvez annuler un document émis par erreur : la page de vérification l\'indiquera.':''}</p><input placeholder="Rechercher un étudiant, un numéro ou un type de document" data-change="eq" value="${esc(ui.eq||'')}" style="margin-bottom:.6rem">${emisTable(shown,true,adm)}${shown.length<l.length?`<p class="actions"><button class="btn sec" data-act="emisAll">Afficher les ${l.length} documents</button></p>`:''}</div>`;
 }
 /* Page publique de vérification : aucun compte requis, aucun accès à l'espace étudiant */
 async function verifyLoad(id){
@@ -2638,6 +2640,7 @@ function pgSettings(){
   <div class="card"><h2>Présentation de l'école</h2><form data-form="settings"><label>Nom de l'école</label><input name="nom" value="${esc(s.nom)}" required>
   <label>Signataire des documents</label><input name="signataire" value="${esc(s.signataire||'La Direction')}">
   <label>Représentant(e) légal(e) (nom, cité dans les attestations)</label><input name="dirigeant" value="${esc(s.dirigeant||'')}" placeholder="Ex. : Mme Prénom NOM">
+  <label>Qualité du représentant (toujours la même personne, même si le document est émis par quelqu'un d'autre)</label><input name="qualite" value="${esc(s.qualite||'')}" placeholder="Ex. : Dirigeante, Gérante">
   <label>Mentions légales (pied de page des PDF : SIRET, n° de déclaration d'activité, etc.)</label><textarea name="mentions" rows="2">${esc(s.mentions||'')}</textarea>
   <label>Slogan</label><input name="slogan" value="${esc(s.slogan||'')}">
   <label>Description</label><textarea name="description" rows="4">${esc(s.description)}</textarea>
@@ -2672,6 +2675,7 @@ function evalForm(e,lockMods){
 const A={
   async emisDl(t){const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;toast('Génération du PDF…');const j=emisJob(d);
     try{await savePdf(await makePdf(j.title,j.draw,j.opt),j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
+  emisAll(){ui.eAll=true;render()},
   modeleAtt(){return modeleDl('att')},
   modeleRel(){return modeleDl('rel')},
   emisVerif(t){window.open(verifUrl(t.dataset.id),'_blank','noopener')},
@@ -2986,6 +2990,7 @@ document.addEventListener('change',e=>{
   else if(c==='jdec'){const x=byId(db.users,t.dataset.id);x.decision=t.value;logAct('Décision du jury',x.nom+' : '+(DEC[t.value]||'—'));save();render()}
   else if(c==='javis'){byId(db.users,t.dataset.id).avis=t.value.trim();save()}
   else if(c==='usearch'){ui.q=t.value;render()}
+  else if(c==='eq'){ui.eq=t.value;render()}
   else if(c==='presgo'){ui.prd=t.value||isoD(new Date());ui.msg=ui.err='';render()}
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
     if(u.role==='admin'&&t.value!=='admin'&&db.users.filter(x=>x.role==='admin'&&x.statut==='actif').length<2){ui.err='Il doit rester au moins un administrateur actif.';return render()}
@@ -3194,7 +3199,7 @@ const F={
     try{if(SB)save();else localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.cours.pop();ui.err='Espace de stockage du navigateur plein : utilisez un lien ou supprimez un document.';return render()}
     ui.err='';ui.msg='Cours publié.';render()},
   modFormsSave(f){if(me().role!=='admin')return;const m=byId(db.modules,f.dataset.id);m.formations=new FormData(f).getAll('formations');db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});logAct('Formations du module modifiées',m.nom+' : '+(m.formations.join(', ')||'toutes'));save();closeModal();toast('Formations du module mises à jour');render()},
-  settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
+  settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),qualite:f.qualite.value.trim(),mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
     codeRequis:f.codeRequis.checked,autoCode:f.autoCode.checked,services:f.services.value.split('\n').map(x=>x.trim()).filter(Boolean),modes:f.modes.value.split('\n').map(x=>x.trim()).filter(Boolean),annees:f.annees.value.split('\n').map(x=>x.trim()).filter(Boolean),formations:f.formations.value.split('\n').map(x=>x.trim()).filter(Boolean)});save();ui.msg='Paramètres enregistrés.';render()},
   addEval(f){
     const n=num(f.note.value),m=num(f.max.value);

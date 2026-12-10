@@ -1,0 +1,22 @@
+// Test : liste des documents émis (recherche, « afficher tout ») + qualité du représentant dans les attestations (demo.html).
+const {chromium}=require('playwright');const path=require('path');
+const URL='file://'+path.resolve(__dirname,'../demo.html');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
+await p.goto(URL);await p.waitForTimeout(500);await p.goto(URL+'#connexion');await p.reload();await p.waitForTimeout(500);
+await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(700);
+await p.evaluate(()=>go('adm-docs'));await p.waitForTimeout(400);
+ok('champ de recherche présent',await p.locator('[data-change=eq]').count()===1);
+const n0=await p.locator('.card:has([data-change=eq]) table.vt tr').count();
+await p.evaluate(()=>{const u=db.users.find(x=>x.role==='apprenant');for(let i=0;i<60;i++)db.docsEmis.push({id:'x'+i,numero:'DOC-9999-'+String(i).padStart(5,'0'),type:'attestation',nom:'Zoé Test'+i,apprenant_id:u.id,emis_at:'2026-01-01T10:00:00Z',emis_par:u.id,contenu:{}});render()});
+await p.waitForTimeout(300);
+ok('50 documents affichés au départ',(await p.locator('.card:has([data-change=eq]) table.vt tr').count())<=52);
+ok('bouton « Afficher les … documents »',await p.locator('[data-act=emisAll]').count()===1);
+await p.click('[data-act=emisAll]');await p.waitForTimeout(300);
+ok('tous les documents affichés',(await p.locator('.card:has([data-change=eq]) table.vt tr').count())>60);
+await p.fill('[data-change=eq]','Zoé Test7');await p.press('[data-change=eq]','Enter');await p.dispatchEvent('[data-change=eq]','change');await p.waitForTimeout(300);
+ok('recherche par nom',(await p.locator('.card:has([data-change=eq]) table.vt tr').count())<=12);
+const intro=await p.evaluate(()=>attIntro());
+ok('attestation : qualité du représentant',/Mme Claire FONTAINE, agissant en qualité de Dirigeante de l'organisme/.test(intro));
+ok('aucune erreur JavaScript '+JSON.stringify(errs),!errs.length);
+console.log('FAIL='+FAIL);await b.close()})();
