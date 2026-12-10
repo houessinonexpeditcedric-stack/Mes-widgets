@@ -20,6 +20,9 @@ drop policy if exists push_subs_select on public.push_subs;
 create policy push_subs_select on public.push_subs for select to authenticated using (user_id = auth.uid());
 drop policy if exists push_subs_delete on public.push_subs;
 create policy push_subs_delete on public.push_subs for delete to authenticated using (user_id = auth.uid());
+-- La fonction d'envoi (rôle service_role) lit les abonnements et retire ceux qui ont expiré
+grant usage on schema public to service_role;
+grant select, delete on public.push_subs to service_role;
 -- Pas d'insertion directe : tout passe par push_register (un appareil ne peut appartenir qu'à une personne à la fois)
 
 -- Adresse de la fonction d'envoi et secret partagé : jamais lisibles depuis l'application

@@ -54,4 +54,6 @@ Après une évolution de `notia/index.html` : `./notia/make-site.sh` puis re-dé
    `insert into push_config(url, secret) values ('https://jcunnmdeglsgqzgwbtzp.supabase.co/functions/v1/push', 'LE_SECRET');`
 5. Chaque personne active ensuite les notifications depuis **Mon profil**. Sur iPhone/iPad (iOS 16.4 minimum), il faut d'abord ajouter le site à l'écran d'accueil.
 
+Si la fonction répond 502 « subs », exécuter : `grant usage on schema public to service_role; grant select, delete on public.push_subs to service_role;` (déjà inclus dans push.sql).
+
 Ne jamais publier la clé privée ni `PUSH_SECRET` (le dépôt est public). La clé publique VAPID est dans `index.html`.
