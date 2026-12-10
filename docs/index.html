@@ -45,6 +45,7 @@ td.n,th.n{text-align:right}
 .tag{display:inline-block;padding:.1em .6em;border-radius:20px;font-size:.8rem;font-weight:600;background:var(--pl);color:var(--p)}
 .tag.actif,.tag.valide{background:var(--gb);color:var(--g)}.tag.en_attente{background:var(--ob);color:var(--o)}.tag.refuse{background:var(--rb);color:var(--r)}
 .muted{color:var(--mu)}.err{background:var(--rb);color:var(--r);padding:.6em .8em;border-radius:8px;margin:.6rem 0}
+.instbar{display:flex;align-items:center;gap:.8rem;background:var(--gb);border:1px solid var(--g);border-radius:12px;padding:.7rem .9rem;margin-bottom:1rem}.instbar img{width:40px;height:40px;border-radius:50%;flex:none}.instbar div{flex:1;min-width:0;font-size:.92rem}.instbar span{color:var(--mut,#556)}.instbar .x{background:none;border:0;font-size:1.5rem;line-height:1;cursor:pointer;color:inherit;padding:0 .3rem}
 .okm{background:var(--gb);color:var(--g);padding:.6em .8em;border-radius:8px;margin:.6rem 0}
 .actions{display:flex;gap:.4rem;flex-wrap:wrap}
 /* Notifications et messagerie */
@@ -699,7 +700,7 @@ async function render(){
    <div class="who"><a href="#${PREFIX[u.role]}profil" title="Mon profil" style="color:inherit;text-decoration:none">${avatar(u)}<b>${esc(u.nom)}</b></a><br><span class="rchip ${u.role}">${ROLES[u.role]}</span>${(u.service||u.fonction)&&(u.service||u.fonction)!==ROLES[u.role]&&(u.service||u.fonction)!=='Direction'?`<br><small style="color:#a8dcd9">${esc(u.service||u.fonction)}</small>`:''}
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
-   <div class="main"><div class="bellbar">${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${body}</div></div></div>`;
+   <div class="main"><div class="bellbar">${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`;
   const nv=document.querySelector('.side nav');if(nv){nv.scrollTop=navTop;const on=nv.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),q=nv.getBoundingClientRect();if(r.bottom>q.bottom||r.top<q.top)nv.scrollTop+=r.top-q.top-(q.height-r.height)/2}}
 }
 window.addEventListener('hashchange',()=>{ui.open=false;if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
@@ -2072,6 +2073,23 @@ const A={
   async reset(){if(!await ask('Effacer toutes les données et revenir à la démonstration ?'))return;
     db=await seed();save();A.logout()}
 };
+/* ========== Bandeau « Installer l'application » ========== */
+let instEvt=null;
+const instOff=()=>{try{return localStorage.getItem('notia_install_off')==='1'}catch(e){return false}};
+const instSet=()=>{try{localStorage.setItem('notia_install_off','1')}catch(e){}};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(me()&&!document.body.classList.contains('mopen'))render()});
+window.addEventListener('appinstalled',()=>{instEvt=null;instSet();if(me())render()});
+function instMode(){if(!SB||isStandalone()||instOff())return'';if(instEvt)return'prompt';if(isIOS)return'ios';return''}
+function installBanner(u){
+  const m=instMode();if(!m)return'';
+  return `<div class="instbar"><img src="icon-192.png" alt=""><div><b>Installez l’application sur votre écran d’accueil</b><br><span>Accès en un geste, comme une vraie application${m==='ios'?'.':', et alertes sur votre téléphone.'}</span></div><button class="btn sm" data-act="${m==='prompt'?'install':'installHow'}">${m==='prompt'?'Installer':'Comment faire ?'}</button><button class="x" data-act="installHide" aria-label="Masquer" title="Masquer">×</button></div>`;
+}
+Object.assign(A,{
+  async install(){if(!instEvt)return;try{instEvt.prompt();const r=await instEvt.userChoice;if(r&&r.outcome==='accepted')instSet()}catch(e){}instEvt=null;render()},
+  installHow(){openModal(`<h2>Ajouter l’application sur iPhone / iPad</h2><ol style="line-height:1.7;padding-left:1.2rem"><li>Ouvrez ce site dans <b>Safari</b>.</li><li>Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut, en bas de l’écran).</li><li>Faites défiler et touchez <b>« Sur l’écran d’accueil »</b>.</li><li>Touchez <b>Ajouter</b>. L’icône Excellentia apparaît sur votre écran.</li></ol><p class="muted">Ouvrez ensuite le site depuis cette icône : c’est aussi nécessaire pour recevoir les notifications (iOS 16.4 ou plus récent).</p><p style="text-align:right"><button class="btn" data-act="close">Compris</button></p>`)},
+  installHide(){instSet();render()}
+});
+
 /* ========== Notifications push (téléphone / ordinateur, site fermé) ========== */
 const VAPID_PUB='BGJYOfDlA23hfApHby4Ym_WscPWRrV2LCVleCquxp0_k0h2jxLO6ThGmOEPH_g4k6O7uP0iyFm4A615KXeEgS90';
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
