@@ -86,6 +86,20 @@ ok('page publique : moyenne générale affichée',/Moyenne générale/.test(vt)&
 ok('page publique : notes par module affichées',(await p.locator('.vt2 tr').count())>1);
 const gen=await p.evaluate(id=>String(Number(general(id)).toFixed(2)).replace('.',','),stu.id);
 ok('page publique : la moyenne correspond aux notes',vt.includes(gen+' / 20'));
+/* contrôle automatique d'un PDF déposé */
+const fsx=require('fs');
+await p.setInputFiles('#vcFile',f3);await p.waitForTimeout(900);
+ok('contrôle automatique : relevé d\'origine → « Conforme »',(await p.innerText('.vchk')).includes('✓ Conforme'));
+const o3=fsx.readFileSync(f3).toString('latin1'),hx=s=>Buffer.from(s).toString('hex');
+fsx.writeFileSync('/tmp/rel_fake.pdf',Buffer.from(o3.split(hx(gen)).join(hx('19,99')),'latin1'));
+await p.setInputFiles('#vcFile','/tmp/rel_fake.pdf');await p.waitForTimeout(900);
+const vk=await p.innerText('.vchk');
+ok('contrôle automatique : moyenne falsifiée → « Non conforme » avec le détail',vk.includes('✗ Non conforme')&&vk.includes('19,99 / 20')&&vk.includes(gen+' / 20'));
+await p.setInputFiles('#vcFile',{name:'scan.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 vide')});await p.waitForTimeout(700);
+ok('contrôle automatique : fichier illisible → « Lecture impossible »',(await p.innerText('.vchk')).includes('Lecture impossible'));
+await p.goto(url1);await p.waitForTimeout(800);
+await p.setInputFiles('#vcFile',f1);await p.waitForTimeout(900);
+ok('contrôle automatique : attestation d\'origine → « Conforme »',(await p.innerText('.vchk')).includes('✓ Conforme'));
 /* falsification : on change une note dans la photographie du document → la page ne ment pas, l'empreinte ne correspond plus au PDF modifié */
 await p.goto(URL);await p.waitForTimeout(600);
 await p.evaluate(()=>closeModal());
