@@ -744,9 +744,9 @@ const NAV={
   apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-cours','Mes cours'],['app-planning','Emploi du temps'],['app-presence','Présence'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
   formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-planning','Mon emploi du temps'],['for-presence','Présences'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
   rh:[['rh-personnel','Personnel'],['rh-attestations','Attestations'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
-  commercial:[['com-etudiants','Étudiants & inscriptions'],['com-attestations','Attestations'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
+  commercial:[['com-etudiants','Étudiants & inscriptions'],['com-dossiers','Tous les dossiers'],['com-attestations','Attestations'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-attestations','Attestations'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-dossiers','Tous les dossiers'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -783,7 +783,7 @@ async function render(){
   const pages={'app-tableau':pgDash,'app-notes':pgMyNotes,'app-releve':pgMyReleve,'app-documents':pgDocs,'app-profil':pgProfile,
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'adm-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
-  pages['adm-journal']=pgJournal;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
+  pages['adm-journal']=pgJournal;pages['adm-dossiers']=pages['com-dossiers']=pgDossiers;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>{pages[x+'-attestations']=pgAtt;pages[x+'-signature']=pgSign});['app','for','adm','rh','com','aut'].forEach(x=>{pages[x+'-planning']=pgPlanning;pages[x+'-messages']=pgMessages});['app','for','adm'].forEach(x=>pages[x+'-presence']=pgPresence);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
@@ -2159,6 +2159,17 @@ function emisTable(list,withName,admin){
     <td class="actions"><button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><button class="btn sm sec" data-act="emisVerif" data-id="${esc(d.id)}">Vérifier</button>${admin&&!d.annule?`<button class="btn sm ko" data-act="emisAnnulAsk" data-id="${esc(d.id)}">Annuler</button>`:''}</td></tr>`).join('')}</table></div>`
     :'<p class="muted" style="margin:0">Aucun document émis pour le moment.</p>';
 }
+function pgDossiers(u){
+  const q=(ui.dq2||'').toLowerCase().trim(),ay=ui.dfy||'';
+  const all=apprenants().filter(a=>a.statut==='actif');
+  const l=all.filter(a=>(!q||(a.nom+' '+a.email+' '+(a.groupe||'')).toLowerCase().includes(q))&&(!ay||a.annee===ay));
+  const em=(a,t)=>(db.docsEmis||[]).filter(d=>d.apprenant_id===a.id&&d.type===t&&!d.annule).sort((x,y)=>x.emis_at<y.emis_at?1:-1);
+  const emCell=(a,t)=>{const d=em(a,t)[0];return d?`<button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><br><small class="muted">${esc(d.numero)}${d.type==='releve'&&d.contenu&&d.contenu.ay?' · '+esc(d.contenu.ay):''}</small>`:'<span class="muted">—</span>'};
+  const dc=(a,f)=>{const x=dosOf(a.id).filter(f);return x.length?x.map(d=>`<div style="margin-bottom:.35rem">${d.size?`<button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:'<span class="muted">Sans fichier</span>'}<br><small class="muted">${esc(d.statut||'')}${d.entreprise?' · '+esc(d.entreprise):''}</small></div>`).join(''):'<span class="muted">—</span>'};
+  const isS=d=>/stage/i.test(d.type||''),isC=d=>/contrat|alternance/i.test(d.type||'');
+  return banner(u,'Tous les dossiers')+`<div class="card"><p class="muted">Une ligne par étudiant, avec tous ses documents. Attestation et relevé : le dernier document valable. Pour ajouter, joindre ou supprimer un fichier, ouvrez le dossier de l'étudiant.</p><div class="row"><div style="flex:2"><input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="dq2" value="${esc(ui.dq2||'')}"></div><div><select data-change="dfy"><option value="">Toutes les années</option>${ANNEES().map(x=>`<option ${x===ay?'selected':''}>${esc(x)}</option>`).join('')}</select></div></div></div>
+  <div class="card"><h2>${l.length} étudiant(s)</h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'')}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS)}</td><td>${dc(a,d=>isC(d)&&!isS(d))}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant.</td></tr>'}</table></div></div>`;
+}
 function emisCard(u){
   const adm=u.role==='admin';let l=(db.docsEmis||[]).slice().sort((a,b)=>a.emis_at<b.emis_at?1:-1).filter(d=>adm||u.role==='apprenant'?true:d.emis_par===u.id),tot=l.length,q=(ui.eq||'').toLowerCase().trim();
   if(u.role!=='apprenant'){if(q)l=l.filter(d=>(d.nom+' '+d.numero+' '+(DOC_TYPES[d.type]||d.type)).toLowerCase().includes(q));}
@@ -2991,6 +3002,8 @@ document.addEventListener('change',e=>{
   else if(c==='javis'){byId(db.users,t.dataset.id).avis=t.value.trim();save()}
   else if(c==='usearch'){ui.q=t.value;render()}
   else if(c==='eq'){ui.eq=t.value;render()}
+  else if(c==='dq2'){ui.dq2=t.value;render()}
+  else if(c==='dfy'){ui.dfy=t.value;render()}
   else if(c==='presgo'){ui.prd=t.value||isoD(new Date());ui.msg=ui.err='';render()}
   else if(c==='role'){const u=byId(db.users,t.dataset.id);if(!canManage(me(),u.role)||!canManage(me(),t.value))return render();
     if(u.role==='admin'&&t.value!=='admin'&&db.users.filter(x=>x.role==='admin'&&x.statut==='actif').length<2){ui.err='Il doit rester au moins un administrateur actif.';return render()}
