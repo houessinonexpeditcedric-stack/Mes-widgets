@@ -18,14 +18,25 @@ await p.click('.bellbar .bell');await p.waitForTimeout(300);
 ok('panneau : 3 lignes',(await p.$$('.bpanel .nr')).length===3);
 await p.screenshot({path:OUT+'notif_panneau.png'});
 await p.click('.bpanel .nr:has-text("Marianne")');await p.waitForTimeout(500);
-ok('clic sur le message : ouvre la conversation',(await p.innerText('.page h1')).includes('Bienvenue'));
+ok('clic sur le message : ouvre la conversation',(await p.innerText('.chh')).includes('Bienvenue'));
 ok('message lu : il reste 2 notifications',await bell()===2);
 await p.screenshot({path:OUT+'notif_conversation.png'});
 
 /* 2. réponse de l'étudiante à la Direction */
-await p.click('[data-act=reply]');await p.waitForTimeout(300);
-await p.fill('#cmB','Merci beaucoup, tout est clair.');await p.click('#mbox form button:not([type])');await p.waitForTimeout(500);
-ok('réponse envoyée',(await p.innerText('.page')).includes('Merci beaucoup'));
+await p.fill('#chIn','Merci beaucoup, tout est clair.');await p.click('.chc .snd');await p.waitForTimeout(500);
+ok('réponse envoyée : bulle ajoutée dans la conversation',(await p.innerText('.chm')).includes('Merci beaucoup')&&(await p.inputValue('#chIn'))==='');
+
+/* 2 bis. liste des conversations et mise en page des bulles */
+await p.click('.chh .bk');await p.waitForTimeout(300);
+ok('liste : conversations avec avatar, aperçu et pastille',await p.evaluate(()=>{const r=document.querySelector('.cv');return !!r&&!!r.querySelector('.av')&&!!r.querySelector('.cvp')}));
+ok('liste : objet et aperçu sur deux lignes distinctes (pas de chevauchement)',await p.evaluate(()=>{const r=document.querySelector('.cv');const a=r.querySelector('.cvs').getBoundingClientRect(),b=r.querySelector('.cvp').getBoundingClientRect();return b.top>=a.bottom-1}));
+await p.click('.cv');await p.waitForTimeout(400);
+ok('conversation : mes messages à droite, les autres à gauche',await p.evaluate(()=>{const m=document.querySelector('.bb.me'),o=document.querySelector('.bb:not(.me)');const c=document.querySelector('.chm').getBoundingClientRect();const mr=m.getBoundingClientRect(),or=o.getBoundingClientRect();return mr.right>c.left+c.width/2&&or.left<c.left+c.width/2}));
+ok('conversation : bulles sans chevauchement',await p.evaluate(()=>{const bs=[...document.querySelectorAll('.bb')].map(b=>b.getBoundingClientRect());return bs.every((b,i)=>i===0||b.top>=bs[i-1].bottom-1)}));
+ok('conversation : défilée jusqu\'au dernier message',await p.evaluate(()=>{const m=document.querySelector('.chm');return m.scrollTop+m.clientHeight>=m.scrollHeight-2}));
+await p.setViewportSize({width:380,height:760});await p.waitForTimeout(300);
+ok('mobile : aucun débordement horizontal',await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+await p.setViewportSize({width:1200,height:900});await p.waitForTimeout(200);
 
 /* 3. destinataires de l'étudiante : la Direction seulement */
 await p.click('[data-act=mBack]');await p.waitForTimeout(200);await p.click('[data-act=compose]');await p.waitForTimeout(500);

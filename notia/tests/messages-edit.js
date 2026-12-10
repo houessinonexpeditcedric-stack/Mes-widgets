@@ -14,8 +14,7 @@ await p.evaluate(()=>go('adm-messages'));await p.waitForTimeout(400);
 await p.click('[data-act=compose]');await p.waitForTimeout(500);
 await p.fill('#cpQ','Awa');await p.check('#cpL label:not([style*="none"]) input');
 await p.fill('#cmS','Reunion');await p.fill('#cmB','Texte initial');await p.click('#mbox form button:not([type])');await p.waitForTimeout(500);
-await p.click('[data-act=mtab][data-v=envoyes]');await p.waitForTimeout(300);
-await p.click('.mr:has-text("Reunion")');await p.waitForTimeout(400);
+await p.click('.cv:has-text("Reunion")');await p.waitForTimeout(400);
 ok('auteur : bouton Modifier visible',await p.locator('[data-act=mEdit]').count()===1);
 ok('auteur : bouton Retirer pour tous visible',await p.locator('[data-act=mRetract]').count()===1);
 await p.screenshot({path:'/tmp/edit_fil.png'});
@@ -36,8 +35,8 @@ ok('Awa : toujours un seul exemplaire non lu, sans compteur gonflé',st.lu===fal
 
 /* Awa : voit la version corrigée, sans boutons */
 await login('awa@exemple.fr');
-await p.evaluate(()=>{ui.mtab='recus';ui.mthread=null;go('app-messages')});await p.waitForTimeout(400);
-await p.click('.mr:has-text("Reunion deplacee")');await p.waitForTimeout(400);
+await p.evaluate(()=>{ui.mthread=null;go('app-messages')});await p.waitForTimeout(400);
+await p.click('.cv:has-text("Reunion deplacee")');await p.waitForTimeout(400);
 t=await p.innerText('.page');
 ok('Awa : voit « Texte corrige » avec mention modifié',t.includes('Texte corrige')&&t.includes('modifié'));
 ok('Awa : aucun bouton Modifier ni Retirer sur le message reçu',await p.locator('[data-act=mEdit],[data-act=mRetract]').count()===0);
@@ -46,8 +45,7 @@ ok('Awa : aucun bouton Modifier ni Retirer sur le message reçu',await p.locator
 await login('admin@ecole.fr');
 await p.evaluate(()=>{const s=db.inbox.find(x=>x.kind==='sent'&&x.data.sujet==='Reunion deplacee');const old=new Date(Date.now()-11*60000).toISOString();db.inbox.filter(x=>x.data.thread===s.data.thread&&x.data.de===s.data.de).forEach(x=>x.created_at=old);save()});
 await p.evaluate(()=>go('adm-messages'));await p.waitForTimeout(300);
-await p.click('[data-act=mtab][data-v=envoyes]');await p.waitForTimeout(300);
-await p.click('.mr:has-text("Reunion deplacee")');await p.waitForTimeout(400);
+await p.click('.cv:has-text("Reunion deplacee")');await p.waitForTimeout(400);
 ok('après 11 min : plus de bouton Modifier',await p.locator('[data-act=mEdit]').count()===0);
 ok('après 11 min : Retirer pour tous toujours possible',await p.locator('[data-act=mRetract]').count()===1);
 const late=await p.evaluate(async()=>{try{await editMsg(db.inbox.find(x=>x.kind==='sent'&&x.data.sujet==='Reunion deplacee').id,'x','trop tard');return 'accepté'}catch(e){return e.msg}});

@@ -59,10 +59,34 @@ td.n,th.n{text-align:right}
 .nr,.mr{display:flex;align-items:flex-start;gap:.7rem;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--bd);padding:.75rem 1rem;cursor:pointer;font:inherit;color:inherit}
 .nr:hover,.mr:hover{background:#f3f8f8}.nr.un,.mr.un{background:#eef8f7}.nr.un:before,.mr.un:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--or);margin-top:.5rem}
 .ni{flex:none;font-size:1.25rem;line-height:1.4}.nt{flex:1;min-width:0;overflow-wrap:anywhere}.nd{flex:none;font-size:.78rem;color:#667085;white-space:nowrap}.nn{font-weight:600;color:#667085}
-.ml{border:1px solid var(--bd);border-radius:10px;overflow:hidden}.ml .mr:last-child{border-bottom:0}
-.mr{flex-wrap:wrap;gap:.2rem .8rem}.mw{flex:0 0 220px;min-width:0;overflow-wrap:anywhere}.ms{flex:1;min-width:200px;overflow-wrap:anywhere}
-@media(max-width:800px){.mw{flex:1 0 100%}}
-.mm.me{border-left:4px solid var(--p);background:#f6fbfb}
+.cvl{border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:#fff}
+.cv{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:.2rem .8rem;align-items:center;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--bd);border-radius:0;padding:.75rem .9rem;cursor:pointer;color:inherit;font:inherit}
+.cvl .cv:last-child{border-bottom:0}.cv:hover{background:#f3f8f8}.cv.un{background:#f1faf8}
+.cv .av{margin:0;width:46px;height:46px;font-size:1rem}
+.cvt{display:block;min-width:0}.cvn{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline}
+.cvn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.cvd{flex:none;font-size:.78rem;color:var(--mut,#667)}
+.cvs,.cvp{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88rem}.cvp{color:var(--mut,#667)}
+.cv.un .cvn b,.cv.un .cvs{font-weight:800}
+.cvb{background:var(--or);color:#1b2433;border-radius:20px;min-width:1.4rem;height:1.4rem;display:grid;place-items:center;font-size:.75rem;font-weight:800;padding:0 .35rem}
+.chat{display:flex;flex-direction:column;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:380px;border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:#fff}
+.chh{display:flex;align-items:center;gap:.7rem;padding:.6rem .8rem;background:var(--p);color:#fff;flex:none}
+.chh .bk{background:none;border:0;color:#fff;font-size:1.4rem;line-height:1;cursor:pointer;padding:.2rem .5rem;border-radius:8px}.chh .bk:hover{background:rgba(255,255,255,.15)}
+.chh .av{margin:0;width:40px;height:40px;flex:none}
+.chh .ct{flex:1;min-width:0}.chh .ct b,.chh .ct span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chh .ct span{font-size:.8rem;opacity:.85}
+.chh .dl{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:.4rem .7rem;font-size:.8rem;cursor:pointer;flex:none}
+.chm{flex:1;min-height:0;overflow-y:auto;padding:.8rem .7rem;background:#ece5dd;display:flex;flex-direction:column;gap:.35rem}
+.dsep{align-self:center;background:rgba(255,255,255,.85);color:#556;font-size:.74rem;padding:.2rem .7rem;border-radius:10px;margin:.4rem 0}
+.bb{max-width:min(78%,560px);padding:.4rem .6rem .25rem;border-radius:10px;background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.12);align-self:flex-start;overflow-wrap:anywhere}
+.bb.me{align-self:flex-end;background:#d9fdd3}
+.bb .snm{font-size:.78rem;font-weight:700;color:var(--p);margin-bottom:.1rem}
+.bb .tx{white-space:pre-wrap;line-height:1.35}
+.bb .mt{display:flex;justify-content:flex-end;gap:.4rem;font-size:.7rem;color:#667;margin-top:.1rem}
+.bb .ac{display:flex;gap:.8rem;justify-content:flex-end;margin-top:.15rem}.bb .ac button{background:none;border:0;padding:0;font-size:.74rem;color:var(--p);cursor:pointer;text-decoration:underline}.bb .ac .ko{color:#b3261e}
+.chc{display:flex;gap:.5rem;align-items:flex-end;padding:.5rem .6rem;background:#f0f2f5;flex:none}
+.chc textarea{flex:1;min-height:42px;max-height:140px;resize:none;border-radius:22px;padding:.6rem 1rem;margin:0;border:1px solid var(--bd);line-height:1.3}
+.chc .snd{flex:none;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:1.2rem}
+.chn{padding:.7rem 1rem;background:#f0f2f5;color:#556;font-size:.85rem;flex:none}
+@media(max-width:800px){.chat{height:calc(100vh - 120px);height:calc(100dvh - 120px)}.bb{max-width:86%}}
 .rcp{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:.2rem 0 .6rem}.chk{display:flex;align-items:center;gap:.35rem;font-weight:400;margin:0}.chk input{width:auto}
 .logo{height:42px;max-width:150px;object-fit:contain}
 .logo-ph{width:42px;height:42px;border-radius:10px;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.9rem}
@@ -701,6 +725,7 @@ async function render(){
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
    <div class="main"><div class="bellbar">${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`;
+  const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
   const nv=document.querySelector('.side nav');if(nv){nv.scrollTop=navTop;const on=nv.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),q=nv.getBoundingClientRect();if(r.bottom>q.bottom||r.top<q.top)nv.scrollTop+=r.top-q.top-(q.height-r.height)/2}}
 }
 window.addEventListener('hashchange',()=>{ui.open=false;if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
@@ -1656,24 +1681,40 @@ function bellPanel(u){
 }
 
 /* --- Page Messagerie --- */
+/* Conversations : un fil par échange (messages reçus et envoyés regroupés), comme dans une messagerie instantanée */
+function chAv(id,nom,cls=''){const us=(db.users||[]).find(x=>x.id===id);return avatar(us||{nom:nom||'?'},cls)}
+function convos(u){
+  const m=new Map();
+  myInbox(u).filter(x=>x.kind==='message'||x.kind==='sent').forEach(x=>{const k=x.data.thread;(m.get(k)||m.set(k,[]).get(k)).push(x)});
+  return [...m.entries()].map(([th,it])=>{it.sort((a,b)=>a.created_at<b.created_at?-1:1);
+    const last=it[it.length-1],other=it.find(x=>x.kind==='message'),first=it[0];
+    return{th,it,last,first,unread:it.filter(x=>x.kind==='message'&&!x.lu).length,
+      name:other?other.data.deNom:(first.data.a||''),pid:other?other.data.de:'',sujet:first.data.sujet}
+  }).sort((a,b)=>a.last.created_at<b.last.created_at?1:-1);
+}
 function pgMessages(u){
   if(ui.mthread)return msgThread(u,ui.mthread);
-  const rows=myInbox(u).filter(x=>x.kind==='message'||x.kind==='sent'),tab=ui.mtab||'recus',nu=inboxUnread(u,'message');
-  const list=rows.filter(x=>x.kind===(tab==='recus'?'message':'sent')),seen=new Set(),th=[];
-  list.forEach(x=>{if(!seen.has(x.data.thread)){seen.add(x.data.thread);th.push(x)}});
-  const unread=t=>rows.some(x=>x.kind==='message'&&x.data.thread===t&&!x.lu);
+  const cs=convos(u);
   return `<h1>Messagerie</h1>${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <p class="muted">Messages internes entre les services et les personnes de l'école. Vous êtes prévenu(e) par une notification, sans e-mail.</p>
-  <div class="card"><div class="actions" style="margin:0 0 .8rem"><button class="btn" data-act="compose">Nouveau message</button><button class="btn sm ${tab==='recus'?'':'sec'}" data-act="mtab" data-v="recus">Reçus${nu?' ('+nu+')':''}</button><button class="btn sm ${tab==='envoyes'?'':'sec'}" data-act="mtab" data-v="envoyes">Envoyés</button></div>
-  ${th.length?`<div class="ml">${th.map(x=>`<button class="mr ${unread(x.data.thread)?'un':''}" data-act="mOpen" data-th="${esc(x.data.thread)}"><span class="mw"><b>${esc(tab==='recus'?x.data.deNom:'À : '+(x.data.a||''))}</b>${tab==='recus'?` <span class="muted">· ${esc(ROLES[x.data.deRole]||'')}</span>`:''}</span><span class="ms"><b>${esc(x.data.sujet)}</b> <span class="muted">— ${esc((x.data.corps||'').replace(/\s+/g,' ').slice(0,90))}</span></span><span class="nd">${ago(x.created_at)}</span></button>`).join('')}</div>`:`<p class="muted">${tab==='recus'?'Aucun message reçu.':'Aucun message envoyé.'}</p>`}</div>`;
+  <p><button class="btn" data-act="compose">Nouveau message</button></p>
+  ${cs.length?`<div class="cvl">${cs.map(c=>{const mine=c.last.kind==='sent';return `<button class="cv ${c.unread?'un':''}" data-act="mOpen" data-th="${esc(c.th)}">${chAv(c.pid,c.name)}<span class="cvt"><span class="cvn"><b>${esc(c.name||'—')}</b><span class="cvd">${ago(c.last.created_at)}</span></span><span class="cvs">${esc(c.sujet)}</span><span class="cvp">${mine?'Vous : ':''}${esc((c.last.data.corps||'').replace(/\s+/g,' ').slice(0,100))}</span></span>${c.unread?`<span class="cvb">${c.unread}</span>`:'<span></span>'}</button>`}).join('')}</div>`:'<div class="card"><p class="muted">Aucune conversation pour le moment.</p></div>'}`;
 }
+const dayLab=iso=>{const d=new Date(iso),t=new Date(),y=new Date(Date.now()-864e5),k=x=>x.toDateString();return k(d)===k(t)?"Aujourd'hui":k(d)===k(y)?'Hier':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};
 function msgThread(u,th){
-  const it=myInbox(u).filter(x=>(x.kind==='message'||x.kind==='sent')&&x.data.thread===th).sort((a,b)=>a.created_at<b.created_at?-1:1);
-  if(!it.length){ui.mthread=null;return pgMessages(u)}
-  const last=it.filter(x=>x.kind==='message').pop();
-  return `<h1>${esc(it[0].data.sujet)}</h1>${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
-  <p class="actions"><button class="btn sm sec" data-act="mBack">← Retour</button>${last?`<button class="btn sm" data-act="reply" data-id="${esc(last.id)}">Répondre</button>`:''}<button class="btn sm ko" data-act="mDel" data-th="${esc(th)}">Supprimer</button></p>
-  ${it.map(x=>{const mine=x.kind==='sent';return `<div class="card mm ${mine?'me':''}"><div class="muted" style="margin-bottom:.4rem"><b>${mine?'Vous':esc(x.data.deNom)}</b>${mine?'':' · '+esc(ROLES[x.data.deRole]||'')} → ${mine?esc(x.data.a||''):'vous'} · ${new Date(x.created_at).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}${x.data.edited?' · <i>modifié</i>':''}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.data.corps)}</div>${mine&&msgAge(x)<MSG_RETRACT_MS?`<p class="actions" style="margin:.6rem 0 0">${msgAge(x)<MSG_EDIT_MS?`<button class="btn sm sec" data-act="mEdit" data-id="${esc(x.id)}">Modifier</button>`:''}<button class="btn sm ko" data-act="mRetract" data-id="${esc(x.id)}">Retirer pour tous</button></p>`:''}</div>`}).join('')}`;
+  const c=convos(u).find(x=>x.th===th);
+  if(!c){ui.mthread=null;return pgMessages(u)}
+  const last=c.it.filter(x=>x.kind==='message').pop();
+  let day='';
+  const bubbles=c.it.map(x=>{const mine=x.kind==='sent',d=dayLab(x.created_at);let h='';
+    if(d!==day){day=d;h+=`<div class="dsep">${esc(d)}</div>`}
+    const t=new Date(x.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    const age=msgAge(x),ac=mine&&age<MSG_RETRACT_MS?`<div class="ac">${age<MSG_EDIT_MS?`<button data-act="mEdit" data-id="${esc(x.id)}">Modifier</button>`:''}<button class="ko" data-act="mRetract" data-id="${esc(x.id)}">Retirer pour tous</button></div>`:'';
+    return h+`<div class="bb ${mine?'me':''}">${mine?'':`<div class="snm">${esc(x.data.deNom)} <span class="muted" style="font-weight:400">· ${esc(ROLES[x.data.deRole]||'')}</span></div>`}<div class="tx">${esc(x.data.corps)}</div><div class="mt">${x.data.edited?'<i>modifié</i>':''}<span>${t}</span></div>${ac}</div>`}).join('');
+  return `${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
+  <div class="chat"><div class="chh"><button class="bk" data-act="mBack" aria-label="Retour">←</button>${chAv(c.pid,c.name)}<div class="ct"><b>${esc(c.name||'—')}</b><span>${esc(c.sujet)}</span></div><button class="dl" data-act="mDel" data-th="${esc(th)}">Supprimer</button></div>
+  <div class="chm">${bubbles}</div>
+  ${last?`<form class="chc" data-form="chatSend"><input type="hidden" name="rid" value="${esc(last.id)}"><input type="hidden" name="sujet" value="${esc(c.sujet)}"><textarea id="chIn" name="corps" rows="1" maxlength="4000" placeholder="Écrire à ${esc(last.data.deNom)}…" aria-label="Votre réponse">${esc(ui.draft||'')}</textarea><button class="btn snd" aria-label="Envoyer" title="Envoyer">➤</button></form>`:`<div class="chn">Vous pourrez répondre ici dès que la personne vous aura écrit.</div>`}</div>`;
 }
 async function composeModal(replyId){
   const u=me();let rep=null,subj='',rc=null;
@@ -2186,14 +2227,13 @@ Object.assign(A,{
   bell(){ui.bell=!ui.bell;render()},
   notifAll(){markRead(me(),null);render()},
   notifOpen(t){const u=me(),x=(db.inbox||[]).find(i=>i.id===t.dataset.id&&i.user_id===u.id);if(!x)return;ui.bell=false;markRead(u,[x.id]);
-    const r=routeFor(u,(x.data&&x.data.lien)||'messages');if(x.kind==='message'){ui.mthread=x.data.thread;ui.mtab='recus'}
+    const r=routeFor(u,(x.data&&x.data.lien)||'messages');if(x.kind==='message'){ui.mthread=x.data.thread;ui.draft=''}
     if(location.hash==='#'+r)render();else go(r)},
   goMsg(){ui.bell=false;ui.mthread=null;const r=routeFor(me(),'messages');if(location.hash==='#'+r)render();else go(r)},
   compose(){composeModal()},
   reply(t){composeModal(t.dataset.id)},
-  mtab(t){ui.mtab=t.dataset.v;render()},
-  mOpen(t){const u=me();ui.mthread=t.dataset.th;markRead(u,myInbox(u).filter(x=>x.kind==='message'&&x.data.thread===t.dataset.th).map(x=>x.id));ui.msg=ui.err='';render()},
-  mBack(){ui.mthread=null;ui.msg=ui.err='';render()},
+  mOpen(t){const u=me();ui.draft='';ui.mthread=t.dataset.th;markRead(u,myInbox(u).filter(x=>x.kind==='message'&&x.data.thread===t.dataset.th).map(x=>x.id));ui.msg=ui.err='';render()},
+  mBack(){ui.draft='';ui.mthread=null;ui.msg=ui.err='';render()},
   mEdit(t){const u=me(),s=(db.inbox||[]).find(i=>i.id===t.dataset.id&&i.user_id===u.id&&i.kind==='sent');if(!s)return;
     if(msgAge(s)>MSG_EDIT_MS){ui.err='Délai dépassé : un message ne se modifie que pendant 10 minutes.';ui.msg='';return render()}
     openModal(`<h2>Modifier mon message</h2><p class="muted">Vous pouvez corriger ce message pendant 10 minutes après son envoi. Les destinataires verront la version corrigée, marquée « modifié », sans nouvelle notification.</p><form data-form="editMsg"><input type="hidden" name="sid" value="${esc(s.id)}"><label for="emS">Objet</label><input id="emS" name="sujet" maxlength="150" value="${esc(s.data.sujet)}"><label for="emB">Message</label><textarea id="emB" name="corps" rows="7" maxlength="4000" required>${esc(s.data.corps)}</textarea><div id="emErr" class="err" style="display:none"></div><p class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
@@ -2448,6 +2488,12 @@ const F={
   }
 };
 Object.assign(F,{
+  async chatSend(f){
+    const t=f.corps.value.trim();if(!t)return;const b=f.querySelector('button');b.disabled=true;
+    try{await sendMsg(null,f.sujet.value,t,f.rid.value);ui.draft='';ui.err='';ui.msg=''}
+    catch(e){b.disabled=false;ui.draft=f.corps.value;ui.err=e.msg||e.message||'Envoi impossible.';ui.msg=''}
+    render()
+  },
   async editMsg(f){
     const err=m=>{const x=$('#emErr');if(x){x.textContent=m;x.style.display='block'}};
     if(!f.corps.value.trim())return err('Le message ne peut pas être vide.');
@@ -2465,6 +2511,8 @@ Object.assign(F,{
     catch(e){b.disabled=false;err(e.msg||e.message||'Envoi impossible.')}
   }
 });
+document.addEventListener('input',e=>{const t=e.target;if(t.id!=='chIn')return;ui.draft=t.value;t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px'});
+document.addEventListener('keydown',e=>{if(e.target.id==='chIn'&&e.key==='Enter'&&!e.shiftKey&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)){e.preventDefault();e.target.form.requestSubmit()}});
 document.addEventListener('submit',e=>{const f=e.target,h=F[f.dataset.form];if(h){e.preventDefault();h(f)}});
 document.addEventListener('input',e=>{
   const f=e.target.form;if(!f||f.dataset.form!=='addEval')return;
