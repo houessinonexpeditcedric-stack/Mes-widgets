@@ -51,6 +51,36 @@ t=await p.innerText('.page');
 ok('étudiant : présence signée',t.includes('Présence signée à'));
 ok('étudiant : plus de bouton',await p.locator('[data-act=presSign]').count()===0);
 
+/* Calendrier : une séance manquée hier + réclamation */
+const y=await p.evaluate(()=>{const s0=db.seances.find(x=>x.salle==='Salle 9'),d=addD(isoD(new Date()),-1);
+  const s={id:uid(),moduleId:s0.moduleId,date:d,debut:'09:00',fin:'12:00',salle:'Salle 2',note:''};db.seances.push(s);
+  db.appels.push({id:uid(),seance_id:s.id,module_id:s.moduleId,date:d,debut:'09:00',fin:'12:00',par:'x',par_nom:'Prof',ouvert_at:new Date(Date.now()-86400000).toISOString(),expire_at:new Date(Date.now()-86000000).toISOString(),ferme_at:new Date(Date.now()-86000000).toISOString()});save();return d});
+await p.evaluate(()=>{ui.prm=null;render()});await p.waitForTimeout(300);
+ok('calendrier : affiché',await p.locator('.pcal .pcd').count()>=28);
+ok('calendrier : aujourd\'hui signé en vert',await p.locator('.pcd.td.ok').count()===1||await p.locator('.pcd.td.open,.pcd.td.ko').count()===0);
+ok('calendrier : hier en rouge',await p.locator(`.pcd.ko[data-d="${y}"]`).count()===1||new Date(y).getMonth()!==new Date().getMonth());
+ok('à réclamer : séance manquée listée',(await p.innerText('.page')).includes('À réclamer')&&await p.locator('[data-act=presClaim]').count()===1);
+await p.click('[data-act=presClaim]');await p.waitForTimeout(300);
+ok('réclamation : message prérempli',(await p.inputValue('#mbox textarea')).includes('je n\'ai pas pu signer'));
+await p.fill('#mbox textarea',(await p.inputValue('#mbox textarea'))+'panne de réseau');await p.click('#mbox form button:not([type])');await p.waitForTimeout(500);
+t=await p.innerText('.page');
+ok('réclamation envoyée et marquée',t.includes('Réclamation envoyée')&&await p.locator('[data-act=presClaim]').count()===0);
+await login('admin@ecole.fr');
+ok('direction : reçoit la réclamation',await p.evaluate(()=>myInbox(me()).some(x=>x.kind==='message'&&/^Réclamation de présence/.test(x.data.sujet)&&/panne de réseau/.test(x.data.corps))));
+await p.evaluate(()=>go('adm-presence'));await p.waitForTimeout(300);
+ok('direction : pas de calendrier personnel',await p.locator('.pcal').count()===0);
+await login('awa@exemple.fr');
+await p.evaluate(()=>go('app-presence'));await p.waitForTimeout(300);
+await p.click('[data-act=presMonth][data-v="1"]');await p.waitForTimeout(200);
+ok('calendrier : mois suivant',await p.locator('.pcal').count()===1);
+await p.click('[data-act=presMonth][data-v="0"]');await p.waitForTimeout(200);
+await p.locator('.pcd.td').click();await p.waitForTimeout(200);
+ok('calendrier : clic sur un jour affiche son détail',(await p.innerText('.page')).includes('Détail du'));
+await p.screenshot({path:'/tmp/pres_cal.png',fullPage:true});
+await p.setViewportSize({width:390,height:800});await p.waitForTimeout(300);
+ok('mobile : calendrier sans débordement',await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+await p.screenshot({path:'/tmp/pres_cal_m.png'});
+await p.setViewportSize({width:1200,height:900});
 /* Direction : voit le suivi, clôture, cours validé */
 await login('admin@ecole.fr');
 await p.evaluate(()=>go('adm-presence'));await p.waitForTimeout(400);

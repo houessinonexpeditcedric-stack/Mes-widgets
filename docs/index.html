@@ -51,7 +51,8 @@ td.n,th.n{text-align:right}
 /* Notifications et messagerie */
 .bellbar{position:sticky;top:0;z-index:12;display:flex;justify-content:flex-end;align-items:center;height:54px;padding:0 1.4rem;pointer-events:none}
 .bell{position:relative;background:#fff;border:1px solid var(--bd);color:var(--p);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1);pointer-events:auto;padding:0}
-.srbtn{background:#fff;border:1px solid var(--bd);color:var(--p);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1);pointer-events:auto;padding:0;margin-right:.6rem}.mbar .srbtn{margin:0 0 0 auto;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;width:38px;height:38px;box-shadow:none}.mbar .srbtn+.bell{margin-left:.5rem}.sres h4{margin:.8rem 0 .2rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu,#667085)}.sres .nr{width:100%}.pcard{border:1px solid var(--bd);border-radius:12px;padding:.8rem 1rem;margin:.6rem 0;background:#fff}.pcard.open{border-color:var(--p);box-shadow:0 0 0 2px var(--pl)}.pcard .bigsign{font-size:1.1rem;padding:.8rem 1.4rem}.pst{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}
+.srbtn{background:#fff;border:1px solid var(--bd);color:var(--p);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1);pointer-events:auto;padding:0;margin-right:.6rem}.mbar .srbtn{margin:0 0 0 auto;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;width:38px;height:38px;box-shadow:none}.mbar .srbtn+.bell{margin-left:.5rem}.sres h4{margin:.8rem 0 .2rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu,#667085)}.sres .nr{width:100%}.pcard{border:1px solid var(--bd);border-radius:12px;padding:.8rem 1rem;margin:.6rem 0;background:#fff}.pcard.open{border-color:var(--p);box-shadow:0 0 0 2px var(--pl)}.pcard .bigsign{font-size:1.1rem;padding:.8rem 1.4rem}.pcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:.8rem}.pcal .ph{text-align:center;font-size:.75rem;color:#667085;text-transform:uppercase}.pcd{border:1px solid var(--bd);background:#fff;border-radius:10px;min-height:56px;padding:.25rem .15rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font:inherit;color:inherit}.pcd .pn{font-weight:600;font-size:.85rem}.pcd .pm{font-size:.95rem;font-weight:800;letter-spacing:.05em;min-height:1.2rem}.pcd.out{opacity:.4}.pcd.td{outline:2px solid var(--or)}.pcd.sel{box-shadow:0 0 0 2px var(--p)}.pcd.ok{background:var(--gb);color:var(--g)}.pcd.ko{background:var(--rb);color:var(--r)}.pcd.open{background:var(--ob);color:var(--o)}.pcd.none{background:#eef0f3;color:#667085}.pcd.fut{background:#f4f9f9}.plg{display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;margin:.6rem 0 0}.lk-ok{color:var(--g)}.lk-ko{color:var(--r)}.lk-open{color:var(--o)}.lk-none{color:#667085}
+.pst{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}
 .mbar .bell{margin-left:auto;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;width:38px;height:38px;box-shadow:none;font-size:1rem}
 .bn{position:absolute;top:-5px;right:-5px;background:var(--or);color:#1b2433;border-radius:20px;min-width:1.2rem;height:1.2rem;font-size:.72rem;font-weight:800;display:grid;place-items:center;padding:0 .28rem;line-height:1}
 @media(max-width:800px){.bellbar{display:none}}
@@ -1832,16 +1833,43 @@ function presCard(s,u){
   }
   return `<div class="pcard ${open?'open':''}">${head}${body}</div>`;
 }
+
+/* Calendrier personnel des présences (étudiant, enseignant) */
+function presSt(s,u){
+  const a=appelOf(s),today=isoD(new Date());
+  if(s.annule)return 'off';
+  if(emOf(a,u.id))return 'ok';
+  if(appelOpen(a))return 'open';
+  if(a)return 'ko';
+  return s.date<today?'none':s.date===today?'wait':'fut';
+}
+const PST={ok:['✓','Signée'],ko:['✗','Manquée'],open:['✍','À signer maintenant'],none:['–','Aucune signature demandée'],wait:['·','En attente du lancement'],fut:['·','À venir']};
+const claimSubj=s=>'Réclamation de présence — '+((modOf(s)||{}).nom||'cours')+' du '+fmtDate(s.date);
+const claimOf=(s,u)=>myInbox(u).find(x=>x.kind==='sent'&&x.data&&x.data.sujet===claimSubj(s));
+function presCal(u,all){
+  const today=isoD(new Date()),ym=ui.prm||(ui.prd||today).slice(0,7),y=+ym.slice(0,4),mo=+ym.slice(5,7)-1;
+  const first=ym+'-01',last=isoD(new Date(y,mo+1,0)),start=mondayOf(first),by={};
+  all.forEach(x=>{if(modOf(x))(by[x.date]||(by[x.date]=[])).push(x)});
+  let cells='',nOk=0,nKo=0;
+  for(let d=start;d<=addD(last,6)&&d<=addD(start,41);d=addD(d,1)){
+    const inM=d>=first&&d<=last,l=(by[d]||[]).sort(seaCmp),st=l.map(x=>presSt(x,u)).filter(k=>k!=='off');
+    if(inM){nOk+=st.filter(k=>k==='ok').length;nKo+=st.filter(k=>k==='ko').length}
+    const cls=!st.length?'':st.includes('ko')?'ko':st.includes('open')?'open':st.every(k=>k==='ok')?'ok':st.includes('ok')?'ok':st.includes('none')?'none':'fut';
+    cells+=`<button type="button" class="pcd ${inM?'':'out'} ${cls} ${d===today?'td':''} ${d===ui.prd?'sel':''}" data-act="presPick" data-d="${d}" aria-label="${esc(longD(d))}${st.length?' : '+st.map(k=>PST[k][1]).join(', '):''}"><span class="pn">${+d.slice(8)}</span><span class="pm">${st.slice(0,4).map(k=>PST[k][0]).join('')}</span></button>`;
+  }
+  const miss=all.filter(x=>x.date<=today&&x.date>=addD(today,-90)&&presSt(x,u)==='ko'&&modOf(x)).sort((a,b)=>seaCmp(b,a));
+  return `<div class="card"><div class="actions" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><button class="btn sm sec" data-act="presMonth" data-v="-1" aria-label="Mois précédent">◀</button><b style="min-width:9rem;text-align:center;text-transform:capitalize">${MOIS[mo]} ${y}</b><button class="btn sm sec" data-act="presMonth" data-v="1" aria-label="Mois suivant">▶</button><button class="btn sm sec" data-act="presMonth" data-v="0">Ce mois-ci</button></div>
+  <div class="pcal"><div class="ph">lun</div><div class="ph">mar</div><div class="ph">mer</div><div class="ph">jeu</div><div class="ph">ven</div><div class="ph">sam</div><div class="ph">dim</div>${cells}</div>
+  <p class="plg"><span class="lk-ok">✓ signée</span><span class="lk-ko">✗ manquée</span><span class="lk-open">✍ à signer</span><span class="lk-none">– aucune signature demandée</span></p>
+  <p style="margin:.4rem 0 0"><b>${MOIS[mo]}</b> : ${nOk} signée(s), ${nKo} manquée(s).</p></div>
+  <div class="card"><h2>À réclamer <small class="muted">(séances manquées des 90 derniers jours)</small></h2>${miss.length?miss.map(x=>{const c=claimOf(x,u);return `<div class="sea"><div class="h">${esc(fmtDate(x.date))}</div><div style="flex:1;min-width:12rem"><div class="t"><b>${esc(modOf(x).nom)}</b></div><small class="muted">${esc(x.debut)} – ${esc(x.fin)}${profOf(x)?' · avec '+esc(profOf(x)):''}</small></div>${c?`<span class="tag actif">Réclamation envoyée le ${esc(fmtDate(isoD(new Date(c.created_at))))}</span>`:`<button class="btn sm" data-act="presClaim" data-id="${esc(x.id)}">Faire une réclamation</button>`}</div>`}).join(''):'<p class="muted" style="margin:0">Rien à réclamer : aucune signature manquée.</p>'}</div>`;
+}
 function pgPresence(u){
   const today=isoD(new Date());if(!ui.prd)ui.prd=today;
   const d=ui.prd,adm=u.role==='admin';
   const all=adm?(db.seances||[]).slice():seancesFor(u),day=all.filter(s=>s.date===d&&modOf(s)).sort(seaCmp);
   presLast=presSig();
-  let resume='';
-  if(u.role==='apprenant'){
-    const from=addD(today,-30),l=all.filter(s=>s.date>=from&&s.date<=today&&!s.annule&&appelOf(s)),ok=l.filter(s=>emOf(appelOf(s),u.id)).length;
-    resume=`<div class="card"><b>Mon assiduité (30 derniers jours)</b><p style="margin:.4rem 0 0">${l.length?`${ok} présence(s) signée(s) sur ${l.length} séance(s) avec signature demandée.`:'Aucune séance avec signature demandée pour le moment.'}</p></div>`;
-  }
+  const resume=adm?'':presCal(u,all);
   const expl=u.role==='apprenant'?'Quand l\'enseignant lance la signature, vous recevez une notification : appuyez sur « Je signe ma présence » pendant qu\'elle est ouverte. Sans signature lancée, rien n\'est possible.'
     :u.role==='formateur'?'Le jour de votre séance, lancez la signature : les étudiants reçoivent une notification et peuvent signer pendant la durée choisie. Signez aussi votre présence : le cours est validé quand vous avez signé.'
     :'Vous pouvez lancer ou relancer la signature de n\'importe quelle séance, suivre qui a signé et clôturer. Le cours est validé quand l\'enseignant a signé.';
@@ -1849,7 +1877,7 @@ function pgPresence(u){
   ${ui.presOff?`<div class="err">La signature de présence n'est pas encore activée sur le serveur (script <code>presence.sql</code> à exécuter dans Supabase).</div>`:''}
   <div class="card"><p class="muted" style="margin:0 0 .6rem">${expl}</p><div class="actions" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center"><button class="btn sm sec" data-act="presDay" data-v="-1">◀</button><button class="btn sm sec" data-act="presDay" data-v="0">Aujourd'hui</button><button class="btn sm sec" data-act="presDay" data-v="1">▶</button><input type="date" style="width:auto" data-change="presgo" value="${esc(d)}" aria-label="Choisir une date"><b>${esc(longD(d))}${d===today?' · aujourd\'hui':''}</b></div></div>
   ${resume}
-  ${day.length?day.map(s=>presCard(s,u)).join(''):`<div class="card muted">Aucune séance ce jour-là.</div>`}`;
+  ${adm?'':`<h2 style="margin:1rem 0 .2rem">Détail du ${esc(longD(d))}</h2>`}${day.length?day.map(s=>presCard(s,u)).join(''):`<div class="card muted">Aucune séance ce jour-là.</div>`}`;
 }
 
 /* --- Cloche et panneau --- */
@@ -2205,6 +2233,11 @@ const A={
     try{await presClose(a);ui.msg='Signature clôturée.'}catch(e){ui.err=e.msg||e.message||'Impossible de clôturer.'}render()},
   async presSign(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;ui.err=ui.msg='';
     try{await presSign(a);ui.msg='Présence signée. Merci !'}catch(e){ui.err=e.msg||e.message||'Signature impossible.';try{await pullPres()}catch(x){}}render()},
+  presPick(t){ui.prd=t.dataset.d;ui.msg=ui.err='';render()},
+  presMonth(t){const v=+t.dataset.v,td=isoD(new Date()),cur=ui.prm||(ui.prd||td).slice(0,7);let y=+cur.slice(0,4),m=+cur.slice(5,7)-1;
+    if(v===0){ui.prm=td.slice(0,7);ui.prd=td}else{const d=new Date(y,m+v,1);ui.prm=isoD(d).slice(0,7)}ui.msg=ui.err='';render()},
+  presClaim(t){const s=byId(db.seances,t.dataset.id);if(!s)return;const m=modOf(s)||{};
+    openModal(`<h2>Réclamation de présence</h2><p class="muted">Votre message est envoyé à la Direction. Elle pourra vérifier avec l'enseignant (${esc(profOf(s)||'—')}).</p><p><b>${esc(m.nom||'')}</b> · ${esc(fmtDate(s.date))} · ${esc(s.debut)} – ${esc(s.fin)}</p><div class="err" id="clErr" style="display:none"></div><form data-form="presClaim"><input type="hidden" name="sid" value="${esc(s.id)}"><label>Votre message</label><textarea name="corps" rows="5" maxlength="1000" required>Bonjour, je n'ai pas pu signer ma présence au cours « ${esc(m.nom||'')} » du ${esc(fmtDate(s.date))}. Motif : </textarea><p class="actions" style="margin-top:1rem"><button class="btn">Envoyer la réclamation</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
   presDay(t){const v=+t.dataset.v,td=isoD(new Date());ui.prd=v===0?td:addD(ui.prd||td,v);ui.msg=ui.err='';render()},
   menu(){ui.open=!ui.open;render()},
   close:closeModal,
@@ -2701,6 +2734,9 @@ const F={
   }
 };
 Object.assign(F,{
+  async presClaim(f){const s=byId(db.seances,f.sid.value);if(!s)return;const b=f.querySelector('button:not([type])'),e=$('#clErr');b.disabled=true;
+    try{await sendMsg([{t:'role',v:'admin'}],claimSubj(s),f.corps.value,null);closeModal();ui.msg='Réclamation envoyée à la Direction.';ui.err='';render()}
+    catch(x){b.disabled=false;e.style.display='';e.textContent=x.msg||x.message||'Envoi impossible.'}},
   async chatSend(f){
     const t=f.corps.value.trim();if(!t)return;const b=f.querySelector('button');b.disabled=true;
     try{if(f.rid.value)await sendMsg(null,f.sujet.value,t,f.rid.value);else await sendMsg([{t:'user',id:f.pid.value}],f.sujet.value,t,null);ui.draft='';ui.err='';ui.msg=''}
