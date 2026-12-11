@@ -3001,7 +3001,7 @@ function withResume(html,card){
   return card+html;
 }
 function resumeCard(u){
-  if(ui.res===false)return `<p><button class="btn sm sec" data-act="resShow">📋 Afficher mon résumé</button></p>`;
+  if(ui.res===false)return `<p style="text-align:right"><button class="btn sm sec" data-act="resShow">📋 Afficher mon résumé</button></p>`;
   const it=resumeItems(u),pn1=(pn(u).prenom||u.nom||'').trim();
   return `<div class="card rescard"><div class="reshd"><h2>📋 Votre résumé${pn1?', '+esc(pn1):''}</h2><button class="btn sm sec" data-act="resHide">Masquer</button></div>${it.length?`<ul class="reslist">${it.map(i=>`<li><button class="reslk" data-act="resGo" data-r="${esc(i.r)}"><span>${i.ic}</span><span>${esc(i.t)}</span><span>›</span></button></li>`).join('')}</ul>`:`<p class="muted" style="margin:.6rem 0 0">Rien d'urgent pour le moment. Bonne journée !</p>`}</div>`;
 }
