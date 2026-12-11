@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext()).newPage();
+await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
+await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(700);
+const r=await p.evaluate(()=>['xyzzy','qsdfgh','aaaa','sdfsdf kjhkjh','mail','Quel temps fait-il demain ?','salut','mes notes'].map(q=>[q,aiDemoReply(q).t.slice(0,30)]));
+console.log(JSON.stringify(r));
+ok('xyzzy',/crains/.test(r[0][1]));ok('qsdfgh',/crains/.test(r[1][1]));ok('aaaa',/crains/.test(r[2][1]));ok('2 mots',/crains/.test(r[3][1]));
+ok('mail=repli',/dépasse/.test(r[4][1]));ok('meteo=repli',/dépasse/.test(r[5][1]));ok('salut',/Bonjour/.test(r[6][1]));
+await b.close()})();
