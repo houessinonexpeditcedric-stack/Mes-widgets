@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext()).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
+await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(700);
+const r=await p.evaluate(()=>{window.__vary=true;const out=new Set();for(let i=0;i<30;i++)out.add(aiDemoReply('où sont mes notes ?').t);
+ const T=['j ai besoin d une attestation pour la caf','je n arrive pas a me connecter','quand est mon prochain cours','je ne recois pas de notification','mon taux de presence','comment est calculee la moyenne','mettre sur mon telephone','ma note n apparait pas'].map(q=>aiDemoReply(q).id);
+ const n=Object.keys(AI_EXTRA).reduce((a,k)=>a+AI_EXTRA[k].length,0);return{v:out.size,T,n}});
+console.log(JSON.stringify(r));
+ok('plusieurs réponses différentes pour le même sujet',r.v>=3);
+ok('tournures',JSON.stringify(r.T)===JSON.stringify(['att','mdp','edt','notif','pres','notes','inst','notes']));
+ok('aucune erreur',!errs.length);await b.close()})();
