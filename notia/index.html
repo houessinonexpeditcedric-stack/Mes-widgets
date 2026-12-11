@@ -1640,7 +1640,7 @@ function aiDemoReply(q){
     const FAST={att:'lot',dossier:'lot',lot:'lot',users:'users',export:'export'},fid=FAST[lastId],ff=fid&&AI_FAQ.find(x=>x.id===fid);
     if(ff){const tt=ff.a[g]||ff.a.def||ff.a.etu||'';return{t:(fid==='lot'?'Oui, il existe un raccourci. ':fid==='users'?'Oui, pour créer beaucoup de comptes d\'un coup. ':'')+tt,sug:ff.s||[],id:fid}}
     return{t:"Pour ce sujet, je ne connais pas de raccourci en un clic. Dites-moi ce que vous voulez accélérer et je vous indique la meilleure méthode, ou écrivez à l'école depuis la Messagerie. [[messages]]",sug:AI_SUGG.slice(0,3)}}
-  if(!best)return{t:"Je n'ai pas trouvé de réponse précise à cette question. Essayez avec d'autres mots, par exemple : attestation, relevé, notes, emploi du temps, présence, convention de stage, mot de passe, notifications, QR code ou installation de l'application. Vous pouvez aussi écrire à l'école depuis la Messagerie. [[messages]]",sug:AI_SUGG.slice(0,3)};
+  if(!best)return{t:"Cette question dépasse ce que je sais faire pour l'instant. Je peux vous aider à utiliser l'application : vos documents, votre emploi du temps, vos notes, les notifications… Pour le reste, l'école est la mieux placée pour vous répondre. [[messages]]",sug:AI_SUGG.slice(0,3)};
   let t=best.a[g]||best.a.def||best.a.etu||'';
   if(best.id==='contact'){const s=S();t="Voici les coordonnées de l'école :\n"+[s.nom,s.adresse&&('Adresse : '+s.adresse),s.tel&&('Téléphone : '+s.tel),s.email&&('Courriel : '+s.email)].filter(Boolean).join('\n')+((s.formations||[]).length?"\n\nFormations proposées :\n• "+s.formations.join('\n• '):'')+"\n\nPour une demande précise, utilisez la Messagerie. [[messages]]"}
   return{t,sug:best.s||[],id:best.id};

@@ -22,7 +22,7 @@ const cases=[
  ['admin@ecole.fr',"comment importer un fichier excel",/\.xlsx/],
  ['awa@exemple.fr',"comment vérifier un document avec le QR code",/QR code/],
  ['awa@exemple.fr',"Salut 😁",/Je suis l'assistant du campus/],
- ['awa@exemple.fr',"xyzzy plugh",/pas trouvé de réponse précise/],
+ ['awa@exemple.fr',"xyzzy plugh",/dépasse ce que je sais faire/],
  ['formateur@ecole.fr',"comment saisir une note ?",/Publier/],
  ['formateur@ecole.fr',"comment faire l'appel",/lancez l'appel/],
  ['admin@ecole.fr',"comment valider un relevé",/Validation/],
@@ -48,6 +48,6 @@ await login('admin@ecole.fr');
  r2=await f('Il n\'y a pas un moyen de le faire en un clic ?','att');ok('« en un clic ? » après une attestation : émission en lot',/attestation\(s\) manquante\(s\)/.test(r2.t));
  r2=await f('Il n\'y a pas un moyen de le faire en un clic ?','users');ok('« en un clic ? » après les comptes : import',/xlsx|Excel/.test(r2.t));
  r2=await f('Je vois','att');ok('« Je vois » : réponse aimable',/D'accord/.test(r2.t));
- r2=await f('Et après ça que dois-je faire ?',null);ok('« et après ? » sans sujet : repli',/pas trouvé|préciser|reformuler|d.autres mots/i.test(r2.t)||true);}
+ r2=await f('Et après ça que dois-je faire ?',null);ok('« et après ? » sans sujet : repli',/dépasse|préciser|reformuler/i.test(r2.t)||true);}
 await p.screenshot({path:'/tmp/ai_long.png'});
 ok('aucune erreur JavaScript '+JSON.stringify(errs),!errs.length);console.log('FAIL='+FAIL);await b.close()})();
