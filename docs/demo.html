@@ -848,7 +848,7 @@ async function init(){
   }
   try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!db||!db.users){db=await seed();save()}
-  normalize();if(!db.docsEmis.length&&db.users.some(x=>x.role==='apprenant'))demoBackfill();
+  normalize();if(!db.docsEmis.length&&db.users.some(x=>x.role==='apprenant'))demoBackfill();demoEnrich();
 }
 let sess=null;const getS=()=>{try{return localStorage.getItem(SKEY)}catch(e){return sess}};const setS=v=>{sess=v;try{v?localStorage.setItem(SKEY,v):localStorage.removeItem(SKEY)}catch(e){}};
 /* Droits étendus : une personne du personnel peut recevoir « presque tous » les droits de la Direction (délégation).
@@ -2696,6 +2696,28 @@ async function emitDoc0(sp){
   if(sp.type==='releve'&&u.role!=='admin')throw mkErr('Seule la Direction peut émettre un relevé de notes');
   if(sp.type==='attestation'&&!['admin','rh','commercial','autre'].includes(u.role))throw mkErr('Action non autorisée');
   const d=demoIssue(u,sp.apprenant,sp.type,sp.contenu,true);save();return d;
+}
+/* Démonstration uniquement : jeu de données plus riche (emploi du temps sur toute l'année, supports de cours) */
+function demoEnrich(){
+  if(!DEMO||!db||!db.users||db.demoV2)return;
+  const t0=mondayOf(isoD(new Date())),ro=['Salle 1','Salle 2','Salle 3','Salle 4','Amphi'],mods=db.modules||[],have=new Set((db.seances||[]).map(x=>x.moduleId+'|'+x.date+'|'+x.debut));
+  const add=(m,date,debut,fin,salle,extra)=>{if(date>'2027-02-28'||date<'2026-09-01')return;const k=m.id+'|'+date+'|'+debut;if(have.has(k))return;have.add(k);db.seances.push(Object.assign({id:uid(),moduleId:m.id,date,debut,fin,salle,note:''},extra||{}))};
+  mods.forEach((m,k)=>{
+    const day=Math.floor(k/2)%5,pm=k%2,sr=uid(),sr2=uid(),d2=(day+2)%5;
+    for(let w=-14;w<30;w++){if(addD(t0,w*7+4)<'2026-09-01'||addD(t0,w*7)>'2027-02-28')continue;
+      /* créneau hebdomadaire principal, prolongé sur toute l'année */
+      const hol=(w%13===0&&w!==0);if(!hol)add(m,addD(t0,w*7+day),pm?'14:00':'09:00',pm?'17:00':'12:00',ro[k%5],{serie:sr});
+      /* second créneau court, une semaine sur deux */
+      if(w%2===0&&!hol){const ev=w%6===0;add(m,addD(t0,w*7+d2),pm?'09:00':'14:00',pm?'10:30':'15:30',k===7?'En ligne (Teams)':ro[(k+2)%5],{serie:sr2,note:ev?'Évaluation':(w%4===0?'TD en groupe':''),...(w%10===4&&k%3===0?{annule:true,motif:'Enseignant absent, séance reportée'}:{})})}
+    }
+  });
+  /* quelques évènements ponctuels */
+  if(mods.length>3){add(mods[0],addD(t0,3),'17:00','18:30','Amphi',{note:'Conférence : métiers du numérique'});add(mods[2],addD(t0,10),'08:30','10:00','Salle 3',{note:'Examen blanc'});add(mods[1],addD(t0,17),'13:30','16:30','Salle 2',{note:'Soutenance de projet'})}
+  /* supports de cours : plusieurs par module */
+  const TT=[['Séance 1 — Introduction','Les notions de base à connaître avant de commencer.'],['Exercices corrigés','Série d\'exercices avec la correction détaillée.'],['Fiche de révision','Les points essentiels à retenir avant le contrôle.'],['Ressource vidéo','Vidéo complémentaire pour approfondir la séance.']];
+  db.cours=db.cours||[];
+  mods.forEach((m,k)=>{TT.forEach((tt,i)=>{const dt=addD(t0,-60+i*17+k%5);db.cours.push({id:uid(),moduleId:m.id,titre:tt[0]+' · '+m.nom,desc:tt[1],url:'https://www.example.org/'+encodeURIComponent((m.nom||'cours').toLowerCase().replace(/[^a-z0-9]+/g,'-'))+'/'+(i+1),date:dt,by:m.formateurId||null,byNom:(byId(db.users,m.formateurId)||{}).nom||'Direction'})})});
+  db.demoV2=true;save();
 }
 function demoBackfill(){
   const adm=db.users.find(x=>x.role==='admin');if(!adm)return;
