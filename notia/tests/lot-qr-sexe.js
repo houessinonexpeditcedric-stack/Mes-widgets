@@ -20,7 +20,16 @@ await p.evaluate(()=>go('adm-dossiers'));await p.waitForTimeout(400);
 const [d2]=await Promise.all([p.waitForEvent('download',{timeout:20000}),p.click('[data-act=emisDl] >> nth=0')]);await d2.saveAs('/tmp/sansqr.pdf');
 const t2=execSync('pdftotext /tmp/sansqr.pdf -').toString();ok('option « sans QR code » : ni numéro ni bloc de vérification',!/DOC-\d{4}-\d{5}/.test(t2)&&!/authentifié par QR/.test(t2));
 await p.evaluate(()=>{S().verifOff=false;save()});
-await p.evaluate(()=>go('adm-parametres'));await p.waitForTimeout(400);ok('case dans les paramètres',await p.locator('input[name=verifOff]').count()===1);
+await p.evaluate(()=>go('adm-parametres'));await p.waitForTimeout(400);ok('case dans les paramètres',await p.locator('input[data-k=verifOff]').count()===1);
+ok('aperçu avec QR code au départ',await p.locator('.aspqr').count()===1&&await p.locator('.aspwm').count()===1);
+await p.click('input[data-k=verifOff]');await p.waitForTimeout(400);ok('aperçu : QR retiré aussitôt',await p.locator('.aspqr').count()===0);
+await p.click('input[data-k=wmOff]');await p.waitForTimeout(400);ok('aperçu : filigrane retiré aussitôt',await p.locator('.aspwm').count()===0);
+await p.click('input[data-k=pagesOff]');await p.waitForTimeout(400);ok('aperçu : numéro de page retiré',!/Page 1\/1/.test(await p.innerText('.asppage')));
+await p.screenshot({path:'/tmp/aspect.png'});
+await p.evaluate(()=>go('adm-dossiers'));await p.waitForTimeout(400);
+const [d3]=await Promise.all([p.waitForEvent('download',{timeout:20000}),p.click('[data-act=emisDl] >> nth=0')]);await d3.saveAs('/tmp/sansrien.pdf');
+ok('PDF sans numéro de page ni QR',!/Page 1\/1/.test(execSync('pdftotext /tmp/sansrien.pdf -').toString()));
+await p.evaluate(()=>{S().wmOff=false;S().pagesOff=false;save()});
 // 3. import sexe
 const r=await p.evaluate(()=>{const o=parseStuImport(['Prénom;Nom;E-mail;Formation;Année;Mode;Date de naissance;Sexe','Zoé;Test;zoe.test@exemple.fr;;;;15/03/2004;Femme','Paul;Test;paul.test@exemple.fr;;;;;M','Eli;Test;eli.test@exemple.fr;;;;;bizarre'].join('\n'));return (o.rows||o.out||o).map?(o.rows||o.out||o).map(x=>[x.sexe,x.errs.join('|')]):o});
 console.log(JSON.stringify(r));

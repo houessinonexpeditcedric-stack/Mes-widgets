@@ -207,6 +207,14 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .aipan header{background:var(--pr,#176e6a);color:#fff;padding:.7rem .9rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 .aipan header b{font-size:1rem}.aipan header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:.25rem .6rem;cursor:pointer}
 .aicur{display:inline-block;width:2px;height:1em;background:#64748b;margin-left:1px;vertical-align:text-bottom;animation:aiblink .8s steps(1) infinite}@keyframes aiblink{50%{opacity:0}}
+.aspect{display:flex;flex-wrap:wrap;gap:1.2rem;align-items:flex-start}.aspopts{flex:1 1 240px;display:flex;flex-direction:column;gap:.6rem}
+.aspwrap{flex:0 0 auto}.asppage{position:relative;width:230px;height:325px;background:#fff;border:1px solid #d0d5dd;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:14px 16px;overflow:hidden;font-size:9px;color:#344054}
+.aspwm{position:absolute;left:-20px;right:-20px;top:46%;text-align:center;transform:rotate(-30deg);font-style:italic;font-size:17px;color:#176e6a;opacity:.12;pointer-events:none}
+.asph{height:34px;display:flex;align-items:center}.asph img{max-height:32px;max-width:100%}.asptt{text-align:center;font-weight:700;color:#176e6a;font-size:11px;margin:10px 0}
+.aspl{height:5px;background:#e4e7ec;border-radius:2px;margin:6px 0}.aspn{text-align:center;font-weight:700;font-size:13px;color:#176e6a;margin:12px 0}
+.aspsig{position:absolute;right:16px;top:190px;width:90px;height:50px;border:1px dashed #98a2b3;font-size:7px;padding:2px;text-align:center}.aspsig img{max-width:100%;max-height:34px;display:block;margin:auto}
+.aspqr{position:absolute;left:16px;bottom:30px;display:flex;gap:6px;align-items:center;font-size:7px}.aspq{display:grid;grid-template-columns:repeat(7,5px);gap:0;width:35px;height:35px;border:3px solid #fff;outline:1px solid #d0d5dd}.aspq i{display:block;width:5px;height:5px}.aspq i.k{background:#111}
+.aspft{position:absolute;left:16px;right:16px;bottom:8px;border-top:1px solid #176e6a;padding-top:3px;font-size:6.5px;color:#667085;text-align:center}.aspft span{position:absolute;right:0;bottom:-1px}
 .aimsgs{flex:1;overflow:auto;padding:.8rem;display:flex;flex-direction:column;gap:.55rem;background:#f7f9fc}
 .aim{max-width:92%;padding:.55rem .75rem;border-radius:12px;line-height:1.45;font-size:.93rem;word-wrap:break-word}
 .aim.u{align-self:flex-end;background:var(--pr,#176e6a);color:#fff;border-bottom-right-radius:4px}
@@ -1328,7 +1336,7 @@ function drawAttSnap(doc,A,t){
   doc.wrap(t.end,doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});
   pdfSignature(doc,A,y+10,"Signature et cachet de l'organisme");
 }
-function setWm(){try{if(!db)return;const n=(S().nom||'').replace(/[<>&"']/g,'');const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='170'><text x='150' y='95' text-anchor='middle' font-family='Arial' font-style='italic' font-size='15' fill='#176e6a' fill-opacity='.09' transform='rotate(-30 150 85)'>${n}</text></svg>`;document.documentElement.style.setProperty('--wm',`url("data:image/svg+xml,${encodeURIComponent(svg)}")`)}catch(e){}}
+function setWm(){try{if(!db)return;if(S().wmOff){document.documentElement.style.setProperty('--wm','none');return}const n=(S().nom||'').replace(/[<>&"']/g,'');const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='170'><text x='150' y='95' text-anchor='middle' font-family='Arial' font-style='italic' font-size='15' fill='#176e6a' fill-opacity='.09' transform='rotate(-30 150 85)'>${n}</text></svg>`;document.documentElement.style.setProperty('--wm',`url("data:image/svg+xml,${encodeURIComponent(svg)}")`)}catch(e){}}
 function drawAtt(doc,A,u){drawAttSnap(doc,A,attSnap(u))}
 const dots=n=>'.'.repeat(n);
 function drawModeleAtt(doc,A){
@@ -1399,8 +1407,8 @@ async function makePdf(title,draw,opt={}){
   const doc=new PdfDoc(!!opt.landscape);doc.title=title;if(opt.date)doc.dateStr=opt.date;
   draw(doc,A);
   if(opt.verify){doc.ops=doc.pages[doc.pages.length-1];doc.verifyBlock(opt.verify.url,opt.verify.numero,opt.verify.emp)}
-  doc.footers(S(),opt.numbers!==false);
-  if(opt.watermark!==false)await addWatermark(doc,S().nom||APP);
+  doc.footers(S(),opt.numbers!==false&&!S().pagesOff);
+  if(opt.watermark!==false&&!S().wmOff)await addWatermark(doc,S().nom||APP);
   return doc.blob();
 }
 const fslug=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
@@ -2886,18 +2894,34 @@ function pgValid(){
 }
 const sigCard=s=>`<div class="card"><h2>Cachet et signature</h2><p class="muted">Affichés en bas des relevés, attestations, bulletins et dans le cadre « Pour ${esc(s.nom||'l\'école')} » des conventions (PDF compris).</p><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${s.signature?`<img src="${s.signature}" alt="" style="max-height:70px;border:1px solid var(--bd);border-radius:8px;padding:4px">`:'<span class="muted">Aucun cachet</span>'}<input type="file" id="sigFile" accept="image/*" style="max-width:260px"><button class="btn sm ko" data-act="rmSig">Retirer</button></div></div>`;
 const pgSign=u=>`<h1>Cachet et signature</h1>${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}<p class="muted">La Direction vous a autorisé(e) à changer le cachet et la signature de l'école. Ils apparaissent sur les documents officiels : changez-les avec soin.</p>${sigCard(S())}`;
+function aspectPreview(){
+  const s=S(),lg=docLogo(),qr=Array.from({length:49},(_,i)=>((i*7+i%5*3+(i>>3))%3===0)?'<i class="k"></i>':'<i></i>').join('');
+  return `<div class="aspwrap"><div class="asppage">${s.wmOff?'':`<div class="aspwm">${esc(s.nom||'')}</div>`}
+  <div class="asph">${lg?`<img src="${lg}" alt="">`:`<b>${esc(s.nom||'')}</b>`}</div>
+  <div class="asptt">Attestation d'inscription</div>
+  <div class="aspl"></div><div class="aspl" style="width:85%"></div>
+  <div class="aspn">Prénom NOM</div>
+  <div class="aspl"></div><div class="aspl" style="width:70%"></div>
+  <div class="aspsig">${esc(s.signataire||'La Direction')}${s.signature?`<img src="${s.signature}" alt="">`:''}</div>
+  ${s.verifOff?'':`<div class="aspqr"><div class="aspq">${qr}</div><div><small><b>N° DOC-2026-00001</b><br>Document authentifié par QR code</small></div></div>`}
+  <div class="aspft">${esc([s.nom,s.adresse].filter(Boolean).join(' - '))}${s.pagesOff?'':'<span>Page 1/1</span>'}</div></div></div>`}
+const aspectCard=()=>{const s=S();return `<div class="card"><h2>Aspect des documents</h2><p class="muted">Cochez ou décochez : l'aperçu à droite change tout de suite, et le réglage est enregistré.</p><div class="aspect"><div class="aspopts">
+  <label class="chk"><input type="checkbox" data-change="aspect" data-k="verifOff" ${s.verifOff?'':'checked'}> Numéro et QR code de vérification</label>
+  <label class="chk"><input type="checkbox" data-change="aspect" data-k="wmOff" ${s.wmOff?'':'checked'}> Filigrane (nom de l'école en fond)</label>
+  <label class="chk"><input type="checkbox" data-change="aspect" data-k="pagesOff" ${s.pagesOff?'':'checked'}> Numéros de page</label>
+  <p class="muted" style="font-size:.85rem">Même sans QR code, chaque document reste enregistré avec son numéro dans la liste des documents émis.</p></div>${aspectPreview()}</div></div>`};
 function pgSettings(){
   const s=S();
   return `<h1>Paramètres</h1>${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <div class="card"><h2>Logo des documents imprimés</h2><p class="muted">Logo complet (nom et slogan) affiché en en-tête des relevés, attestations, bulletins et PDF. Utilisez une image à fond transparent ou blanc, avec du texte foncé.</p><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${docLogo()?`<img src="${docLogo()}" alt="" style="max-height:60px;max-width:100%;border:1px solid var(--bd);border-radius:8px;padding:6px;background:#fff">`:'<span class="muted">Aucun : le petit logo est utilisé</span>'}<input type="file" id="logoDocFile" accept="image/*" style="max-width:260px"><button class="btn sm ko" data-act="rmLogoDoc">Retirer</button><button class="btn sm sec" data-act="resetLogoDoc">Logo officiel</button></div></div>
   <div class="card"><h2>Logo de l'école</h2><div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">${logo()}<input type="file" id="logoFile" accept="image/*" style="max-width:260px"><button class="btn sm ko" data-act="rmLogo">Retirer</button></div></div>
   ${sigCard(s)}
+  ${aspectCard()}
   <div class="card"><h2>Présentation de l'école</h2><form data-form="settings"><label>Nom de l'école</label><input name="nom" value="${esc(s.nom)}" required>
   <label>Signataire des documents</label><input name="signataire" value="${esc(s.signataire||'La Direction')}">
   <label>Représentant(e) légal(e) (nom, cité dans les attestations)</label><input name="dirigeant" value="${esc(s.dirigeant||'')}" placeholder="Ex. : Mme Prénom NOM">
   <label>Qualité du représentant (toujours la même personne, même si le document est émis par quelqu'un d'autre)</label><input name="qualite" value="${esc(s.qualite||'')}" placeholder="Ex. : Dirigeante, Gérante">
   <label>Mentions légales (pied de page des PDF : SIRET, n° de déclaration d'activité, etc.)</label><textarea name="mentions" rows="2">${esc(s.mentions||'')}</textarea>
-  <label class="chk"><input type="checkbox" name="verifOff" ${s.verifOff?'checked':''}> Ne pas imprimer le numéro ni le QR code de vérification sur les documents (les documents restent enregistrés avec leur numéro)</label>
   <label>Slogan</label><input name="slogan" value="${esc(s.slogan||'')}">
   <label>Description</label><textarea name="description" rows="4">${esc(s.description)}</textarea>
   <label>Services de l'école (un par ligne)</label><textarea name="services" rows="6">${esc(SERVICES().join('\n'))}</textarea>
@@ -3314,6 +3338,7 @@ document.addEventListener('change',e=>{
       db.docs=db.docs.filter(x=>x.id!==d.id);db.docs.push(nd);logAct('Fichier joint au dossier',d.nom);save();ui.err='';render();dosModal(uidd)};fr.readAsDataURL(file)}
   else if(c==='vmode'){ui.vm=t.value;render()}
   else if(c==='mode'){byId(db.users,t.dataset.id).mode=t.value;save();toast('Mode de formation mis à jour');render()}
+  else if(c==='aspect'){if(!realAdmin(me())||!['verifOff','wmOff','pagesOff'].includes(t.dataset.k))return render();S()[t.dataset.k]=!t.checked;logAct('Aspect des documents modifié',t.dataset.k+' : '+(t.checked?'activé':'retiré'));save();render()}
   else if(c==='sexe'){byId(db.users,t.dataset.id).sexe=t.value;save();toast('Enregistré')}
   else if(c==='naiss'){byId(db.users,t.dataset.id).naissance=t.value;save();toast('Date de naissance enregistrée')}
   else if(c==='mannee'){byId(db.modules,t.dataset.id).annee=t.value;db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});save();toast('Année du module mise à jour')}
@@ -3496,7 +3521,7 @@ const F={
     try{if(SB)save();else localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.cours.pop();ui.err='Espace de stockage du navigateur plein : utilisez un lien ou supprimez un document.';return render()}
     ui.err='';ui.msg='Cours publié.';render()},
   modFormsSave(f){if(me().role!=='admin')return;const m=byId(db.modules,f.dataset.id);m.formations=new FormData(f).getAll('formations');db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});logAct('Formations du module modifiées',m.nom+' : '+(m.formations.join(', ')||'toutes'));save();closeModal();toast('Formations du module mises à jour');render()},
-  settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),qualite:f.qualite.value.trim(),verifOff:!!f.verifOff.checked,mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
+  settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),qualite:f.qualite.value.trim(),mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
     codeRequis:f.codeRequis.checked,autoCode:f.autoCode.checked,services:f.services.value.split('\n').map(x=>x.trim()).filter(Boolean),modes:f.modes.value.split('\n').map(x=>x.trim()).filter(Boolean),annees:f.annees.value.split('\n').map(x=>x.trim()).filter(Boolean),formations:f.formations.value.split('\n').map(x=>x.trim()).filter(Boolean)});save();ui.msg='Paramètres enregistrés.';render()},
   addEval(f){
     const n=num(f.note.value),m=num(f.max.value);
