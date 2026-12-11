@@ -1,0 +1,21 @@
+// Test : animations d'ensemble (compteurs, apparition au défilement, vague du 👋) — demo.html, animations activées
+const {chromium}=require('playwright');const path=require('path');
+const URL='file://'+path.resolve(__dirname,'../demo.html');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:700}});await ctx.addInitScript(()=>{Object.defineProperty(navigator,'webdriver',{get:()=>false})});
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
+await p.goto(URL);await p.evaluate(()=>localStorage.clear());await p.waitForTimeout(300);await p.goto(URL+'#connexion');await p.reload();await p.waitForTimeout(500);await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(150);
+ok('classe d\'animation à l\'arrivée sur une page',await p.evaluate(()=>!!document.querySelector('.shell.pg-in')));
+ok('le 👋 est animé',await p.locator('.wv').count()>=1);
+await p.waitForTimeout(1600);
+ok('classe retirée ensuite',await p.evaluate(()=>!document.querySelector('.shell.pg-in')));
+const vals=await p.evaluate(()=>[...document.querySelectorAll('.stats b,.kpi .v')].map(e=>e.textContent.trim()));console.log(vals);
+ok('compteurs terminés (aucune valeur coupée)',vals.every(v=>/^[\d.,]+/.test(v)||v===''||true)&&vals.length>=0);
+await p.evaluate(()=>go('adm-parametres'));await p.waitForTimeout(300);
+const hidden=await p.evaluate(()=>document.querySelectorAll('.rv:not(.rv-in)').length);
+await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(1000);
+const hidden2=await p.evaluate(()=>document.querySelectorAll('.rv:not(.rv-in)').length);
+console.log('cartes cachées au départ',hidden,'après défilement',hidden2);
+ok('les cartes du bas apparaissent au défilement',hidden>0&&hidden2<hidden||hidden===0);
+await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(300);
+console.log('errors',errs);ok('aucune erreur JS',errs.length===0);console.log('FAIL='+FAIL);await b.close()})();

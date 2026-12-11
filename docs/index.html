@@ -214,6 +214,35 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .aspsig{position:absolute;right:16px;top:190px;width:90px;height:50px;border:1px dashed #98a2b3;font-size:7px;padding:2px;text-align:center}.aspsig img{max-width:100%;max-height:34px;display:block;margin:auto}
 .aspqr{position:absolute;left:16px;bottom:30px;display:flex;gap:6px;align-items:center;font-size:7px}.aspq{display:grid;grid-template-columns:repeat(7,5px);gap:0;width:35px;height:35px;border:3px solid #fff;outline:1px solid #d0d5dd}.aspq i{display:block;width:5px;height:5px}.aspq i.k{background:#111}
 .aspft{position:absolute;left:16px;right:16px;bottom:8px;border-top:1px solid #176e6a;padding-top:3px;font-size:6.5px;color:#667085;text-align:center}.aspft span{position:absolute;right:0;bottom:-1px}
+/* ===== Animations d'ensemble (désactivées si « réduire les animations ») ===== */
+@media(prefers-reduced-motion:no-preference){
+.pg-in .stats>div,.pg-in .kpi{animation:popUp .5s cubic-bezier(.2,.8,.2,1) both}
+.pg-in .stats>div:nth-child(2){animation-delay:.07s}.pg-in .stats>div:nth-child(3){animation-delay:.14s}.pg-in .stats>div:nth-child(4){animation-delay:.21s}.pg-in .stats>div:nth-child(n+5){animation-delay:.28s}
+.pg-in .tw tr:not(:first-child){animation:rowIn .4s ease-out both}
+.pg-in .tw tr:nth-child(2){animation-delay:.05s}.pg-in .tw tr:nth-child(3){animation-delay:.09s}.pg-in .tw tr:nth-child(4){animation-delay:.13s}.pg-in .tw tr:nth-child(5){animation-delay:.17s}.pg-in .tw tr:nth-child(6){animation-delay:.21s}.pg-in .tw tr:nth-child(7){animation-delay:.25s}.pg-in .tw tr:nth-child(n+8){animation-delay:.29s}
+.pg-in .bar i{transform-origin:left;animation:barGrow .9s cubic-bezier(.2,.8,.2,1) .15s both}
+.pg-in .reslist li{animation:rowIn .45s ease-out both}.pg-in .reslist li:nth-child(2){animation-delay:.08s}.pg-in .reslist li:nth-child(3){animation-delay:.16s}.pg-in .reslist li:nth-child(4){animation-delay:.24s}.pg-in .reslist li:nth-child(n+5){animation-delay:.32s}
+.pg-in .welcome .av{animation:avPop .6s cubic-bezier(.3,1.6,.5,1) .1s both}
+.wv{display:inline-block;transform-origin:70% 75%}.pg-in .wv{animation:wave 1.3s ease-in-out .5s 1 both}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .55s ease-out,transform .55s cubic-bezier(.2,.8,.2,1)}.rv.rv-in{opacity:1;transform:none}
+.card:hover{box-shadow:0 8px 24px rgba(23,110,106,.10)}
+.btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(23,110,106,.22)}.btn:not(:disabled):active{transform:translateY(0) scale(.97);box-shadow:none}
+.side nav a:hover{transform:translateX(4px)}
+.vt tbody tr,.vt tr{transition:background-color .15s}.vt tr:hover td{background:#f4faf9}
+input,select,textarea{transition:border-color .15s,box-shadow .2s}
+.nb{animation:nbPulse 3.2s ease-in-out infinite}
+.aibtn::after{content:"";position:absolute;inset:-2px;border-radius:999px;border:2px solid var(--pr,#176e6a);opacity:0;pointer-events:none;animation:aiRing 10s ease-out infinite}
+.aibtn{transition:transform .2s,box-shadow .2s}.aibtn:hover{transform:scale(1.08);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+}
+@keyframes popUp{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes avPop{from{opacity:0;transform:scale(.4) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes wave{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-8deg)}45%{transform:rotate(16deg)}60%{transform:rotate(-4deg)}75%{transform:rotate(10deg)}}
+@keyframes nbPulse{0%,86%,100%{transform:scale(1)}92%{transform:scale(1.22)}}
+@keyframes aiRing{0%{opacity:.55;transform:scale(1)}12%{opacity:0;transform:scale(1.35)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@media print{.rv{opacity:1!important;transform:none!important}}
 .aimsgs{flex:1;overflow:auto;padding:.8rem;display:flex;flex-direction:column;gap:.55rem;background:#f7f9fc}
 .aim{max-width:92%;padding:.55rem .75rem;border-radius:12px;line-height:1.45;font-size:.93rem;word-wrap:break-word}
 .aim.u{align-self:flex-end;background:var(--pr,#176e6a);color:#fff;border-bottom-right-radius:4px}
@@ -800,6 +829,16 @@ const docLogo=()=>{const v=S().logoDoc;return v===''?'':(v||LOGO_DOC_DEF)};
 const hdLeft=sub=>docLogo()?`<div><img class="logodoc" src="${docLogo()}" alt="${esc(S().nom)}"><br><span class="muted">${sub}</span></div>`:`<div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(S().nom)}</b><br><span class="muted">${sub}</span></div></div>`;
 function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" alt="Logo">`:`<div class="logo-ph">${esc(S().nom.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</div>`}
 
+const NOANIM=()=>navigator.webdriver||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+function animIn(){
+  if(NOANIM())return;
+  document.querySelectorAll('.stats b,.kpi .v').forEach(el=>{
+    if(el.children.length)return;const m=/^(\d+)([.,]\d+)?(.*)$/.exec(el.textContent.trim());if(!m)return;
+    const dec=m[2]?m[2].length-1:0,end=parseFloat(m[1]+(m[2]?'.'+m[2].slice(1):'')),sep=m[2]?m[2][0]:'.',suf=m[3];if(!isFinite(end)||end===0)return;
+    const t0=performance.now(),D=700;const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3),v=end*e;el.textContent=(dec?v.toFixed(dec).replace('.',sep):Math.round(v))+suf;if(k<1&&document.body.contains(el))requestAnimationFrame(f);else el.textContent=m[1]+(m[2]||'')+suf};requestAnimationFrame(f)});
+  if('IntersectionObserver' in window){const H=window.innerHeight;const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('rv-in');io.unobserve(x.target)}}),{threshold:.08});
+    document.querySelectorAll('.page>.card,.page>div>.card').forEach(c=>{if(c.getBoundingClientRect().top>H*.9){c.classList.add('rv');io.observe(c)}})}
+}
 async function render(){
   if(!db)return; // la base n'est pas encore chargée : le premier affichage se fera à la fin du chargement
   const route=(location.hash.replace(/^#/,'')||'');
@@ -835,7 +874,7 @@ async function render(){
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
    <div class="main"><div class="bellbar">${srBtn()}${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${srBtn('mb')}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`;
-  {const sh=document.querySelector('.shell');if(sh&&!same){sh.classList.add('pg-in');setTimeout(()=>sh.classList.remove('pg-in'),700)}}
+  {const sh=document.querySelector('.shell');if(sh&&!same){sh.classList.add('pg-in');setTimeout(()=>sh.classList.remove('pg-in'),1400);animIn()}}
   if(same){document.querySelectorAll('.tw').forEach((x,i)=>{if(twTop[i]){x.scrollTop=twTop[i][0];x.scrollLeft=twTop[i][1]}});if(winY)window.scrollTo(0,winY)}
   const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
   const cl=document.querySelector('.cvl');if(cl)cl.scrollTop=cvTop;
@@ -1051,7 +1090,7 @@ const avatar=(u,cls='')=>`<span class="av ${cls}" title="${esc(u&&u.nom||'')}">$
 const avPicker=u=>`<div class="avp">${AV_CODES.map(c=>`<button type="button" data-act="setAvatar" data-v="${c}" class="${!photoOk(u)&&u.avatar===c?'on':''}" title="${AV_LAB[c[0]]}" aria-label="${AV_LAB[c[0]]}, teinte ${c[1]}">${avSvg(c)}</button>`).join('')}<button type="button" data-act="setAvatar" data-v="n" class="ini ${!photoOk(u)&&!avOk(u)?'on':''}" title="Mes initiales" aria-label="Mes initiales">${esc(initials(u.nom))}</button></div>`;
 function avAsk(u){if(DEMO||!u||u.avatar||ui.avAsk===u.id||$('#modal').classList.contains('open'))return;ui.avAsk=u.id;
   openModal(`<h2>Choisissez votre avatar</h2><p class="muted">Il s'affichera à côté de votre nom dans l'espace. Vous pourrez le changer, ou ajouter une photo, à tout moment dans « Mon profil ».</p>${avPicker(u)}<p class="actions"><button class="btn sec" data-act="setAvatar" data-v="n">Plus tard, garder mes initiales</button></p>`)}
-const banner=(u,sub)=>`<div class="welcome"><div class="wl"><a href="#${PREFIX[u.role]}profil" title="Mon profil" class="wav">${avatar(u,'abn')}</a><div><h1>Bonjour, ${esc(pn(u).prenom)} 👋 <span class="rchip big ${u.role}">${ROLES[u.role]}</span></h1><p>${sub}</p></div></div><div class="wd">${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div></div>`;
+const banner=(u,sub)=>`<div class="welcome"><div class="wl"><a href="#${PREFIX[u.role]}profil" title="Mon profil" class="wav">${avatar(u,'abn')}</a><div><h1>Bonjour, ${esc(pn(u).prenom)} <span class="wv">👋</span> <span class="rchip big ${u.role}">${ROLES[u.role]}</span></h1><p>${sub}</p></div></div><div class="wd">${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div></div>`;
 function pgDash(u){
   const g=general(u.id),ms=moduleAvgs(u.id);
   return banner(u,`${esc(u.groupe||'')}${u.annee?' · '+esc(u.annee):''} — voici l'état de vos résultats.`)+`<div class="grid"><div class="card kpi" style="display:flex;align-items:center;gap:1rem">${ring(g)}<div><div class="l">Moyenne générale</div><div style="font-weight:700;color:var(--p);font-size:1.1rem">${g==null?'Aucune note':'Moyenne à ce jour'}</div><div class="muted">Résultat définitif en fin d'année</div></div></div>
