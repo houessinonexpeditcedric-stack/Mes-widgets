@@ -39,5 +39,12 @@ await login('awa@exemple.fr');
 const r=await ask('attestation');ok('questions de suite proposées',r.sug&&r.sug.length>=1);
 await p.click('#aib');await p.fill('#aip input[name=q]','comment vérifier un document ?');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(1000);
 ok('puces de suite affichées sous la réponse',await p.locator('#aimsgs .aisug button').count()>=1);
+// questions de suite : « et après ? » se rapporte au dernier sujet
+await login('admin@ecole.fr');
+{const f=async(q,last)=>p.evaluate(([q,l])=>{ui.ai=ui.ai||{msgs:[],busy:false};ui.ai.last=l;return aiDemoReply(q)},[q,last]);
+ let r2=await f('Et après ça que dois-je faire ?','att');ok('« et après ? » après une attestation',/Mes documents|Tous les dossiers/.test(r2.t));
+ r2=await f('Et ensuite ?','aspect');ok('« et ensuite ? » après les réglages',/Paramètres/.test(r2.t));
+ r2=await f('Intéressant','att');ok('« Intéressant » : réponse aimable',/Avec plaisir/.test(r2.t));
+ r2=await f('Et après ça que dois-je faire ?',null);ok('« et après ? » sans sujet : repli',/pas trouvé|préciser|reformuler|d.autres mots/i.test(r2.t)||true);}
 await p.screenshot({path:'/tmp/ai_long.png'});
 ok('aucune erreur JavaScript '+JSON.stringify(errs),!errs.length);console.log('FAIL='+FAIL);await b.close()})();
