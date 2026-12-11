@@ -14,6 +14,7 @@ const cases=[
  ['awa@exemple.fr',"mon mot de passe est oublié",/Mot de passe oublié/],
  ['awa@exemple.fr',"quelle est l'adresse de l'école",/Adresse/],
  ['awa@exemple.fr',"merci",/Avec plaisir/],
+ ['awa@exemple.fr',"Salut 😁",/Je suis l'assistant du campus/],
  ['awa@exemple.fr',"xyzzy plugh",/pas bien compris/],
  ['formateur@ecole.fr',"comment saisir une note ?",/Publier/],
  ['formateur@ecole.fr',"comment faire l'appel",/Lancez l'appel/],

@@ -1517,13 +1517,15 @@ const AI_FAQ=[
  {id:'confid',k:['donnees','confidentialite','rgpd','vie privee','supprimer mes donnees','droit a l oubli'],
   a:{def:"L'école est responsable de vos données. Chaque personne n'accède qu'à ce que son rôle exige, et la Direction trace les modifications de notes. Vous pouvez demander l'accès, la rectification ou l'effacement de vos données : le contact est indiqué dans la page « Confidentialité » (lien en bas de page). L'assistant ne voit aucune de vos données personnelles."},
   s:[]},
- {id:'merci',k:['merci','bonjour','salut','bonsoir','ok merci','super'],
-  a:{def:"Avec plaisir ! N'hésitez pas si vous avez une autre question sur l'application ou sur l'école."},s:[]}
+ {id:'merci',k:['merci','remercie','parfait','super','genial','top'],
+  a:{def:"Avec plaisir ! N'hésitez pas si vous avez une autre question sur l'application ou sur l'école."},s:[]},
+ {id:'salut',k:['bonjour','salut','bonsoir','coucou','hello','hey','ca va'],
+  a:{def:"Bonjour ! Je suis l'assistant du campus. Je peux vous expliquer comment utiliser l'application et vous orienter vers la bonne page. Que souhaitez-vous savoir ?"},s:["Comment obtenir une attestation ?","Où voir mon emploi du temps ?","Comment installer l'application ?"]}
 ];
 const aiNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’]/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 function aiDemoReply(q){
   const n=' '+aiNorm(q)+' ',u=me(),g=aiRoleG(u);let best=null,sc=0;
-  AI_FAQ.forEach(f=>{let c=0;f.k.forEach(k=>{if(n.includes(' '+k+' ')||(k.length>5&&n.includes(k)))c+=1+k.split(' ').length*.5});if(f.id==='merci'&&n.trim().split(' ').length>4)c=0;if(c>sc){sc=c;best=f}});
+  AI_FAQ.forEach(f=>{let c=0;f.k.forEach(k=>{if(n.includes(' '+k+' ')||(k.length>5&&n.includes(k)))c+=1+k.split(' ').length*.5});if((f.id==='merci'||f.id==='salut')&&n.trim().split(' ').length>4)c=0;if(c>sc){sc=c;best=f}});
   if(!best)return{t:"Je n'ai pas bien compris. Je peux vous aider sur : attestations, relevé et notes, emploi du temps, présence, conventions de stage et d'alternance, dossiers, mot de passe, notifications, installation de l'application et vérification d'un document. Reformulez avec l'un de ces mots, ou écrivez à l'école depuis la Messagerie. [[messages]]",sug:AI_SUGG.slice(0,3)};
   let t=best.a[g]||best.a.def||best.a.etu||'';
   if(best.id==='contact'){const s=S();t="Voici les coordonnées de l'école :\n"+[s.nom,s.adresse&&('Adresse : '+s.adresse),s.tel&&('Téléphone : '+s.tel),s.email&&('Courriel : '+s.email)].filter(Boolean).join('\n')+((s.formations||[]).length?"\n\nFormations proposées :\n• "+s.formations.join('\n• '):'')+"\n\nPour une demande précise, utilisez la Messagerie. [[messages]]"}
@@ -1549,7 +1551,7 @@ async function aiSend(q){
     if(SB){const j=await sbRaw('/functions/v1/assistant',{method:'POST',body:{messages:a.msgs.slice(-8).map(x=>({role:x.r==='u'?'user':'assistant',content:x.t}))}});rep=j&&j.reply}
     else{await new Promise(r=>setTimeout(r,500));const d=aiDemoReply(q);rep=d.t;sug=d.sug}
     a.msgs.push({r:'a',t:rep||"Je n'ai pas de réponse. Contactez l'école.",sug});
-  }catch(e){if(e&&(e.status===404||e.status===503)){const d=aiDemoReply(q);a.msgs.push({r:'a',t:d.t,sug:d.sug})}else a.msgs.push({r:'a',t:(e&&e.msg)||"L'assistant est momentanément indisponible."})}
+  }catch(e){if(e&&(e.status===404||e.status===503||(e.code==='network'&&navigator.onLine!==false))){const d=aiDemoReply(q);a.msgs.push({r:'a',t:d.t,sug:d.sug})}else a.msgs.push({r:'a',t:(e&&e.msg)||"L'assistant est momentanément indisponible."})}
   a.busy=false;aiPaint();
 }
 /* Aperçu d'un document (PDF ou image) avant de le télécharger */
