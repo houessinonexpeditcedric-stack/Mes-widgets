@@ -12,7 +12,7 @@ await p.evaluate(()=>go('app-tableau'));await p.waitForTimeout(500);ok('assistan
 await p.click('#aib');await p.waitForTimeout(300);ok('panneau ouvert',await p.locator('#aip').count()===1);
 ok('suggestions affichées',await p.locator('.aisug button').count()===4);
 await p.click('.aisug button >> nth=0');await p.waitForTimeout(1000);
-ok('réponse sur l\'attestation',/émise par l'administration/i.test(await p.innerText('#aimsgs')));
+ok('réponse sur l\'attestation',/émet votre attestation/i.test(await p.innerText('#aimsgs')));
 await p.fill('#aip input[name=q]','Comment vérifier un document avec le QR code ?');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(1000);
 ok('réponse sur la vérification',/page publique/i.test(await p.innerText('#aimsgs')));
 await p.fill('#aip input[name=q]','Quelle est ma moyenne en gestion ?');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(900);

@@ -6,9 +6,9 @@ let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
 const login=async em=>{await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);await p.click(`[data-e="${em}"]`);await p.waitForTimeout(700)};
 const ask=q=>p.evaluate(q=>aiDemoReply(q),q);
 const cases=[
- ['awa@exemple.fr',"Comment obtenir mon attestation d'inscription ?",/émise par l'administration/],
- ['awa@exemple.fr',"Où est mon relevé de notes ?",/Mes documents officiels/],
- ['awa@exemple.fr',"quelle est ma moyenne",/moyenne par module/],
+ ['awa@exemple.fr',"Comment obtenir mon attestation d'inscription ?",/émet votre attestation/],
+ ['awa@exemple.fr',"Où est mon relevé de notes ?",/Mes documents/],
+ ['awa@exemple.fr',"quelle est ma moyenne",/moyenne de chaque module/],
  ['awa@exemple.fr',"j'ai besoin d'une convention de stage",/statut « À signer »/],
  ['awa@exemple.fr',"comment installer sur iphone",/Safari/],
  ['awa@exemple.fr',"mon mot de passe est oublié",/Mot de passe oublié/],
@@ -17,7 +17,7 @@ const cases=[
  ['awa@exemple.fr',"Salut 😁",/Je suis l'assistant du campus/],
  ['awa@exemple.fr',"xyzzy plugh",/pas bien compris/],
  ['formateur@ecole.fr',"comment saisir une note ?",/Publier/],
- ['formateur@ecole.fr',"comment faire l'appel",/Lancez l'appel/],
+ ['formateur@ecole.fr',"comment faire l'appel",/lancez l'appel/],
  ['admin@ecole.fr',"comment valider un relevé",/Validation/],
  ['admin@ecole.fr',"comment générer une convention",/Aperçu avant de générer/],
  ['admin@ecole.fr',"comment donner des droits à quelqu'un",/Droits étendus/],
