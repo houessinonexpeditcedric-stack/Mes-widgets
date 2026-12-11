@@ -1820,6 +1820,66 @@ function apprGenCard(){
   ${al.map(a=>`<tr><td>${esc(a.nom)}<br><small class="muted">${esc(a.groupe||'')}${a.annee?' · '+esc(a.annee):''}</small></td><td class="n">${chip(general(a.id))}</td><td><input data-change="apprG" data-id="${a.id}" value="${esc(appOf(a.id,'_general'))}" maxlength="200" style="min-width:260px" placeholder="Ex. : étudiant sérieux et investi, bonne progression…"></td></tr>`).join('')||'<tr><td colspan=3 class="muted">Aucun étudiant concerné.</td></tr>'}</table></div></div>`;
 }
 /* ----- Import CSV ----- */
+/* Lecture d'un classeur .xlsx directement dans le navigateur (aucun envoi) */
+async function readXlsx(file){
+  const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer);
+  let e=buf.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const ents={};
+  for(let i=0;i<n;i++){const m=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+    ents[new TextDecoder().decode(buf.subarray(o+46,o+46+nl))]={m,cs,lo};o+=46+nl+xl+cl}
+  const get=async nm=>{const x=ents[nm];if(!x)return null;const ls=x.lo+30+dv.getUint16(x.lo+26,true)+dv.getUint16(x.lo+28,true),d=buf.subarray(ls,ls+x.cs);
+    if(x.m===0)return new TextDecoder().decode(d);
+    const rs=new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')));return new TextDecoder().decode(await rs.arrayBuffer())};
+  const X=t=>new DOMParser().parseFromString(t,'application/xml');
+  const wb=X(await get('xl/workbook.xml')),sh=wb.getElementsByTagName('sheet')[0];let path='xl/worksheets/sheet1.xml';
+  if(sh){const rid=sh.getAttribute('r:id'),rl=await get('xl/_rels/workbook.xml.rels');if(rl&&rid){[...X(rl).getElementsByTagName('Relationship')].forEach(r=>{if(r.getAttribute('Id')===rid){let t=r.getAttribute('Target');path=t[0]==='/'?t.slice(1):'xl/'+t}})}}
+  const ss=[],sst=await get('xl/sharedStrings.xml');if(sst)[...X(sst).getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
+  const sx=await get(path);if(!sx)throw new Error('feuille');
+  const rows=[];[...X(sx).getElementsByTagName('row')].forEach(r=>{const row=[];[...r.getElementsByTagName('c')].forEach(c=>{const ref=c.getAttribute('r')||'',L=ref.replace(/\d/g,'');let ci=0;for(const ch of L)ci=ci*26+ch.charCodeAt(0)-64;ci--;
+    const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],is=c.getElementsByTagName('is')[0];let val='';
+    if(t==='s'&&v)val=ss[+v.textContent]||'';else if(t==='inlineStr'&&is)val=[...is.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(v)val=v.textContent;
+    row[ci<0?row.length:ci]=val});for(let i=0;i<row.length;i++)if(row[i]==null)row[i]='';rows.push(row)});
+  return rows.filter(r=>r.some(x=>String(x).trim()));
+}
+const IMP_F=[
+ ['prenom','Prénom',['prenom','first name','firstname','prenoms']],
+ ['nom','Nom de famille',['nom','nom de famille','name','surname','nom patronymique']],
+ ['nomc','Nom et prénom dans une seule colonne',['nom et prenom','nom prenom','nom complet','prenom et nom','prenom nom','etudiant','eleve','apprenant','candidat','stagiaire']],
+ ['email','E-mail',['e mail','email','mail','adresse e mail','courriel','adresse mail']],
+ ['groupe','Formation / classe',['formation','classe','filiere','parcours','section','cursus','diplome','groupe','intitule formation']],
+ ['annee','Année d\'études',['annee','annee d etudes','niveau','annee de formation','promotion']],
+ ['mode','Mode de formation',['mode','mode de formation','regime','type de formation','statut']],
+ ['naissance','Date de naissance',['date de naissance','naissance','date naissance','ne le','nee le','ne e le','date de naiss']],
+ ['sexe','Sexe',['sexe','genre','civilite']],
+ ['tel','Téléphone',['telephone','tel','portable','mobile','numero de telephone','tel portable','gsm']],
+ ['adr','Adresse',['adresse','adresse postale','adresse complete','domicile']]];
+function impMapOpen(rows){
+  if(!rows||rows.length<2)return openModal('<h2>Fichier vide</h2><p>Le fichier ne contient pas de ligne de données.</p><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>');
+  let h=rows.findIndex((r,i)=>i<10&&r.filter(x=>String(x).trim()).length>=3);if(h<0)h=0;
+  const H=rows[h].map(x=>String(x||'').trim()),NH=H.map(norm),used=new Set(),map={};
+  IMP_F.forEach(([k,,syn])=>{const i=NH.findIndex((x,j)=>!used.has(j)&&syn.includes(x));if(i>=0){map[k]=i;used.add(i)}});
+  IMP_F.forEach(([k,,syn])=>{if(map[k]!=null||k==='prenom'||k==='nom')return;const i=NH.findIndex((x,j)=>!used.has(j)&&x&&syn.some(sy=>sy.length>3&&x.includes(sy)));if(i>=0){map[k]=i;used.add(i)}});
+  if(map.nomc!=null&&(map.prenom!=null&&map.nom!=null)){used.delete(map.nomc);delete map.nomc}
+  ui.impMap={rows,h,map,H};
+  const smp=i=>{const v=rows.slice(h+1,h+4).map(r=>String(r[i]||'').trim()).filter(Boolean)[0];return v?' — ex. : '+v.slice(0,28):''};
+  const opts=k=>`<option value="">— ne pas importer —</option>`+H.map((x,i)=>`<option value="${i}" ${map[k]===i?'selected':''}>${esc(x||'(colonne '+(i+1)+')')}${esc(smp(i))}</option>`).join('');
+  const admin=realAdmin(me());
+  openModal(`<h2>Quelle colonne correspond à quoi ?</h2><p class="muted">La plateforme a repéré les colonnes de votre fichier (${rows.length-h-1} ligne(s), titres lus à la ligne ${h+1}). Vérifiez, corrigez si besoin, puis continuez : un aperçu de contrôle suivra.</p>
+  <div class="tw" style="max-height:340px;overflow:auto"><table class="vt"><tr><th>Information de la plateforme</th><th>Colonne de votre fichier</th></tr>${IMP_F.map(([k,l])=>`<tr><td><b>${l}</b>${['prenom','nom','email'].includes(k)?' <span class="muted">(obligatoire)</span>':''}</td><td><select id="im_${k}">${opts(k)}</select></td></tr>`).join('')}</table></div>
+  ${admin?`<label class="chk" style="margin-top:.7rem"><input type="checkbox" id="im_auto" checked> Ajouter automatiquement dans les paramètres les formations, années et modes de votre fichier qui n'existent pas encore</label>`:''}
+  <p class="actions" style="margin-top:1rem"><button class="btn" data-act="impMapGo">Continuer</button><button class="btn sec" data-act="close">Annuler</button></p>`);
+  $('#mbox').style.maxWidth='720px';
+}
+function impMapBuild(){
+  const m=ui.impMap;if(!m)return null;const g={};IMP_F.forEach(([k])=>{const v=$('#im_'+k).value;g[k]=v===''?null:+v});
+  const split=v=>{const t=String(v||'').trim().split(/\s+/).filter(Boolean);if(t.length<2)return[t[0]||'',''];const up=t.filter(w=>w.length>1&&w===w.toUpperCase()&&/[A-ZÀ-Ý]/.test(w));
+    if(up.length&&up.length<t.length)return[t.filter(w=>!up.includes(w)).join(' '),up.join(' ')];return[t[0],t.slice(1).join(' ')]};
+  const dt=v=>{v=String(v||'').trim();if(/^\d{4,6}(\.\d+)?$/.test(v)){const n=Math.floor(+v);if(n>10000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+n*86400000);return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()}}return v};
+  const out=[['Prénom','Nom','E-mail','Formation','Année','Mode','Date de naissance','Sexe','Téléphone','Adresse']];
+  m.rows.slice(m.h+1).forEach(r=>{const c=k=>g[k]==null?'':String(r[g[k]]==null?'':r[g[k]]).trim();let pr=c('prenom'),no=c('nom');if(g.nomc!=null&&!pr&&!no)[pr,no]=split(c('nomc'));
+    if(!pr&&!no&&!c('email'))return;out.push([pr,no,c('email'),c('groupe'),c('annee'),c('mode'),dt(c('naissance')),c('sexe'),c('tel'),c('adr')])});
+  return {rows:out,auto:!!($('#im_auto')&&$('#im_auto').checked),ok:(g.email!=null)&&((g.prenom!=null&&g.nom!=null)||g.nomc!=null)};
+}
 function parseCSV(t){
   t=t.replace(/^﻿/,'');const first=t.split(/\r?\n/)[0]||'';
   const d=[';','\t',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
@@ -1834,20 +1894,20 @@ function parseCSV(t){
 }
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const parseDate=v=>{v=String(v||'').trim();let m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);return m?v:''};
-function parseStuImport(text){
-  const rows=parseCSV(text);if(rows.length<2)return{err:'Fichier vide ou sans ligne de données.'};
+function parseStuImport(text,opt){
+  opt=opt||{};const rows=Array.isArray(text)?text:parseCSV(text);if(rows.length<2)return{err:'Fichier vide ou sans ligne de données.'};
   const H=rows[0].map(norm),ix=(...n)=>H.findIndex(h=>n.includes(h));
-  const iP=ix('prenom'),iN=ix('nom'),iE=ix('e mail','email','mail','adresse e mail'),iF=ix('formation'),iA=ix('annee','annee d etudes'),iM=ix('mode','mode de formation'),iB=ix('date de naissance','naissance'),iS=ix('sexe','genre');
+  const iP=ix('prenom'),iN=ix('nom'),iE=ix('e mail','email','mail','adresse e mail'),iF=ix('formation'),iA=ix('annee','annee d etudes'),iM=ix('mode','mode de formation'),iB=ix('date de naissance','naissance'),iS=ix('sexe','genre'),iT=ix('telephone'),iAd=ix('adresse');
   if(iP<0||iN<0||iE<0)return{err:'Colonnes obligatoires introuvables : Prénom, Nom, E-mail. Utilisez le modèle à télécharger.'};
   const seen=new Set(db.users.map(u=>u.email.toLowerCase())),out=[];
   rows.slice(1).forEach((r,k)=>{
-    const o={line:k+2,prenom:r[iP]||'',nom:r[iN]||'',email:(r[iE]||'').toLowerCase(),groupe:iF>=0?r[iF]||'':'',annee:iA>=0?r[iA]||'':'',mode:iM>=0?r[iM]||'':'',naissance:iB>=0?parseDate(r[iB]):'',sexe:'',errs:[]};
+    const o={line:k+2,prenom:r[iP]||'',nom:r[iN]||'',email:(r[iE]||'').toLowerCase(),groupe:iF>=0?r[iF]||'':'',annee:iA>=0?r[iA]||'':'',mode:iM>=0?r[iM]||'':'',naissance:iB>=0?parseDate(r[iB]):'',sexe:'',tel:iT>=0?String(r[iT]||'').trim():'',adr:iAd>=0?String(r[iAd]||'').trim():'',nouv:[],errs:[]};
     if(iS>=0&&(r[iS]||'').trim()){const sx=norm(r[iS]);if(/^(f|femme|feminin|fille)$/.test(sx))o.sexe='Femme';else if(/^(h|m|homme|masculin|garcon)$/.test(sx))o.sexe='Homme';else o.errs.push('sexe inconnu (Femme ou Homme)')}
     if(!o.prenom||!o.nom)o.errs.push('nom ou prénom manquant');
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email))o.errs.push('e-mail invalide');else if(seen.has(o.email))o.errs.push('e-mail déjà utilisé');else seen.add(o.email);
-    if(o.groupe){const f=S().formations.find(x=>norm(x)===norm(o.groupe));if(f)o.groupe=f;else o.errs.push('formation inconnue')}else o.groupe=S().formations[0]||'';
-    if(o.annee){const a=ANNEES().find(x=>norm(x)===norm(o.annee));if(a)o.annee=a;else o.errs.push('année inconnue')}else o.annee=ANNEES()[0];
-    if(o.mode){const m=MODES().find(x=>norm(x)===norm(o.mode));if(m)o.mode=m;else o.errs.push('mode inconnu')}
+    if(o.groupe){const f=S().formations.find(x=>norm(x)===norm(o.groupe));if(f)o.groupe=f;else if(opt.auto)o.nouv.push(['formations',o.groupe]);else o.errs.push('formation inconnue')}else o.groupe=S().formations[0]||'';
+    if(o.annee){const a=ANNEES().find(x=>norm(x)===norm(o.annee));if(a)o.annee=a;else if(opt.auto)o.nouv.push(['annees',o.annee]);else o.errs.push('année inconnue')}else o.annee=ANNEES()[0];
+    if(o.mode){const m=MODES().find(x=>norm(x)===norm(o.mode));if(m)o.mode=m;else if(opt.auto)o.nouv.push(['modes',o.mode]);else o.errs.push('mode inconnu')}
     if(iB>=0&&r[iB]&&!o.naissance)o.errs.push('date de naissance invalide (JJ/MM/AAAA)');
     out.push(o)});
   return{rows:out};
@@ -1876,7 +1936,7 @@ function impPreview(kind,res){
   const ok=res.rows.filter(r=>!r.errs.length),ko=res.rows.length-ok.length;ui.imp={kind,rows:ok};
   const cols=kind==='stu'?['Ligne','Étudiant','E-mail','Formation / année / mode']:['Ligne','E-mail','Module','Évaluation','Note'];
   const line=r=>kind==='stu'?`<td>${esc(r.prenom+' '+r.nom)}</td><td>${esc(r.email)}</td><td>${esc(r.groupe)} · ${esc(r.annee)}${r.mode?' · '+esc(r.mode):''}</td>`:`<td>${esc(r.email)}</td><td>${esc(r.modNom)}</td><td>${esc(r.nom)}</td><td>${esc(fmtN(r.note)+'/'+fmtN(r.max))}</td>`;
-  openModal(`<h2>${kind==='stu'?'Import des étudiants':'Import des notes'}</h2><p><b>${ok.length}</b> ligne(s) valide(s)${ko?`, <b style="color:var(--ko,#c62828)">${ko}</b> à corriger`:''}.${kind==='notes'?' Les notes importées sont créées en <b>brouillon</b> : publiez-les ensuite.':' Un mot de passe provisoire est généré pour chaque compte.'}</p>
+  openModal(`<h2>${kind==='stu'?'Import des étudiants':'Import des notes'}</h2><p><b>${ok.length}</b> ligne(s) valide(s)${ko?`, <b style="color:var(--ko,#c62828)">${ko}</b> à corriger`:''}.${(()=>{const nv=[...new Set(ok.flatMap(r=>(r.nouv||[]).map(x=>x[1])))];return nv.length?` Seront ajoutés aux paramètres : <b>${esc(nv.join(', '))}</b>.`:''})()}${kind==='notes'?' Les notes importées sont créées en <b>brouillon</b> : publiez-les ensuite.':' Un mot de passe provisoire est généré pour chaque compte.'}</p>
   <div class="tw" style="max-height:320px;overflow:auto"><table class="vt"><tr>${cols.map(c=>`<th>${c}</th>`).join('')}<th>Contrôle</th></tr>${res.rows.slice(0,200).map(r=>`<tr><td>${r.line}</td>${line(r)}<td>${r.errs.length?`<span class="tag refuse">${esc(r.errs.join(' ; '))}</span>`:'<span class="tag valide">OK</span>'}</td></tr>`).join('')}</table></div>
   <p class="actions" style="margin-top:1rem">${ok.length?`<button class="btn" data-act="${kind==='stu'?'impStuGo':'impNotesGo'}">${kind==='stu'?'Créer '+ok.length+' compte(s)':'Importer '+ok.length+' note(s)'}</button>`:''}<button class="btn sec" data-act="close">Annuler</button></p>${ko?'<p class="muted">Les lignes en erreur ne seront pas importées : corrigez le fichier et recommencez pour les ajouter.</p>':''}`);
 }
@@ -1901,8 +1961,8 @@ function pwHints(){document.querySelectorAll('input[minlength="10"]:not([data-hi
   i.addEventListener('input',upd);upd()})}
 function importCard(kind){
   const stu=kind==='stu';
-  return `<div class="card"><h2>${stu?'Importer des étudiants':'Importer des notes'} (fichier Excel / CSV)</h2><p class="muted">${stu?'Colonnes : Prénom, Nom, E-mail, Formation, Année, Mode, Date de naissance, Sexe (Femme ou Homme).':'Colonnes : E-mail de l\'étudiant, Module, Évaluation, Note, Barème, Date.'} Dans Excel : <i>Fichier → Enregistrer sous → CSV UTF-8</i>, puis choisissez ce fichier. Un aperçu avec contrôle de chaque ligne s'affiche avant tout enregistrement.</p>
-  <div class="actions"><input type="file" id="${stu?'impStuFile':'impNotesFile'}" accept=".csv,.txt" style="max-width:280px"><button class="btn sm sec" data-act="${stu?'impStuTpl':'impNotesTpl'}">Télécharger le modèle</button></div></div>`;
+  return `<div class="card"><h2>${stu?'Importer des étudiants':'Importer des notes'} (fichier Excel / CSV)</h2><p class="muted">${stu?'Informations reprises : Prénom, Nom, E-mail (obligatoires), puis Formation, Année, Mode, Date de naissance, Sexe, Téléphone, Adresse (facultatives).':'Colonnes : E-mail de l\'étudiant, Module, Évaluation, Note, Barème, Date.'} ${stu?'<br><b>Choisissez directement votre fichier Excel (.xlsx) ou CSV</b> : vous indiquerez ensuite quelle colonne correspond à quelle information (la plateforme propose déjà les bons choix).':'Dans Excel : <i>Fichier → Enregistrer sous → CSV UTF-8</i>, puis choisissez ce fichier.'} Un aperçu avec contrôle de chaque ligne s'affiche avant tout enregistrement.</p>
+  <div class="actions"><input type="file" id="${stu?'impStuFile':'impNotesFile'}" accept="${stu?'.xlsx,.csv,.txt':'.csv,.txt'}" style="max-width:280px"><button class="btn sm sec" data-act="${stu?'impStuTpl':'impNotesTpl'}">Télécharger le modèle</button></div></div>`;
 }
 function pgDocs(u){
   return `<h1>Mes documents</h1><div class="grid">${livretUrl()?`<div class="card"><h3>Livret d'accueil</h3><p class="muted">Informations pratiques, règlement et contacts de l'école.</p><a class="btn sec" href="${esc(livretUrl())}" target="_blank" rel="noopener">Ouvrir le livret</a></div>`:''}
@@ -3018,10 +3078,13 @@ const A={
     evsAll().filter(e=>e.moduleId===md&&e.pub===false).forEach(e=>{e.pub=true;invalidate(e.apprenantId);n++;noteNotify(e)});logAct('Notes publiées',`${n} note(s) · ${(byId(db.modules,md)||{}).nom}`);save();toast(n+' note(s) publiée(s)');render()},
   pubShown(){if(me().role!=='admin')return;let n=0;evsAll().filter(e=>(!ui.mod||e.moduleId===ui.mod)&&(!ui.app||e.apprenantId===ui.app)&&e.pub===false).forEach(e=>{e.pub=true;invalidate(e.apprenantId);n++;noteNotify(e)});logAct('Notes publiées',n+' note(s)');save();toast(n+' note(s) publiée(s)');render()},
   exportLog(){if(me().role!=='admin')return;exportRows('historique',[['Date','Par','Action','Détail'],...(db.log||[]).slice().reverse().map(x=>[new Date(x.t).toLocaleString('fr-FR'),x.by+(x.role&&ROLES[x.role]?' ('+ROLES[x.role]+')':''),x.act,x.detail])])},
+  impMapGo(){const b=impMapBuild();if(!b)return;if(!b.ok)return toast('Indiquez au moins les colonnes E-mail, et Prénom + Nom (ou Nom et prénom).');
+    impPreview('stu',parseStuImport(b.rows,{auto:b.auto}))},
   impStuTpl(){exportRows('modele-import-etudiants',[['Prénom','Nom','E-mail','Formation','Année','Mode','Date de naissance','Sexe'],['Camille','Durand','camille.durand@exemple.fr',S().formations[0]||'',ANNEES()[0]||'',MODES()[0]||'','15/03/2004','Femme']])},
   impNotesTpl(){exportRows('modele-import-notes',[['E-mail','Module','Évaluation','Note','Barème','Date'],['camille.durand@exemple.fr',(db.modules[0]||{}).nom||'Module','Contrôle 1','14,5','20','15/11/2026']])},
   async impStuGo(){if(!canManage(me(),'apprenant')||!ui.imp||ui.imp.kind!=='stu')return;const creds=[],fails=[];
-    for(const r of ui.imp.rows){const pw=randPw();if(SB){try{await rpc('admin_create_user',{p_email:r.email,p_password:pw,p_role:'apprenant',p_data:{prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,fonction:'',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,sexe:r.sexe||'',demande:'apprenant'}});creds.push([r.prenom+' '+r.nom,r.email,pw])}catch(e){fails.push(r.email+' ('+e.msg+')')}continue}db.users.push({id:uid(),prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,email:r.email,pwd:await hash(pw),role:'apprenant',demande:'apprenant',fonction:'',statut:'actif',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,sexe:r.sexe||'',valide:false});creds.push([r.prenom+' '+r.nom,r.email,pw])}
+    {const nv={};ui.imp.rows.forEach(r=>(r.nouv||[]).forEach(([k,v])=>{(nv[k]=nv[k]||new Set()).add(v)}));if(Object.keys(nv).length&&realAdmin(me())){const st=S();if(nv.formations)st.formations=[...st.formations,...nv.formations].filter((x,i,a)=>a.indexOf(x)===i);if(nv.annees)st.annees=[...ANNEES(),...nv.annees].filter((x,i,a)=>a.indexOf(x)===i);if(nv.modes)st.modes=[...MODES(),...nv.modes].filter((x,i,a)=>a.indexOf(x)===i);}}
+    for(const r of ui.imp.rows){const pw=randPw();if(SB){try{await rpc('admin_create_user',{p_email:r.email,p_password:pw,p_role:'apprenant',p_data:{prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,fonction:'',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,sexe:r.sexe||'',tel:r.tel||'',adr:r.adr||'',demande:'apprenant'}});creds.push([r.prenom+' '+r.nom,r.email,pw])}catch(e){fails.push(r.email+' ('+e.msg+')')}continue}db.users.push({id:uid(),prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,email:r.email,pwd:await hash(pw),role:'apprenant',demande:'apprenant',fonction:'',statut:'actif',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,sexe:r.sexe||'',tel:r.tel||'',adr:r.adr||'',valide:false});creds.push([r.prenom+' '+r.nom,r.email,pw])}
     if(SB)await pull();logAct('Import d\'étudiants',creds.length+' compte(s) créé(s)');save();ui.creds=creds;ui.imp=null;
     openModal(`<h2>${creds.length} compte(s) créé(s)</h2>${fails.length?'<div class="err">Non créés : '+esc(fails.join(' ; '))+'</div>':''}<p>Voici les mots de passe provisoires. <b>Ils ne seront plus affichés</b> : téléchargez la liste et transmettez à chaque étudiant son accès (il pourra le modifier dans « Mon profil »).</p>
     <div class="tw" style="max-height:260px;overflow:auto"><table class="vt"><tr><th>Étudiant</th><th>E-mail</th><th>Mot de passe provisoire</th></tr>${creds.map(c=>`<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td><b style="font-family:monospace">${esc(c[2])}</b></td></tr>`).join('')}</table></div>
@@ -3291,6 +3354,10 @@ document.addEventListener('change',e=>{
       const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);S()[key]=c.toDataURL('image/png');if(key==='signature')logAct('Cachet et signature modifiés','');save();ui.msg=key==='logo'?'Logo enregistré.':key==='logoDoc'?'Logo des documents enregistré.':'Cachet enregistré.';render()};im.src=r.result};r.readAsDataURL(t.files[0]);return}
   if((t.id==='impStuFile'||t.id==='impNotesFile')&&t.files[0]){const f=t.files[0],kind=t.id==='impStuFile'?'stu':'notes';t.value='';
+    if(kind==='stu'){if(!canManage(me(),'apprenant'))return;
+      if(/\.xls$/i.test(f.name))return openModal('<h2>Ancien format Excel</h2><p>Ce fichier est au format .xls (ancien). Ouvrez-le dans Excel puis faites <i>Fichier → Enregistrer sous → Classeur Excel (.xlsx)</i>, et choisissez le nouveau fichier.</p><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>');
+      if(/\.xlsx$/i.test(f.name)){readXlsx(f).then(impMapOpen).catch(e=>{console.error(e);openModal('<h2>Lecture impossible</h2><div class="err">Le fichier Excel n\'a pas pu être lu. Essayez de l\'enregistrer à nouveau au format .xlsx ou CSV UTF-8.</div><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>')});return}
+      const r0=new FileReader();r0.onload=()=>impMapOpen(parseCSV(r0.result));r0.readAsText(f,'utf-8');return}
     if(/\.xlsx?$/i.test(f.name)){return openModal('<h2>Format non pris en charge</h2><p>Enregistrez d\'abord le fichier au format <b>CSV UTF-8</b> (Excel : Fichier → Enregistrer sous → « CSV UTF-8 »), puis choisissez-le à nouveau.</p><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>')}
     const u=me();if(kind==='stu'&&!canManage(u,'apprenant'))return;if(kind==='notes'&&!['admin','formateur'].includes(u.role))return;
     const r=new FileReader();r.onload=()=>impPreview(kind,kind==='stu'?parseStuImport(r.result):parseNotesImport(r.result,u));r.readAsText(f,'utf-8');return}

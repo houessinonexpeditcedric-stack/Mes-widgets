@@ -1,0 +1,23 @@
+// Test : import des étudiants depuis un fichier .xlsx avec repérage automatique des colonnes — demo.html
+const {chromium}=require('playwright');const path=require('path');
+const URL='file://'+path.resolve(__dirname,'../demo.html');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1300,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
+await p.goto(URL);await p.evaluate(()=>localStorage.clear());await p.waitForTimeout(400);await p.goto(URL+'#connexion');await p.reload();await p.waitForTimeout(500);await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(700);
+await p.evaluate(()=>go('adm-utilisateurs'));await p.waitForTimeout(500);
+await p.setInputFiles('#impStuFile',process.argv[2]||'/tmp/xl/eleves.xlsx');await p.waitForSelector('#im_email',{timeout:8000});
+const v=id=>p.evaluate(i=>{const s=document.getElementById(i);return s.options[s.selectedIndex].text},id);
+ok('E-mail repéré',/Mail/.test(await v('im_email')));
+ok('Nom et prénom repérés (une colonne)',/NOM Prénom/.test(await v('im_nomc')));
+ok('Formation = Classe',/Classe/.test(await v('im_groupe')));ok('Année = Niveau',/Niveau/.test(await v('im_annee')));ok('Mode = Régime',/gime/.test(await v('im_mode')));
+ok('Naissance',/Né/.test(await v('im_naissance')));ok('Sexe = Genre',/Genre/.test(await v('im_sexe')));ok('Téléphone',/Portable/.test(await v('im_tel')));ok('Adresse',/Adresse/.test(await v('im_adr')));
+await p.click('[data-act=impMapGo]');await p.waitForTimeout(500);
+const t=await p.innerText('#mbox');console.log(t.slice(0,500));
+ok('aperçu : 2 lignes valides, 1 à corriger',/2\s*ligne\(s\) valide/.test(t)&&/1\s*à corriger/.test(t));
+ok('nouvelle formation annoncée',/CAP Pâtisserie/.test(t));
+await p.click('[data-act=impStuGo]');await p.waitForTimeout(1500);
+const r=await p.evaluate(()=>{const a=db.users.find(x=>x.email==='lea.dupont@exemple.fr');return a?{n:a.nom,s:a.sexe,d:a.naissance,t:a.tel,f:a.groupe,m:a.mode,fm:S().formations.includes('CAP Pâtisserie')}:null});
+console.log(JSON.stringify(r));
+ok('Léa Dupont créée correctement',r&&r.n==='Léa DUPONT'||r&&r.n==='Léa Dupont'||r&&/Léa/.test(r.n));ok('sexe, date, téléphone',r&&r.s==='Femme'&&r.d==='2005-04-12'&&r.t==='0612345678');
+ok('formation ajoutée aux paramètres',r&&r.fm);
+console.log('errors',errs);ok('aucune erreur JS',!errs.length);console.log('FAIL='+FAIL);await b.close()})();
