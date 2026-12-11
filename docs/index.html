@@ -1617,6 +1617,9 @@ const AI_FAQ=[
   a:{dir:"Oui, c'est possible. Ouvrez « Paramètres » et repérez la carte « Aspect des documents » : décochez « Numéro et QR code de vérification » et l'aperçu à droite change tout de suite. Vous pouvez aussi retirer le filigrane (le nom de l'école en fond) et les numéros de page. Même sans QR code, chaque document reste enregistré avec son numéro dans la liste des documents émis. [[parametres]]",
    def:"L'aspect des documents (QR code, filigrane, numéros de page) se règle dans les Paramètres, et seule la Direction peut le modifier. Si vous souhaitez un changement, écrivez-lui depuis la Messagerie. [[messages]]"},
   s:["Comment vérifier un document ?","Comment émettre une attestation ?"]},
+ {id:'mailx',k:['etudiants precis','etudiant precis','certains etudiants','quelques etudiants','un seul etudiant','un etudiant','etudiants choisis','que certains','seulement certains','quelques uns'],
+  a:{dir:"Pour des étudiants précis, deux possibilités dans « Tous les dossiers » : le bouton ✉️ sur la ligne de l'étudiant (un seul e-mail), ou bien filtrez la liste (classe, formation, recherche par nom) puis cliquez sur « Envoyer un e-mail aux étudiants » : seuls ceux qui sont affichés apparaissent dans la liste. [[dossiers]]",def:"Pour écrire à une personne précise, utilisez la Messagerie. [[messages]]"},
+  s:["Comment écrire un message ?","Où sont mes documents ?"]},
  {id:'mail',k:['mail','email','e mail','mails','emails','courriel','par mail','par email','par courriel','envoyer par mail','envoyer par email'],
   a:{dir:"Oui. Ouvrez « Tous les dossiers », filtrez la classe, puis cliquez sur « Envoyer un e-mail aux étudiants » : une liste s'ouvre avec un bouton « Écrire » par étudiant. Votre application mail s'ouvre avec le message déjà prêt (il porte le nom de l'étudiant et le lien vers « Mes documents »). Pour un seul étudiant, utilisez le bouton ✉️ sur sa ligne. Il ne reste qu'à envoyer. [[dossiers]]",def:"L'application n'envoie pas d'e-mails : pour écrire à l'école ou à un enseignant, utilisez la Messagerie, vous serez notifié de la réponse. Vos documents sont dans « Mes documents ». [[messages]]"},
   s:["Comment écrire un message ?","Où sont mes documents ?"]},
@@ -1636,7 +1639,7 @@ const AI_FAQ=[
   a:{def:"Bonjour ! Je suis l'assistant du campus. Je peux vous expliquer comment utiliser l'application et vous orienter vers la bonne page. Que souhaitez-vous savoir ?"},s:["Comment obtenir une attestation ?","Où voir mon emploi du temps ?","Comment installer l'application ?"]}
 ];
 const aiNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’]/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const AI_EM={att:'📄',rel:'📊',notes:'📝',edt:'📅',inst:'📲',ver:'🔍',mdp:'🔑',notif:'🔔',pres:'✍️',conv:'📑',msg:'💬',photo:'📷',cours:'📚',dossier:'🗂️',modeles:'📋',filigrane:'💧',jury:'🎓',users:'👥',droits:'🔐',export:'📤',contact:'📞',confid:'🔒',aspect:'🎨',lot:'⚡',salut:'👋',merci:'😊',ack:'👍',plainte:'🙏',inc:'🤔',mail:'✉️'};
+const AI_EM={att:'📄',rel:'📊',notes:'📝',edt:'📅',inst:'📲',ver:'🔍',mdp:'🔑',notif:'🔔',pres:'✍️',conv:'📑',msg:'💬',photo:'📷',cours:'📚',dossier:'🗂️',modeles:'📋',filigrane:'💧',jury:'🎓',users:'👥',droits:'🔐',export:'📤',contact:'📞',confid:'🔒',aspect:'🎨',lot:'⚡',salut:'👋',merci:'😊',ack:'👍',plainte:'🙏',inc:'🤔',mail:'✉️',mailx:'✉️'};
 function aiDemoReply(q){const d=aiDemoReply0(q);const e=d.id?AI_EM[d.id]:(/^Cette question dépasse/.test(d.t||'')?'🤔':'');if(e&&d.t&&d.t.indexOf(e)!==0)d.t=e+' '+d.t;return d}
 function aiDemoReply0(q){
   const n=' '+aiNorm(q)+' ',u=me(),g=aiRoleG(u);let best=null,sc=0;
