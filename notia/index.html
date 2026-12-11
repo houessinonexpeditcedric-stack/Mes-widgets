@@ -197,11 +197,11 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 #modal .box{background:#fff;border-radius:12px;padding:1.2rem;width:100%;max-width:640px}
 #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:.6em 1.1em;border-radius:8px;z-index:60;display:none}
 /* relevé */
-.aibtn{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:.4rem;border:1px solid var(--bd);border-radius:999px;background:#fff;color:var(--pr,#176e6a);font-weight:700;padding:.3rem .95rem .3rem .35rem;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;font-size:.95rem}
+.aibtn{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:.4rem;border:1px solid var(--bd);border-radius:999px;background:#fff;color:var(--pr,#176e6a);font-weight:700;padding:.3rem;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;font-size:.95rem}
 .aibot{display:block;flex:none;border-radius:50%;background-size:3000% 100%;background-repeat:no-repeat;background-position:0 0;animation:aiGif 10s infinite;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 @keyframes aiGif{0%{background-position:0 0;animation-timing-function:steps(29,end)}30%{background-position:100% 0}30.01%,100%{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.aibot{animation:none}}
-.aibtn .aibot{width:42px;height:42px}
+.aibtn .aibot{width:54px;height:54px}
 .aihd{display:flex;align-items:center;gap:.5rem}.aihd .aibot{width:36px;height:36px}
 .aihello{display:flex;gap:.6rem;align-items:flex-start}.aihello .aibot{width:52px;height:52px}
 .aipan{position:fixed;right:16px;bottom:72px;z-index:61;width:min(390px,calc(100vw - 24px));height:min(540px,calc(100vh - 100px));background:#fff;border:1px solid var(--bd);border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
@@ -1546,7 +1546,7 @@ function aiSync(u){
   const b=document.getElementById('aib');
   if(!u){if(b)b.remove();const p=document.getElementById('aip');if(p)p.remove();ui.ai=null;return}
   if(!ui.ai||ui.ai.uid!==u.id){const p=document.getElementById('aip');if(p)p.remove();ui.ai={uid:u.id,open:false,msgs:[],busy:false}}
-  if(!b){const e=document.createElement('button');e.id='aib';e.className='aibtn noprint';e.dataset.act='aiToggle';e.setAttribute('aria-label',"Poser une question à l'assistant");e.innerHTML=`${AI_BOT}<span>Assistant</span>`;document.body.appendChild(e)}
+  if(!b){const e=document.createElement('button');e.id='aib';e.className='aibtn noprint';e.dataset.act='aiToggle';e.setAttribute('aria-label',"Poser une question à l'assistant");e.innerHTML=`${AI_BOT}`;document.body.appendChild(e)}
 }
 function aiPaint(){
   const m=document.getElementById('aimsgs');if(!m||!ui.ai)return;
