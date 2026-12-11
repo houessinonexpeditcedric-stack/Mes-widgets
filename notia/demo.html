@@ -103,6 +103,10 @@ td.n,th.n{text-align:right}
 .bb .ac{display:flex;gap:.8rem;justify-content:flex-end;margin-top:.15rem}.bb .ac button{background:none;border:0;padding:0;font-size:.74rem;color:var(--p);cursor:pointer;text-decoration:underline}.bb .ac .ko{color:#b3261e}
 .bb.me .ac button{color:#fff}.bb.me .ac .ko{color:#ffd9d5}
 .chc{display:flex;gap:.5rem;align-items:flex-end;padding:.6rem .8rem;background:#fff;border-top:1px solid var(--bd);flex:none}
+.chc{position:relative}.emo{flex:none;width:40px;height:40px;border-radius:50%;padding:0;background:transparent;border:0;font-size:1.3rem;box-shadow:none}
+.empick{position:absolute;bottom:100%;left:.5rem;right:.5rem;max-width:340px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:.4rem;background:#fff;border:1px solid var(--bd);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);z-index:30}
+form:not(.chc)>.empick{position:static;margin:.4rem 0}
+.emp{background:none;border:0;font-size:1.35rem;padding:.25rem;border-radius:8px;cursor:pointer}.emp:hover{background:#eef3f3}
 .chc textarea{flex:1;min-height:42px;max-height:140px;resize:none;border-radius:22px;padding:.6rem 1rem;margin:0;border:1px solid var(--bd);background:#f7f9f9;line-height:1.3}
 .chc .snd{flex:none;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:1.2rem}
 .chn{padding:.8rem 1rem;background:#fff;border-top:1px solid var(--bd);color:#556;font-size:.85rem;flex:none}
@@ -1629,7 +1633,9 @@ const AI_FAQ=[
   a:{def:"Bonjour ! Je suis l'assistant du campus. Je peux vous expliquer comment utiliser l'application et vous orienter vers la bonne page. Que souhaitez-vous savoir ?"},s:["Comment obtenir une attestation ?","Où voir mon emploi du temps ?","Comment installer l'application ?"]}
 ];
 const aiNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’]/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-function aiDemoReply(q){
+const AI_EM={att:'📄',rel:'📊',notes:'📝',edt:'📅',inst:'📲',ver:'🔍',mdp:'🔑',notif:'🔔',pres:'✍️',conv:'📑',msg:'💬',photo:'📷',cours:'📚',dossier:'🗂️',modeles:'📋',filigrane:'💧',jury:'🎓',users:'👥',droits:'🔐',export:'📤',contact:'📞',confid:'🔒',aspect:'🎨',lot:'⚡',salut:'👋',merci:'😊',ack:'👍',plainte:'🙏'};
+function aiDemoReply(q){const d=aiDemoReply0(q);const e=d.id?AI_EM[d.id]:(/^Cette question dépasse/.test(d.t||'')?'🤔':'');if(e&&d.t&&d.t.indexOf(e)!==0)d.t=e+' '+d.t;return d}
+function aiDemoReply0(q){
   const n=' '+aiNorm(q)+' ',u=me(),g=aiRoleG(u);let best=null,sc=0;
   const toks=n.trim().split(' ').filter(Boolean),lev=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j}for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
   const wantsOff=/ (qr|filigrane|numero de page|numeros de page) /.test(n)&&/ (pas|sans|retir|enlev|supprim|desactiv|cach|masqu)/.test(n);
@@ -2784,7 +2790,7 @@ function msgThread(u,key){
   const sjLast=subjOf(c.last);
   return `<div class="chat"><div class="chh"><button class="bk" data-act="mBack" aria-label="Retour">←</button>${chAv(c.pid,c.name,'',c.grp)}<div class="ct"><b>${esc(c.name)}</b><span>${esc(sub)}</span></div><button class="ib" data-act="mInfo" data-th="${esc(c.th)}" aria-label="Informations" title="Informations">i</button></div>
   <div class="chm">${bubbles}</div>
-  ${c.pid?`<form class="chc" data-form="chatSend"><input type="hidden" name="rid" value="${c.lastRec?esc(c.lastRec.id):''}"><input type="hidden" name="pid" value="${esc(c.pid)}"><input type="hidden" name="sujet" value="${esc(sjLast)}"><textarea id="chIn" name="corps" rows="1" maxlength="4000" placeholder="Écrire un message" aria-label="Votre message">${esc(ui.draft||'')}</textarea><button class="btn snd" aria-label="Envoyer" title="Envoyer">➤</button></form>`:`<div class="chn">Les réponses à ce message arrivent dans la conversation de chaque personne.</div>`}</div>`;
+  ${c.pid?`<form class="chc" data-form="chatSend"><input type="hidden" name="rid" value="${c.lastRec?esc(c.lastRec.id):''}"><input type="hidden" name="pid" value="${esc(c.pid)}"><input type="hidden" name="sujet" value="${esc(sjLast)}"><button type="button" class="btn emo" data-act="emoji" data-t="chIn" aria-label="Emoji" title="Emoji">😀</button><textarea id="chIn" name="corps" rows="1" maxlength="4000" placeholder="Écrire un message" aria-label="Votre message">${esc(ui.draft||'')}</textarea><button class="btn snd" aria-label="Envoyer" title="Envoyer">➤</button></form>`:`<div class="chn">Les réponses à ce message arrivent dans la conversation de chaque personne.</div>`}</div>`;
 }
 async function composeModal(replyId){
   const u=me();let rep=null,subj='',rc=null;
@@ -2795,7 +2801,7 @@ async function composeModal(replyId){
    ${rep?'':`<label>Destinataires</label><div class="rcp">${rc.groups.map((g,i)=>`<label class="chk"><input type="checkbox" name="g" value="${i}"> ${esc(g.label)}</label>`).join('')}</div>
    <label for="cpQ">Ou une personne</label><input id="cpQ" placeholder="Rechercher un nom" autocomplete="off"><div class="rcp" id="cpL" style="max-height:150px;overflow:auto">${rc.people.map(p=>`<label class="chk" data-n="${esc(p.nom.toLowerCase())}"><input type="checkbox" name="p" value="${esc(p.id)}"> ${esc(p.nom)} <span class="muted">· ${esc(ROLES[p.role]||'')}</span></label>`).join('')}</div>`}
    <label for="cmS">Objet</label><input id="cmS" name="sujet" maxlength="150" value="${esc(subj)}" ${rep?'':'required'}>
-   <label for="cmB">Message</label><textarea id="cmB" name="corps" rows="7" maxlength="4000" required></textarea>
+   <label for="cmB">Message</label><textarea id="cmB" name="corps" rows="7" maxlength="4000" required></textarea><button type="button" class="btn ghost emo2" data-act="emoji" data-t="cmB" aria-label="Emoji" title="Emoji">😀 Emoji</button>
    <div id="cmErr" class="err" style="display:none"></div>
    <p class="actions"><button class="btn">Envoyer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`);
   const q=$('#cpQ');if(q)q.oninput=()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll('#cpL label').forEach(l=>l.style.display=!v||l.dataset.n.includes(v)?'':'none')};
@@ -3275,6 +3281,12 @@ const A={
   toggleCode(t){const c=byId(db.codes,t.dataset.id);c.actif=!c.actif;save();render()},
   async delCode(t){if(!await ask('Supprimer ce code ? Les comptes déjà créés avec ce code ne sont pas modifiés.'))return;db.codes=db.codes.filter(c=>c.id!==t.dataset.id);save();render()},
   rmSig(){if(!canSign(me()))return;S().signature='';logAct('Cachet et signature retirés','');save();ui.msg='Cachet retiré.';render()},
+  emoji(t){const id=t.dataset.t,ta=document.getElementById(id);if(!ta)return;const old=document.querySelector('.empick');if(old){const same=old.dataset.for===id;old.remove();if(same)return}
+    const E='😀 😂 😊 😍 😉 😎 🤔 😢 😅 🙏 👍 👏 🎉 ❤️ 🔥 ✅ ❌ ⭐ 📄 📅 📚 📝 ✍️ 💬 📞 ⏰ 👋 💪 🙂 😴'.split(' ');
+    const d=document.createElement('div');d.className='empick';d.dataset.for=id;d.innerHTML=E.map(x=>'<button type="button" class="emp" data-e="'+x+'">'+x+'</button>').join('');
+    d.addEventListener('mousedown',ev=>ev.preventDefault());
+    d.addEventListener('click',ev=>{const b=ev.target.closest('.emp');if(!b)return;ev.stopPropagation();const e=b.dataset.e,s0=ta.selectionStart==null?ta.value.length:ta.selectionStart,s1=ta.selectionEnd==null?s0:ta.selectionEnd;ta.value=ta.value.slice(0,s0)+e+ta.value.slice(s1);const pos=s0+e.length;ta.focus();try{ta.setSelectionRange(pos,pos)}catch(x){}ta.dispatchEvent(new Event('input',{bubbles:true}))});
+    (t.closest('form')||document.body).appendChild(d)},
   async attAll(t){const m=me();if(!['admin','rh','commercial','autre'].includes(m.role)||ui.attBusy)return;
     const ids=(t.dataset.ids||'').split(',').filter(Boolean),L=ids.map(i=>byId(db.users,i)).filter(a=>a&&a.role==='apprenant'&&a.statut==='actif');if(!L.length)return;
     if(!await ask('Émettre '+L.length+' attestation(s) d\'inscription ? Chacune reçoit un numéro, et un seul PDF est créé.'))return;
