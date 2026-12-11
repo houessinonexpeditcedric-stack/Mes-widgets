@@ -1,0 +1,28 @@
+// Test : attestations en lot, option « sans QR code », colonne Sexe de l'import — demo.html
+const {chromium}=require('playwright');const path=require('path');const {execSync}=require('child_process');
+const URL='file://'+path.resolve(__dirname,'../demo.html');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1300,height:900},acceptDownloads:true});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
+await p.goto(URL);await p.evaluate(()=>localStorage.clear());await p.waitForTimeout(400);await p.goto(URL+'#connexion');await p.reload();await p.waitForTimeout(500);await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(700);
+// 1. lot
+await p.evaluate(()=>{const g=apprenants().filter(a=>a.statut==='actif')[0].groupe;window.__g=g;const ids=new Set(apprenants().filter(a=>a.groupe===g).map(a=>a.id));db.docsEmis=db.docsEmis.filter(d=>!(d.type==='attestation'&&ids.has(d.apprenant_id)));window.__n=ids.size;go('adm-dossiers')});await p.waitForTimeout(500);
+ok('bouton « Émettre les … attestation(s) manquante(s) »',await p.locator('[data-act=attAll]').count()===1);
+const n=await p.evaluate(()=>window.__n);
+const [d]=await Promise.all([p.waitForEvent('download',{timeout:30000}),(async()=>{await p.click('[data-act=attAll]');await p.waitForSelector('#qy');await p.click('#qy')})()]);
+await d.saveAs('/tmp/lot.pdf');await p.waitForTimeout(800);
+const pages=+execSync("pdfinfo /tmp/lot.pdf | grep Pages | awk '{print $2}'").toString();
+ok('un seul PDF, une page par étudiant ('+pages+' pages)',pages>=n&&pages>0);
+const txt=execSync('pdftotext /tmp/lot.pdf -').toString();ok('numéros de document dans le PDF',(txt.match(/DOC-\d{4}-\d{5}/g)||[]).length>=n);
+ok('plus de bouton : toutes les attestations existent',await p.locator('[data-act=attAll]').count()===0);
+// 2. sans QR code
+await p.evaluate(()=>{S().verifOff=true;save()});
+await p.evaluate(()=>go('adm-dossiers'));await p.waitForTimeout(400);
+const [d2]=await Promise.all([p.waitForEvent('download',{timeout:20000}),p.click('[data-act=emisDl] >> nth=0')]);await d2.saveAs('/tmp/sansqr.pdf');
+const t2=execSync('pdftotext /tmp/sansqr.pdf -').toString();ok('option « sans QR code » : ni numéro ni bloc de vérification',!/DOC-\d{4}-\d{5}/.test(t2)&&!/authentifié par QR/.test(t2));
+await p.evaluate(()=>{S().verifOff=false;save()});
+await p.evaluate(()=>go('adm-parametres'));await p.waitForTimeout(400);ok('case dans les paramètres',await p.locator('input[name=verifOff]').count()===1);
+// 3. import sexe
+const r=await p.evaluate(()=>{const o=parseStuImport(['Prénom;Nom;E-mail;Formation;Année;Mode;Date de naissance;Sexe','Zoé;Test;zoe.test@exemple.fr;;;;15/03/2004;Femme','Paul;Test;paul.test@exemple.fr;;;;;M','Eli;Test;eli.test@exemple.fr;;;;;bizarre'].join('\n'));return (o.rows||o.out||o).map?(o.rows||o.out||o).map(x=>[x.sexe,x.errs.join('|')]):o});
+console.log(JSON.stringify(r));
+ok('import : Femme et M reconnus',r[0][0]==='Femme'&&r[1][0]==='Homme'&&r[0][1]===''&&r[1][1]==='');ok('import : sexe inconnu signalé',/sexe inconnu/.test(r[2][1]));
+console.log('errors',errs);ok('aucune erreur JS',errs.length===0);console.log('FAIL='+FAIL);await b.close()})();

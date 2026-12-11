@@ -1500,7 +1500,7 @@ const AI_FAQ=[
    per:"La décision de jury et la clôture d'année sont gérées par la Direction. [[messages]]"},
   s:["Comment valider un relevé ?"]},
  {id:'users',k:['creer un compte','creation de compte','nouvel utilisateur','nouvel etudiant','ajouter un etudiant','importer','import excel','utilisateurs','code d inscription','inscrire','inscription etudiant'],
-  a:{dir:"Pour ajouter des personnes :\n• Un par un : « Utilisateurs » → « Créer un compte » (e-mail, rôle, formation, année, mode).\n• En masse : « Importer des étudiants » avec un fichier Excel/CSV (Prénom, Nom, E-mail, Formation, Année, Mode, Date de naissance) — un modèle est téléchargeable.\n• Par code d'inscription : donnez un code aux candidats, ils créent leur compte puis vous validez.\nUn mot de passe provisoire est généré. [[users]]",
+  a:{dir:"Pour ajouter des personnes :\n• Un par un : « Utilisateurs » → « Créer un compte » (e-mail, rôle, formation, année, mode).\n• En masse : « Importer des étudiants » avec un fichier Excel/CSV (Prénom, Nom, E-mail, Formation, Année, Mode, Date de naissance, Sexe) — un modèle est téléchargeable.\n• Par code d'inscription : donnez un code aux candidats, ils créent leur compte puis vous validez.\nUn mot de passe provisoire est généré. [[users]]",
    per:"Selon votre rôle (RH : personnel ; commercial : étudiants et inscriptions), vous créez les comptes depuis votre menu : formulaire, import Excel ou validation des inscriptions en attente. [[users]]",
    etu:"Votre compte est créé par l'école ou à partir d'un code d'inscription fourni par l'école. Si vous n'arrivez pas à vous inscrire, écrivez à l'école. [[messages]]",
    ens:"Les comptes sont créés par la Direction ou les RH. [[messages]]"},
@@ -1829,11 +1829,12 @@ const parseDate=v=>{v=String(v||'').trim();let m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-
 function parseStuImport(text){
   const rows=parseCSV(text);if(rows.length<2)return{err:'Fichier vide ou sans ligne de données.'};
   const H=rows[0].map(norm),ix=(...n)=>H.findIndex(h=>n.includes(h));
-  const iP=ix('prenom'),iN=ix('nom'),iE=ix('e mail','email','mail','adresse e mail'),iF=ix('formation'),iA=ix('annee','annee d etudes'),iM=ix('mode','mode de formation'),iB=ix('date de naissance','naissance');
+  const iP=ix('prenom'),iN=ix('nom'),iE=ix('e mail','email','mail','adresse e mail'),iF=ix('formation'),iA=ix('annee','annee d etudes'),iM=ix('mode','mode de formation'),iB=ix('date de naissance','naissance'),iS=ix('sexe','genre');
   if(iP<0||iN<0||iE<0)return{err:'Colonnes obligatoires introuvables : Prénom, Nom, E-mail. Utilisez le modèle à télécharger.'};
   const seen=new Set(db.users.map(u=>u.email.toLowerCase())),out=[];
   rows.slice(1).forEach((r,k)=>{
-    const o={line:k+2,prenom:r[iP]||'',nom:r[iN]||'',email:(r[iE]||'').toLowerCase(),groupe:iF>=0?r[iF]||'':'',annee:iA>=0?r[iA]||'':'',mode:iM>=0?r[iM]||'':'',naissance:iB>=0?parseDate(r[iB]):'',errs:[]};
+    const o={line:k+2,prenom:r[iP]||'',nom:r[iN]||'',email:(r[iE]||'').toLowerCase(),groupe:iF>=0?r[iF]||'':'',annee:iA>=0?r[iA]||'':'',mode:iM>=0?r[iM]||'':'',naissance:iB>=0?parseDate(r[iB]):'',sexe:'',errs:[]};
+    if(iS>=0&&(r[iS]||'').trim()){const sx=norm(r[iS]);if(/^(f|femme|feminin|fille)$/.test(sx))o.sexe='Femme';else if(/^(h|m|homme|masculin|garcon)$/.test(sx))o.sexe='Homme';else o.errs.push('sexe inconnu (Femme ou Homme)')}
     if(!o.prenom||!o.nom)o.errs.push('nom ou prénom manquant');
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email))o.errs.push('e-mail invalide');else if(seen.has(o.email))o.errs.push('e-mail déjà utilisé');else seen.add(o.email);
     if(o.groupe){const f=S().formations.find(x=>norm(x)===norm(o.groupe));if(f)o.groupe=f;else o.errs.push('formation inconnue')}else o.groupe=S().formations[0]||'';
@@ -1892,7 +1893,7 @@ function pwHints(){document.querySelectorAll('input[minlength="10"]:not([data-hi
   i.addEventListener('input',upd);upd()})}
 function importCard(kind){
   const stu=kind==='stu';
-  return `<div class="card"><h2>${stu?'Importer des étudiants':'Importer des notes'} (fichier Excel / CSV)</h2><p class="muted">${stu?'Colonnes : Prénom, Nom, E-mail, Formation, Année, Mode, Date de naissance.':'Colonnes : E-mail de l\'étudiant, Module, Évaluation, Note, Barème, Date.'} Dans Excel : <i>Fichier → Enregistrer sous → CSV UTF-8</i>, puis choisissez ce fichier. Un aperçu avec contrôle de chaque ligne s'affiche avant tout enregistrement.</p>
+  return `<div class="card"><h2>${stu?'Importer des étudiants':'Importer des notes'} (fichier Excel / CSV)</h2><p class="muted">${stu?'Colonnes : Prénom, Nom, E-mail, Formation, Année, Mode, Date de naissance, Sexe (Femme ou Homme).':'Colonnes : E-mail de l\'étudiant, Module, Évaluation, Note, Barème, Date.'} Dans Excel : <i>Fichier → Enregistrer sous → CSV UTF-8</i>, puis choisissez ce fichier. Un aperçu avec contrôle de chaque ligne s'affiche avant tout enregistrement.</p>
   <div class="actions"><input type="file" id="${stu?'impStuFile':'impNotesFile'}" accept=".csv,.txt" style="max-width:280px"><button class="btn sm sec" data-act="${stu?'impStuTpl':'impNotesTpl'}">Télécharger le modèle</button></div></div>`;
 }
 function pgDocs(u){
@@ -2318,7 +2319,7 @@ const fmtIso=iso=>iso?new Date(iso).toLocaleDateString('fr-FR'):'';
 const emisFor=(aid,type,pred)=>(db.docsEmis||[]).filter(x=>x.apprenant_id===aid&&x.type===type&&!x.annule&&(!pred||pred(x))).sort((a,b)=>a.emis_at<b.emis_at?1:-1)[0];
 const emisJob=d=>({title:DOC_TYPES[d.type],name:`${d.type==='releve'?'Releve':'Attestation'}_${fslug(d.nom)}_${d.numero}.pdf`,
   draw:(doc,A)=>d.type==='releve'?drawRel(doc,A,d.contenu):drawAttSnap(doc,A,d.contenu),
-  opt:{verify:{numero:d.numero,url:verifUrl(d.id),emp:empFmt(empOf(d))},date:fmtIso(d.emis_at)}});
+  opt:{verify:S().verifOff?null:{numero:d.numero,url:verifUrl(d.id),emp:empFmt(empOf(d))},date:fmtIso(d.emis_at)}});
 async function pullEmis(){
   if(!SB||!tok)return;
   const q=c=>rest('documents_emis?select=id,numero,apprenant_id,nom,type,emis_at,emis_par_nom,ecole,contenu,annule,annule_motif'+c+'&order=emis_at.desc&limit=300');
@@ -2374,10 +2375,11 @@ function pgDossiers(u){
   const emCell=(a,t)=>{const d=em(a,t)[0];return d?`<button class="btn sm sec" data-act="emisView" data-id="${esc(d.id)}">Voir</button> <button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><br><small class="muted">${esc(d.numero)}${d.type==='releve'&&d.contenu&&d.contenu.ay?' · '+esc(d.contenu.ay):''}</small>`:(t==='attestation'&&['admin','rh','commercial','autre'].includes(u.role)?`<button class="btn sm sec" data-act="attest" data-id="${a.id}">Émettre</button>`:'<span class="muted">—</span>')};
   const dc=(a,f,gen)=>{const x=dosOf(a.id).filter(f);return x.length?x.map(d=>`<div style="margin-bottom:.35rem">${d.size?`<button class="btn sm sec" data-act="docView" data-id="${d.id}">Voir</button> <button class="btn sm" data-act="docDl" data-id="${d.id}">Télécharger</button>`:'<span class="muted">Sans fichier</span>'}<br><small class="muted">${esc(d.statut||'')}${d.entreprise?' · '+esc(d.entreprise):''}</small></div>`).join(''):(gen&&canConv(u)?`<button class="btn sm sec" data-act="convModal" data-id="${a.id}" data-t="${gen}">Générer</button>`:'<span class="muted">—</span>')};
   const nf=Object.values(F).filter(Boolean).length+(q?1:0);
-  return banner(u,'Tous les dossiers')+`<div class="card"><p class="muted">Une ligne par étudiant, avec tous ses documents. Attestation et relevé : le dernier document valable. Pour ajouter, joindre ou supprimer un fichier, ouvrez le dossier de l'étudiant.</p>
+  return banner(u,'Tous les dossiers')+`${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}<div class="card"><p class="muted">Une ligne par étudiant, avec tous ses documents. Attestation et relevé : le dernier document valable. Pour ajouter, joindre ou supprimer un fichier, ouvrez le dossier de l'étudiant.</p>
   <input placeholder="Rechercher un nom, un e-mail ou une formation" data-change="dq2" value="${esc(ui.dq2||'')}" style="margin-bottom:.6rem">
   <div class="row">${sel('groupe','Classe (formation)',vals('groupe'))}${sel('annee','Année',vals('annee'))}${sel('mode','Mode de formation',vals('mode'))}${sel('sexe','Sexe',['Femme','Homme'])}${sel('doc','Documents',[['sans-att',"Sans attestation d'inscription"],['sans-rel','Sans relevé de notes'],['sans-stage','Sans convention de stage'],['sans-contrat','Sans contrat / alternance'],['att',"Avec attestation d'inscription"],['rel','Avec relevé de notes'],['stage','Avec convention de stage'],['contrat','Avec contrat / alternance']],true)}</div>
   ${nf?`<p class="actions" style="margin-top:.6rem"><button class="btn sm sec" data-act="dfReset">Effacer les filtres (${nf})</button></p>`:''}</div>
+  ${(()=>{const mq=l.filter(a=>!em(a,'attestation').some(x=>x.contenu&&x.contenu.ay===curAy()));return mq.length?`<div class="card"><p>${mq.length} étudiant(s) de cette liste n'ont pas encore d'attestation pour ${esc(curAy())}.</p><p class="actions"><button class="btn" data-act="attAll" data-ids="${esc(mq.map(a=>a.id).join(','))}">Émettre les ${mq.length} attestation(s) manquante(s)</button></p><p class="muted">Un seul fichier PDF est créé, avec une attestation par page, prête à imprimer. Utilisez les filtres pour choisir la classe.</p></div>`:''})()}
   <div class="card"><h2>${l.length} étudiant(s) <small class="muted">sur ${all.length}</small></h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'—')}${a.sexe?' · '+esc(a.sexe):''}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS,'stage')}</td><td>${dc(a,d=>isC(d)&&!isS(d),'alternance')}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant ne correspond.</td></tr>'}</table></div></div>${modelesCard()}`;
 }
 function emisCard(u){
@@ -2895,6 +2897,7 @@ function pgSettings(){
   <label>Représentant(e) légal(e) (nom, cité dans les attestations)</label><input name="dirigeant" value="${esc(s.dirigeant||'')}" placeholder="Ex. : Mme Prénom NOM">
   <label>Qualité du représentant (toujours la même personne, même si le document est émis par quelqu'un d'autre)</label><input name="qualite" value="${esc(s.qualite||'')}" placeholder="Ex. : Dirigeante, Gérante">
   <label>Mentions légales (pied de page des PDF : SIRET, n° de déclaration d'activité, etc.)</label><textarea name="mentions" rows="2">${esc(s.mentions||'')}</textarea>
+  <label class="chk"><input type="checkbox" name="verifOff" ${s.verifOff?'checked':''}> Ne pas imprimer le numéro ni le QR code de vérification sur les documents (les documents restent enregistrés avec leur numéro)</label>
   <label>Slogan</label><input name="slogan" value="${esc(s.slogan||'')}">
   <label>Description</label><textarea name="description" rows="4">${esc(s.description)}</textarea>
   <label>Services de l'école (un par ligne)</label><textarea name="services" rows="6">${esc(SERVICES().join('\n'))}</textarea>
@@ -2991,10 +2994,10 @@ const A={
     evsAll().filter(e=>e.moduleId===md&&e.pub===false).forEach(e=>{e.pub=true;invalidate(e.apprenantId);n++;noteNotify(e)});logAct('Notes publiées',`${n} note(s) · ${(byId(db.modules,md)||{}).nom}`);save();toast(n+' note(s) publiée(s)');render()},
   pubShown(){if(me().role!=='admin')return;let n=0;evsAll().filter(e=>(!ui.mod||e.moduleId===ui.mod)&&(!ui.app||e.apprenantId===ui.app)&&e.pub===false).forEach(e=>{e.pub=true;invalidate(e.apprenantId);n++;noteNotify(e)});logAct('Notes publiées',n+' note(s)');save();toast(n+' note(s) publiée(s)');render()},
   exportLog(){if(me().role!=='admin')return;exportRows('historique',[['Date','Par','Action','Détail'],...(db.log||[]).slice().reverse().map(x=>[new Date(x.t).toLocaleString('fr-FR'),x.by+(x.role&&ROLES[x.role]?' ('+ROLES[x.role]+')':''),x.act,x.detail])])},
-  impStuTpl(){exportRows('modele-import-etudiants',[['Prénom','Nom','E-mail','Formation','Année','Mode','Date de naissance'],['Camille','Durand','camille.durand@exemple.fr',S().formations[0]||'',ANNEES()[0]||'',MODES()[0]||'','15/03/2004']])},
+  impStuTpl(){exportRows('modele-import-etudiants',[['Prénom','Nom','E-mail','Formation','Année','Mode','Date de naissance','Sexe'],['Camille','Durand','camille.durand@exemple.fr',S().formations[0]||'',ANNEES()[0]||'',MODES()[0]||'','15/03/2004','Femme']])},
   impNotesTpl(){exportRows('modele-import-notes',[['E-mail','Module','Évaluation','Note','Barème','Date'],['camille.durand@exemple.fr',(db.modules[0]||{}).nom||'Module','Contrôle 1','14,5','20','15/11/2026']])},
   async impStuGo(){if(!canManage(me(),'apprenant')||!ui.imp||ui.imp.kind!=='stu')return;const creds=[],fails=[];
-    for(const r of ui.imp.rows){const pw=randPw();if(SB){try{await rpc('admin_create_user',{p_email:r.email,p_password:pw,p_role:'apprenant',p_data:{prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,fonction:'',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,demande:'apprenant'}});creds.push([r.prenom+' '+r.nom,r.email,pw])}catch(e){fails.push(r.email+' ('+e.msg+')')}continue}db.users.push({id:uid(),prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,email:r.email,pwd:await hash(pw),role:'apprenant',demande:'apprenant',fonction:'',statut:'actif',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,valide:false});creds.push([r.prenom+' '+r.nom,r.email,pw])}
+    for(const r of ui.imp.rows){const pw=randPw();if(SB){try{await rpc('admin_create_user',{p_email:r.email,p_password:pw,p_role:'apprenant',p_data:{prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,fonction:'',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,sexe:r.sexe||'',demande:'apprenant'}});creds.push([r.prenom+' '+r.nom,r.email,pw])}catch(e){fails.push(r.email+' ('+e.msg+')')}continue}db.users.push({id:uid(),prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,email:r.email,pwd:await hash(pw),role:'apprenant',demande:'apprenant',fonction:'',statut:'actif',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,sexe:r.sexe||'',valide:false});creds.push([r.prenom+' '+r.nom,r.email,pw])}
     if(SB)await pull();logAct('Import d\'étudiants',creds.length+' compte(s) créé(s)');save();ui.creds=creds;ui.imp=null;
     openModal(`<h2>${creds.length} compte(s) créé(s)</h2>${fails.length?'<div class="err">Non créés : '+esc(fails.join(' ; '))+'</div>':''}<p>Voici les mots de passe provisoires. <b>Ils ne seront plus affichés</b> : téléchargez la liste et transmettez à chaque étudiant son accès (il pourra le modifier dans « Mon profil »).</p>
     <div class="tw" style="max-height:260px;overflow:auto"><table class="vt"><tr><th>Étudiant</th><th>E-mail</th><th>Mot de passe provisoire</th></tr>${creds.map(c=>`<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td><b style="font-family:monospace">${esc(c[2])}</b></td></tr>`).join('')}</table></div>
@@ -3080,6 +3083,17 @@ const A={
   toggleCode(t){const c=byId(db.codes,t.dataset.id);c.actif=!c.actif;save();render()},
   async delCode(t){if(!await ask('Supprimer ce code ? Les comptes déjà créés avec ce code ne sont pas modifiés.'))return;db.codes=db.codes.filter(c=>c.id!==t.dataset.id);save();render()},
   rmSig(){if(!canSign(me()))return;S().signature='';logAct('Cachet et signature retirés','');save();ui.msg='Cachet retiré.';render()},
+  async attAll(t){const m=me();if(!['admin','rh','commercial','autre'].includes(m.role)||ui.attBusy)return;
+    const ids=(t.dataset.ids||'').split(',').filter(Boolean),L=ids.map(i=>byId(db.users,i)).filter(a=>a&&a.role==='apprenant'&&a.statut==='actif');if(!L.length)return;
+    if(!await ask('Émettre '+L.length+' attestation(s) d\'inscription ? Chacune reçoit un numéro, et un seul PDF est créé.'))return;
+    ui.attBusy=true;const docs=[],fails=[];
+    for(let i=0;i<L.length;i++){toast('Attestation '+(i+1)+' sur '+L.length+'…');try{docs.push(await emitDoc({type:'attestation',apprenant:L[i].id,contenu:attSnap(L[i])}))}catch(e){fails.push(L[i].nom)}}
+    try{
+      if(docs.length){logAct('Attestations émises en lot',docs.length+' attestation(s)');
+        const b=await makePdf('Attestations',(doc,A)=>{docs.forEach((d,i)=>{if(i)doc.addPage();drawAttSnap(doc,A,d.contenu);if(!S().verifOff){doc.ops=doc.pages[doc.pages.length-1];doc.verifyBlock(verifUrl(d.id),d.numero,empFmt(empOf(d)))}})},{numbers:false});
+        await savePdf(b,'Attestations_'+fslug(curAy())+'_'+docs.length+'.pdf')}
+    }catch(e){console.error(e);toast('Les attestations sont émises, mais le PDF n\'a pas pu être créé : retrouvez-les dans le tableau.')}
+    ui.attBusy=false;ui.msg=docs.length+' attestation(s) émise(s).'+(fails.length?' Non émises : '+fails.join(', ')+'.':'');render()},
   attest(t){const u=byId(db.users,t.dataset.id),m=me();if(!u||u.role!=='apprenant'||u.statut!=='actif')return;if(!['admin','rh','commercial','autre'].includes(m.role))return;logAct('Attestation éditée',u.nom);openModal(attestHtml(u)+modalBtns('',{title:"Attestation d'inscription",name:`Attestation_${fslug(u.nom)}_${fslug(curAy())}.pdf`,draw:(doc,A)=>drawAtt(doc,A,u),emit:{type:'attestation',apprenant:u.id,contenu:attSnap(u)}}))},
   exportNotes(t){
     const m=me(),w=t.dataset.who,md=t.dataset.mod;let l=evsAll();if(m.role==='apprenant')l=l.filter(e=>e.pub!==false);
@@ -3482,7 +3496,7 @@ const F={
     try{if(SB)save();else localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.cours.pop();ui.err='Espace de stockage du navigateur plein : utilisez un lien ou supprimez un document.';return render()}
     ui.err='';ui.msg='Cours publié.';render()},
   modFormsSave(f){if(me().role!=='admin')return;const m=byId(db.modules,f.dataset.id);m.formations=new FormData(f).getAll('formations');db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});logAct('Formations du module modifiées',m.nom+' : '+(m.formations.join(', ')||'toutes'));save();closeModal();toast('Formations du module mises à jour');render()},
-  settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),qualite:f.qualite.value.trim(),mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
+  settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),qualite:f.qualite.value.trim(),verifOff:!!f.verifOff.checked,mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
     codeRequis:f.codeRequis.checked,autoCode:f.autoCode.checked,services:f.services.value.split('\n').map(x=>x.trim()).filter(Boolean),modes:f.modes.value.split('\n').map(x=>x.trim()).filter(Boolean),annees:f.annees.value.split('\n').map(x=>x.trim()).filter(Boolean),formations:f.formations.value.split('\n').map(x=>x.trim()).filter(Boolean)});save();ui.msg='Paramètres enregistrés.';render()},
   addEval(f){
     const n=num(f.note.value),m=num(f.max.value);
