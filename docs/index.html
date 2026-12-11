@@ -219,6 +219,17 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .aspqr{position:absolute;left:16px;bottom:30px;display:flex;gap:6px;align-items:center;font-size:7px}.aspq{display:grid;grid-template-columns:repeat(7,5px);gap:0;width:35px;height:35px;border:3px solid #fff;outline:1px solid #d0d5dd}.aspq i{display:block;width:5px;height:5px}.aspq i.k{background:#111}
 .aspft{position:absolute;left:16px;right:16px;bottom:8px;border-top:1px solid #176e6a;padding-top:3px;font-size:6.5px;color:#667085;text-align:center}.aspft span{position:absolute;right:0;bottom:-1px}
 /* ===== Animations d'ensemble (désactivées si « réduire les animations ») ===== */
+.pvw{display:inline-flex;background:#e8eef0;border-radius:999px;padding:3px;gap:2px}.pvw button{border:0;background:transparent;padding:.35rem .9rem;border-radius:999px;font-weight:600;color:var(--p);cursor:pointer;font:inherit;font-weight:600}.pvw button.on{background:var(--p);color:#fff}
+.mgh{display:grid;grid-template-columns:34px repeat(7,1fr);gap:4px;text-align:center;font-weight:700;color:var(--mut,#64748b);font-size:.85rem;margin:.6rem 0 .3rem}
+.mgr{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr));gap:4px;margin-bottom:4px}
+.mgw{display:grid;place-items:center;border-radius:10px;background:rgba(20,120,110,.1);color:var(--p);font-weight:700;font-size:.8rem}
+.mgd{min-height:88px;border-radius:12px;background:rgba(255,255,255,.75);border:1px solid var(--bd);padding:.25rem;cursor:pointer;overflow:hidden;text-align:left;display:flex;flex-direction:column;gap:2px;font:inherit}
+.mgd:hover{box-shadow:0 2px 10px rgba(20,120,110,.18)}.mgd.out{opacity:.45}.mgd.sel{outline:2px solid var(--p)}
+.mgd .dn{text-align:center;font-weight:700;font-size:.85rem;line-height:1.5rem;height:1.5rem}
+.mgd.today .dn{display:inline-block;align-self:center;background:var(--p);color:#fff;border-radius:999px;padding:0 .55rem}
+.mge{border-radius:6px;padding:1px 5px;font-size:.72rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}.mge.cx{text-decoration:line-through;opacity:.6}
+.mgm{font-size:.7rem;color:var(--p);font-weight:700;text-align:center}
+@media(max-width:700px){.mgd{min-height:62px}.mge{font-size:.62rem;padding:0 3px}.mgr,.mgh{grid-template-columns:24px repeat(7,minmax(0,1fr));gap:2px}}
 @media(prefers-reduced-motion:no-preference){
 @keyframes softIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @keyframes ringDraw{from{stroke-dashoffset:314.16px}}
@@ -3018,10 +3029,27 @@ function taskCounts(u){
   const mu=inboxUnread(u,'message');if(mu)add(PREFIX[u.role]+'messages',mu,'message(s) non lu(s)');
   return r;
 }
+const PL_COL=['#2f80c8','#16a085','#8e5cc7','#e08a1e','#d6456b','#3a9b5c','#5b6bd6','#c0662b'];
+const modCol=s=>{const id=String(s.moduleId||'');let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;return PL_COL[h%PL_COL.length]};
+const monthFirst=()=>{if(!ui.plmo)ui.plmo=isoD(new Date()).slice(0,8)+'01';return ui.plmo};
+const monthLabel=()=>{const d=dOf(monthFirst());return MOIS[d.getMonth()]+' '+d.getFullYear()};
+const isoWeek=s=>{const d=dOf(s);d.setHours(12);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/86400000-3+((w1.getDay()+6)%7))/7)};
+function monthGrid(all,mg,today){
+  const f=monthFirst(),m0=dOf(f).getMonth(),start=mondayOf(f),sel=ui.pld||'';
+  const by={};all.forEach(x=>{(by[x.date]=by[x.date]||[]).push(x)});
+  let rows='';
+  for(let w=0;w<6;w++){const ws=addD(start,w*7);if(w>=4&&dOf(ws).getMonth()!==m0&&w>0&&dOf(addD(ws,-1)).getMonth()!==m0&&dOf(ws).getMonth()!==m0)break;
+    rows+=`<div class="mgr"><div class="mgw">${isoWeek(ws)}</div>`+[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),l=(by[d]||[]).slice().sort((a,b)=>a.debut<b.debut?-1:1),dn=dOf(d).getDate();
+      return `<button class="mgd ${dOf(d).getMonth()!==m0?'out':''} ${d===today?'today':''} ${d===sel?'sel':''}" data-act="planDay" data-d="${d}" aria-label="${esc(longD(d))}"><span class="dn">${dn}</span>${l.slice(0,3).map(x=>`<span class="mge ${x.annule?'cx':''}" style="background:${modCol(x)}">${esc(x.debut)} ${esc((modOf(x)||{}).nom||'')}</span>`).join('')}${l.length>3?`<span class="mgm">+${l.length-3}</span>`:''}</button>`}).join('')+'</div>'}
+  const det=sel?(by[sel]||[]).slice().sort((a,b)=>a.debut<b.debut?-1:1):null;
+  return `<div class="card"><div class="mgh"><span></span>${['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(x=>`<span>${x}</span>`).join('')}</div>${rows}</div>`
+   +(sel?`<div class="pday ${sel===today?'today':''}"><h3>${esc(longD(sel))}${sel===today?' · aujourd\'hui':''}</h3>${det.length?det.map(x=>seaRow(x,mg)).join(''):'<div class="sea muted">Aucune séance</div>'}</div>`:'<p class="muted" style="text-align:center">Touchez un jour pour voir le détail des séances.</p>');
+}
 function pgPlanning(u){
   const mg=canPlan(u),today=isoD(new Date());
   if(!ui.plw)ui.plw=mondayOf(today);
   const w0=ui.plw,w1=addD(w0,6),all=seancesFor(u),wk=all.filter(s=>s.date>=w0&&s.date<=w1);
+  const mv=ui.plv==='month';
   const now=new Date(),nowT=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   const nx=all.find(s=>!s.annule&&(s.date>today||(s.date===today&&s.fin>nowT)));
   const days=[0,1,2,3,4,5,6].map(i=>addD(w0,i)).filter((d,i)=>i<5||wk.some(s=>s.date===d));
@@ -3030,14 +3058,17 @@ function pgPlanning(u){
   const hrs=mg?mods.map(m=>{const l=all.filter(s=>s.moduleId===m.id&&!s.annule);return{m,n:l.length,h:l.reduce((a,s)=>a+durH(s),0)}}).filter(x=>x.n):[];
   return banner(u,'Emploi du temps')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <div class="card"><div class="actions" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-    <button class="btn sm sec" data-act="planNav" data-v="-7">◀ Semaine précédente</button><button class="btn sm sec" data-act="planNav" data-v="0">Aujourd'hui</button><button class="btn sm sec" data-act="planNav" data-v="7">Semaine suivante ▶</button>
-    <input type="date" style="width:auto" data-change="plgo" value="${w0}" title="Aller à une date"><b style="margin-left:.4rem">Semaine du ${fmtDate(w0)} au ${fmtDate(w1)}</b></div>
+    <span class="pvw"><button class="${mv?'':'on'}" data-act="planView" data-v="week">Semaine</button><button class="${mv?'on':''}" data-act="planView" data-v="month">Mois</button></span>
+    ${mv?`<button class="btn sm sec" data-act="planMonth" data-v="-1" aria-label="Mois précédent">◀</button><button class="btn sm sec" data-act="planMonth" data-v="0">Aujourd'hui</button><button class="btn sm sec" data-act="planMonth" data-v="1" aria-label="Mois suivant">▶</button><b style="margin-left:.4rem;text-transform:capitalize">${esc(monthLabel())}</b>`
+    :`<button class="btn sm sec" data-act="planNav" data-v="-7">◀ Semaine précédente</button><button class="btn sm sec" data-act="planNav" data-v="0">Aujourd'hui</button><button class="btn sm sec" data-act="planNav" data-v="7">Semaine suivante ▶</button>
+    <input type="date" style="width:auto" data-change="plgo" value="${w0}" title="Aller à une date"><b style="margin-left:.4rem">Semaine du ${fmtDate(w0)} au ${fmtDate(w1)}</b>`}</div>
   ${mg?`<div class="row" style="margin-top:.8rem"><div><label>Formation</label><select data-change="plf"><option value="">Toutes</option>${forms.map(f=>`<option ${f===ui.plf?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
   <div><label>Année</label><select data-change="pla"><option value="">Toutes</option>${ANNEES().map(f=>`<option ${f===ui.pla?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
   <div><label>Module</label><select data-change="plm"><option value="">Tous</option>${mods.map(m=>`<option value="${m.id}" ${m.id===ui.plm?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div></div>`:''}
   <p style="margin:.8rem 0 0"><button class="btn sm" data-act="planPdf" data-v="week">PDF de la semaine</button> <button class="btn sm sec" data-act="planPdf" data-v="month">PDF du mois</button> <button class="btn sm sec" data-act="planIcs" title="Fichier à ouvrir dans Google Agenda, Outlook ou l'agenda du téléphone">Ajouter à mon agenda (.ics)</button>${mg?' <button class="btn cta sm" data-act="seanceModal">+ Ajouter des séances</button>':''}</p></div>
   ${nx?`<div class="card" style="border-left:4px solid var(--p)"><b>Prochaine séance :</b> ${esc(longD(nx.date))}, ${esc(nx.debut)} – ${esc(nx.fin)} — ${esc((modOf(nx)||{}).nom||'')}${nx.salle?' ('+esc(nx.salle)+')':''}</div>`:''}
-  ${days.map(d=>{const l=wk.filter(s=>s.date===d);return `<div class="pday ${d===today?'today':''}"><h3>${esc(longD(d))}${d===today?' · aujourd\'hui':''}</h3>${l.length?l.map(s=>seaRow(s,mg)).join(''):'<div class="sea muted">Aucune séance</div>'}</div>`}).join('')}
+  ${mv?monthGrid(all,mg,today):''}
+  ${mv?'':days.map(d=>{const l=wk.filter(s=>s.date===d);return `<div class="pday ${d===today?'today':''}"><h3>${esc(longD(d))}${d===today?' · aujourd\'hui':''}</h3>${l.length?l.map(s=>seaRow(s,mg)).join(''):'<div class="sea muted">Aucune séance</div>'}</div>`}).join('')}
   ${all.length?'':`<div class="card muted">${mg?'Aucune séance enregistrée pour ces filtres. Utilisez « Ajouter des séances ».':'Aucune séance n\'est publiée pour le moment.'}</div>`}
   ${mg&&hrs.length?`<div class="card"><h2>Heures prévues par module <small class="muted">(séances non annulées, filtres appliqués)</small></h2><div class="tw"><table class="vt"><tr><th>Module</th><th>Formateur</th><th class="n">Séances</th><th class="n">Heures</th></tr>${hrs.map(x=>`<tr><td>${esc(x.m.nom)}${mTags(x.m)}</td><td>${esc(whoNom(x.m.formateurId)||'—')}</td><td class="n">${x.n}</td><td class="n">${fmtN(Math.round(x.h*100)/100)} h</td></tr>`).join('')}</table></div></div>`:''}`;
 }
@@ -3378,6 +3409,9 @@ const A={
   photoDelFor(t){if(me().role!=='admin')return;const x=byId(db.users,t.dataset.id);if(!x)return;delete x.photo;logAct('Photo de profil retirée par la direction',x.nom);save();toast('Photo retirée');render()},
   setAvatar(t){const u=me(),v=t.dataset.v;if(!u)return;if(v==='n'){delete u.avatar;u.avatarSkip=true}else if(/^[hf][123]$/.test(v)){u.avatar=v;delete u.avatarSkip}else return;delete u.photo;ui.avAsk=u.id;logAct('Avatar modifié',u.nom);save();closeModal();ui.msg='Avatar enregistré.';render()},
   convModal(t){if(!canConv(me()))return;convModal(t.dataset.id);if(t.dataset.t){const sl=document.querySelector('#mbox [name=type]');if(sl)sl.value=t.dataset.t}},
+  planView(t){ui.plv=t.dataset.v;if(ui.plv==='month'&&!ui.plmo)ui.plmo=(ui.plw||isoD(new Date())).slice(0,8)+'01';render()},
+  planMonth(t){const v=+t.dataset.v;if(v===0){ui.plmo=isoD(new Date()).slice(0,8)+'01';ui.pld=isoD(new Date())}else{const d=dOf(monthFirst());d.setMonth(d.getMonth()+v,1);ui.plmo=isoD(d)}render()},
+  planDay(t){ui.pld=ui.pld===t.dataset.d?'':t.dataset.d;render()},
   planNav(t){const v=+t.dataset.v;ui.msg=ui.err='';ui.plw=v===0?mondayOf(isoD(new Date())):addD(ui.plw||mondayOf(isoD(new Date())),v);render()},
   planPdf(t){planPdf(me(),t.dataset.v)},
   planIcs(){const u=me(),l=seancesFor(u);if(!l.length)return toast('Aucune séance à exporter');saveFile(icsBlob(l),'Emploi_du_temps.ics')},

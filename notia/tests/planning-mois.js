@@ -1,0 +1,18 @@
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
+await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(700);
+await p.evaluate(()=>go('app-planning'));await p.waitForTimeout(500);
+await p.click('[data-act=planView][data-v=month]');await p.waitForTimeout(400);
+ok('grille du mois',await p.locator('.mgd').count()>=28);
+ok('aujourd\'hui marqué',await p.locator('.mgd.today').count()===1);
+const ev=await p.locator('.mge').count();console.log('séances',ev);
+await p.click('.mgd.today');await p.waitForTimeout(300);
+ok('détail du jour',await p.locator('.pday').count()===1);
+await p.click('[data-act=planMonth][data-v="1"]');await p.waitForTimeout(300);
+ok('mois suivant',await p.locator('.mgd').count()>=28);
+await p.screenshot({path:'/tmp/mois.png'});
+await p.click('[data-act=planView][data-v=week]');await p.waitForTimeout(300);
+ok('retour semaine',await p.locator('.pday').count()>=5);
+ok('aucune erreur',!errs.length);console.log(errs);await b.close()})();
