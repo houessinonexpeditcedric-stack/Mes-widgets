@@ -220,6 +220,23 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .aspft{position:absolute;left:16px;right:16px;bottom:8px;border-top:1px solid #176e6a;padding-top:3px;font-size:6.5px;color:#667085;text-align:center}.aspft span{position:absolute;right:0;bottom:-1px}
 /* ===== Animations d'ensemble (désactivées si « réduire les animations ») ===== */
 @media(prefers-reduced-motion:no-preference){
+@keyframes softIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes ringDraw{from{stroke-dashoffset:314.16px}}
+@keyframes tapRing{0%{box-shadow:0 0 0 0 rgba(20,120,110,.45)}100%{box-shadow:0 0 0 12px rgba(20,120,110,0)}}
+@keyframes cardOut{to{opacity:0;transform:translateY(-8px) scale(.97)}}
+.pg-soft .page>*{animation:softIn .3s cubic-bezier(.2,.7,.2,1) both}
+.pg-soft .page>*:nth-child(2){animation-delay:.04s}.pg-soft .page>*:nth-child(3){animation-delay:.08s}.pg-soft .page>*:nth-child(4){animation-delay:.12s}.pg-soft .page>*:nth-child(n+5){animation-delay:.16s}
+.pg-in .page>*:nth-child(2){animation-delay:.05s}.pg-in .page>*:nth-child(3){animation-delay:.1s}.pg-in .page>*:nth-child(4){animation-delay:.15s}.pg-in .page>*:nth-child(5){animation-delay:.2s}.pg-in .page>*:nth-child(n+6){animation-delay:.25s}
+.pg-in svg circle[stroke-linecap=round],.pg-soft svg circle[stroke-linecap=round]{animation:ringDraw 1.1s cubic-bezier(.3,.8,.2,1) .15s both}
+.tap{animation:tapRing .45s ease-out}
+.rescard.out{animation:cardOut .22s ease-in forwards}
+.vt tr{transition:background .18s}.vt tr:not(:first-child):hover{background:rgba(20,120,110,.07)}
+.side nav a{transition:background .2s,padding-left .2s,transform .15s}.side nav a:hover{padding-left:1.2rem}.side nav a:active{transform:scale(.97)}
+.reslist li{transition:transform .15s,background .15s}.reslist li:hover{transform:translateX(4px)}
+.stats>div,.kpi,.card{transition:transform .2s,box-shadow .2s}.stats>div:hover,.kpi:hover{transform:translateY(-3px)}
+select,input,textarea{transition:box-shadow .2s,border-color .2s}
+}
+@media(prefers-reduced-motion:no-preference){
 .pg-in .stats>div,.pg-in .kpi{animation:popUp .5s cubic-bezier(.2,.8,.2,1) both}
 .pg-in .stats>div:nth-child(2){animation-delay:.07s}.pg-in .stats>div:nth-child(3){animation-delay:.14s}.pg-in .stats>div:nth-child(4){animation-delay:.21s}.pg-in .stats>div:nth-child(n+5){animation-delay:.28s}
 .pg-in .tw tr:not(:first-child){animation:rowIn .4s ease-out both}
@@ -921,7 +938,7 @@ async function render(){
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
    <div class="main"><div class="bellbar">${srBtn()}${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${srBtn('mb')}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`;
-  {const sh=document.querySelector('.shell');if(sh&&!same){sh.classList.add('pg-in');setTimeout(()=>sh.classList.remove('pg-in'),1400);animIn()}}
+  {const sh=document.querySelector('.shell');if(sh&&!same){sh.classList.add('pg-in');setTimeout(()=>sh.classList.remove('pg-in'),1400);animIn()}else if(sh&&ui.soft&&!NOANIM()){sh.classList.add('pg-soft');setTimeout(()=>sh.classList.remove('pg-soft'),700);animIn()}}
   if(same){document.querySelectorAll('.tw').forEach((x,i)=>{if(twTop[i]){x.scrollTop=twTop[i][0];x.scrollLeft=twTop[i][1]}});if(winY)window.scrollTo(0,winY)}
   const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
   const cl=document.querySelector('.cvl');if(cl)cl.scrollTop=cvTop;
@@ -3281,7 +3298,7 @@ const A={
     p=document.createElement('div');p.id='aip';p.className='aipan noprint';p.setAttribute('role','dialog');p.setAttribute('aria-label','Assistant');
     p.innerHTML=`<header><span class="aihd">${AI_BOT2}<b>Assistant</b></span><span><button type="button" data-act="aiClear" title="Effacer la conversation">Effacer</button> <button type="button" data-act="aiToggle" aria-label="Fermer">✕</button></span></header><div class="aimsgs" id="aimsgs" aria-live="polite"></div><div class="ainote">${SB?"Réponses automatiques, pouvant contenir des erreurs : vérifiez auprès de l'école pour les points importants. Ne saisissez pas de données personnelles.":"Version de démonstration : réponses préparées à l'avance."}</div><form data-form="aiAsk"><input name="q" maxlength="500" placeholder="Posez votre question…" autocomplete="off" aria-label="Votre question"><button class="btn">Envoyer</button></form>`;
     document.body.appendChild(p);a.open=true;aiPaint();setTimeout(()=>{const i=p.querySelector('input');if(i)i.focus()},50)},
-  resHide(){ui.res=false;render()},
+  resHide(){const c=document.querySelector('.rescard');if(c&&!NOANIM()){c.classList.add('out');setTimeout(()=>{ui.res=false;render()},200)}else{ui.res=false;render()}},
   resShow(){ui.res=undefined;render()},
   resGo(t){go(t.dataset.r)},
   aiGo(t){const p=document.getElementById('aip');if(p)p.remove();if(ui.ai)ui.ai.open=false;go(t.dataset.r)},
@@ -3612,11 +3629,12 @@ Object.assign(A,{
 document.addEventListener('click',e=>{
   if(ui.bell&&!e.target.closest('.bpanel,.bell')){ui.bell=false;render()}
   const t=e.target.closest('[data-act]');
+  if(t&&!NOANIM()){const k=t.dataset.act;if(!/^(ai|prevDl|emoji|close|menu|bell)/.test(k)){ui.soft=true;clearTimeout(ui._st);ui._st=setTimeout(()=>{ui.soft=false},500)}const bt=e.target.closest('.btn');if(bt){bt.classList.remove('tap');void bt.offsetWidth;bt.classList.add('tap');setTimeout(()=>bt.classList.remove('tap'),480)}}
   if(t&&A[t.dataset.act]){e.preventDefault();A[t.dataset.act](t);if(['validate','unvalidate'].includes(t.dataset.act))closeModal()}
   else if(e.target.id==='modal')closeModal();
 });
 document.addEventListener('change',e=>{
-  const t=e.target;
+  const t=e.target;if(t.tagName==='SELECT'&&!NOANIM()){ui.soft=true;clearTimeout(ui._st);ui._st=setTimeout(()=>{ui.soft=false},500)}
   if((t.id==='vcFile'||t.id==='vcFile2')&&t.files[0]){const f=t.files[0];t.value='';vcRun(f);return}
   if(t.id==='photoFile'&&t.files[0]){const f=t.files[0],u=me();t.value='';if(!u)return;
     if(!/^image\/(jpeg|png|webp)$/.test(f.type)){ui.err='Format non pris en charge : utilisez une image JPEG, PNG ou WebP.';ui.msg='';return render()}
