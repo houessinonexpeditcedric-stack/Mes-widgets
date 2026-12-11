@@ -1621,7 +1621,9 @@ const AI_FAQ=[
  {id:'plainte',k:['tu ne reponds pas','vous ne repondez pas','pas ma question','pas repondu','ne reponds pas a ma question','hors sujet','tu ne comprends pas','pas compris ma question','tu comprends pas'],
   a:{def:"Pardon, je n'ai pas bien saisi votre question. Pouvez-vous la reformuler avec d'autres mots ? Par exemple : « comment retirer le QR code ? » ou « comment émettre une attestation ? ». Si c'est une demande très précise, écrivez à l'école depuis la Messagerie. [[messages]]"},
   s:AI_SUGG.slice(0,3)},
- {id:'merci',k:['merci','remercie','parfait','super','genial','top','interessant','ok','d accord','cool','nickel','bien','compris','tres bien','excellent'],
+ {id:'ack',k:['je vois','ah ok','ok je vois','ok','d accord','oui','ah','hum','compris','je comprends','entendu','ca marche','dac'],
+  a:{def:"D'accord ! Si vous avez une autre question, ou si vous voulez la suite, dites-le-moi avec vos mots."},s:[]},
+ {id:'merci',k:['merci','remercie','parfait','super','genial','top','interessant','cool','nickel','bien','tres bien','excellent'],
   a:{def:"Avec plaisir ! N'hésitez pas si vous avez une autre question sur l'application ou sur l'école."},s:[]},
  {id:'salut',k:['bonjour','salut','bonsoir','coucou','hello','hey','ca va'],
   a:{def:"Bonjour ! Je suis l'assistant du campus. Je peux vous expliquer comment utiliser l'application et vous orienter vers la bonne page. Que souhaitez-vous savoir ?"},s:["Comment obtenir une attestation ?","Où voir mon emploi du temps ?","Comment installer l'application ?"]}
@@ -1631,9 +1633,13 @@ function aiDemoReply(q){
   const n=' '+aiNorm(q)+' ',u=me(),g=aiRoleG(u);let best=null,sc=0;
   const toks=n.trim().split(' ').filter(Boolean),lev=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j}for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
   const wantsOff=/ (qr|filigrane|numero de page|numeros de page) /.test(n)&&/ (pas|sans|retir|enlev|supprim|desactiv|cach|masqu)/.test(n);
-  AI_FAQ.forEach(f=>{let c=0;f.k.forEach(k=>{if(n.includes(' '+k+' ')||(k.length>5&&n.includes(k)))c+=1+k.split(' ').length*.5;else if(k.length>=6&&k.indexOf(' ')<0&&toks.some(t=>t.length>=6&&lev(t,k)<=1))c+=.9});if(f.id==='aspect'&&wantsOff)c+=3;if(f.id==='lot'&&/attestation/.test(n)&&/ (toute la classe|toutes les classes|en lot|en une fois|d un coup|de la classe|tous les etudiants) /.test(n))c+=3;if((f.id==='merci'||f.id==='salut')&&n.trim().split(' ').length>4)c=0;if(c>sc){sc=c;best=f}});
+  AI_FAQ.forEach(f=>{let c=0;f.k.forEach(k=>{if(n.includes(' '+k+' ')||(k.length>5&&n.includes(k)))c+=1+k.split(' ').length*.5;else if(k.length>=6&&k.indexOf(' ')<0&&toks.some(t=>t.length>=6&&lev(t,k)<=1))c+=.9});if(f.id==='aspect'&&wantsOff)c+=3;if(f.id==='lot'&&/attestation/.test(n)&&/ (toute la classe|toutes les classes|en lot|en une fois|d un coup|de la classe|tous les etudiants) /.test(n))c+=3;if((f.id==='merci'||f.id==='salut'||f.id==='ack')&&n.trim().split(' ').length>4)c=0;if(c>sc){sc=c;best=f}});
   const lastId=(ui.ai&&ui.ai.last)||null,FU=/ (et apres|et ensuite|ensuite|apres ca|apres cela|la suite|et puis|que dois je faire|que faire|quoi faire|et maintenant|plus de details|explique moi|developpe|precise) /.test(n);
   if(FU&&lastId&&sc<2.5){const f=AI_FAQ.find(x=>x.id===lastId);if(f){const nx=f.nx&&(f.nx[g]||f.nx.def);return{t:nx||"Pour aller plus loin sur ce sujet, voici ce que je peux vous expliquer d'autre. Dites-moi aussi ce que vous cherchez à faire, avec vos mots.",sug:f.s||AI_SUGG.slice(0,3),id:lastId}}}
+  if(lastId&&sc<2.5&&/ (en un clic|en un seul clic|un clic|plus vite|plus rapidement|plus simple|d un coup|automatiquement|automatique|en une fois|en masse|le faire|la faire|les faire) /.test(n)){
+    const FAST={att:'lot',dossier:'lot',lot:'lot',users:'users',export:'export'},fid=FAST[lastId],ff=fid&&AI_FAQ.find(x=>x.id===fid);
+    if(ff){const tt=ff.a[g]||ff.a.def||ff.a.etu||'';return{t:(fid==='lot'?'Oui, il existe un raccourci. ':fid==='users'?'Oui, pour créer beaucoup de comptes d\'un coup. ':'')+tt,sug:ff.s||[],id:fid}}
+    return{t:"Pour ce sujet, je ne connais pas de raccourci en un clic. Dites-moi ce que vous voulez accélérer et je vous indique la meilleure méthode, ou écrivez à l'école depuis la Messagerie. [[messages]]",sug:AI_SUGG.slice(0,3)}}
   if(!best)return{t:"Je n'ai pas trouvé de réponse précise à cette question. Essayez avec d'autres mots, par exemple : attestation, relevé, notes, emploi du temps, présence, convention de stage, mot de passe, notifications, QR code ou installation de l'application. Vous pouvez aussi écrire à l'école depuis la Messagerie. [[messages]]",sug:AI_SUGG.slice(0,3)};
   let t=best.a[g]||best.a.def||best.a.etu||'';
   if(best.id==='contact'){const s=S();t="Voici les coordonnées de l'école :\n"+[s.nom,s.adresse&&('Adresse : '+s.adresse),s.tel&&('Téléphone : '+s.tel),s.email&&('Courriel : '+s.email)].filter(Boolean).join('\n')+((s.formations||[]).length?"\n\nFormations proposées :\n• "+s.formations.join('\n• '):'')+"\n\nPour une demande précise, utilisez la Messagerie. [[messages]]"}
@@ -1657,9 +1663,9 @@ async function aiSend(q){
   try{
     let rep,sug=[];
     if(SB){const j=await sbRaw('/functions/v1/assistant',{method:'POST',body:{messages:a.msgs.slice(-8).map(x=>({role:x.r==='u'?'user':'assistant',content:x.t}))}});rep=j&&j.reply}
-    else{await new Promise(r=>setTimeout(r,500));const d=aiDemoReply(q);rep=d.t;sug=d.sug;if(d.id&&!['merci','salut','plainte','contact'].includes(d.id))a.last=d.id}
+    else{await new Promise(r=>setTimeout(r,500));const d=aiDemoReply(q);rep=d.t;sug=d.sug;if(d.id&&!['merci','salut','plainte','contact','ack'].includes(d.id))a.last=d.id}
     a.msgs.push({r:'a',t:rep||"Je n'ai pas de réponse. Contactez l'école.",sug});
-  }catch(e){if(e&&(e.status===404||e.status===503||(e.code==='network'&&navigator.onLine!==false))){const d=aiDemoReply(q);if(d.id&&!['merci','salut','plainte','contact'].includes(d.id))a.last=d.id;a.msgs.push({r:'a',t:d.t,sug:d.sug})}else a.msgs.push({r:'a',t:(e&&e.msg)||"L'assistant est momentanément indisponible."})}
+  }catch(e){if(e&&(e.status===404||e.status===503||(e.code==='network'&&navigator.onLine!==false))){const d=aiDemoReply(q);if(d.id&&!['merci','salut','plainte','contact','ack'].includes(d.id))a.last=d.id;a.msgs.push({r:'a',t:d.t,sug:d.sug})}else a.msgs.push({r:'a',t:(e&&e.msg)||"L'assistant est momentanément indisponible."})}
   const last=a.msgs[a.msgs.length-1];
   if(last&&last.r==='a'&&last.t&&!window.__noType){const n=last.t.length,step=Math.max(2,Math.ceil(n/110));last.typ=0;
     while(last.typ<n&&a.msgs.includes(last)&&ui.ai===a){last.typ=Math.min(n,last.typ+step);aiPaint();await new Promise(r=>setTimeout(r,22))}

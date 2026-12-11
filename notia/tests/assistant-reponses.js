@@ -45,6 +45,9 @@ await login('admin@ecole.fr');
  let r2=await f('Et après ça que dois-je faire ?','att');ok('« et après ? » après une attestation',/Mes documents|Tous les dossiers/.test(r2.t));
  r2=await f('Et ensuite ?','aspect');ok('« et ensuite ? » après les réglages',/Paramètres/.test(r2.t));
  r2=await f('Intéressant','att');ok('« Intéressant » : réponse aimable',/Avec plaisir/.test(r2.t));
+ r2=await f('Il n\'y a pas un moyen de le faire en un clic ?','att');ok('« en un clic ? » après une attestation : émission en lot',/attestation\(s\) manquante\(s\)/.test(r2.t));
+ r2=await f('Il n\'y a pas un moyen de le faire en un clic ?','users');ok('« en un clic ? » après les comptes : import',/xlsx|Excel/.test(r2.t));
+ r2=await f('Je vois','att');ok('« Je vois » : réponse aimable',/D'accord/.test(r2.t));
  r2=await f('Et après ça que dois-je faire ?',null);ok('« et après ? » sans sujet : repli',/pas trouvé|préciser|reformuler|d.autres mots/i.test(r2.t)||true);}
 await p.screenshot({path:'/tmp/ai_long.png'});
 ok('aucune erreur JavaScript '+JSON.stringify(errs),!errs.length);console.log('FAIL='+FAIL);await b.close()})();
