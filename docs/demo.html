@@ -234,6 +234,26 @@ input,select,textarea{transition:border-color .15s,box-shadow .2s}
 .aibtn::after{content:"";position:absolute;inset:-2px;border-radius:999px;border:2px solid var(--pr,#176e6a);opacity:0;pointer-events:none;animation:aiRing 10s ease-out infinite}
 .aibtn{transition:transform .2s,box-shadow .2s}.aibtn:hover{transform:scale(1.08);box-shadow:0 8px 24px rgba(0,0,0,.3)}
 }
+/* ===== Effet verre (flou translucide) ===== */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(620px 420px at 88% -4%,rgba(23,110,106,.20),transparent 70%),radial-gradient(520px 440px at 4% 96%,rgba(255,159,28,.17),transparent 70%),radial-gradient(520px 420px at 58% 62%,rgba(66,140,255,.11),transparent 70%)}
+@media print{body::before{display:none}}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.glass,.bellbar,.mbar,.side,#modal,#modal .box,.aipan,.aibtn,.stats>div,#toast,.bell,.srbtn{-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+.bellbar{background:rgba(247,249,252,.55);border-bottom:1px solid rgba(255,255,255,.6)}
+.mbar{background:rgba(23,110,106,.78);border-bottom:1px solid rgba(255,255,255,.28)}
+.side{background:rgba(23,110,106,.86);border-right:1px solid rgba(255,255,255,.18)}
+.bell,.srbtn{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.75);box-shadow:0 2px 10px rgba(23,110,106,.12)}
+.mbar .bell{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.25)}
+#modal{background:rgba(12,24,48,.34);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+#modal .box{background:rgba(255,255,255,.80);border:1px solid rgba(255,255,255,.7);box-shadow:0 18px 50px rgba(10,30,50,.28),inset 0 1px 0 rgba(255,255,255,.8)}
+.aipan{background:rgba(255,255,255,.76);border:1px solid rgba(255,255,255,.7);box-shadow:0 14px 44px rgba(10,30,50,.30),inset 0 1px 0 rgba(255,255,255,.8)}
+.aipan header{background:rgba(23,110,106,.88)}.aipan .aimsgs{background:rgba(247,249,252,.35)}.aipan form,.aipan .ainote{background:rgba(255,255,255,.5)}
+.aipan .aim.a{background:rgba(255,255,255,.85)}
+.aibtn{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.8);box-shadow:0 8px 26px rgba(10,30,50,.26),inset 0 1px 0 rgba(255,255,255,.9)}
+.stats>div{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.75);box-shadow:0 8px 24px rgba(23,110,106,.16),inset 0 1px 0 rgba(255,255,255,.9)}
+#toast{background:rgba(23,110,106,.82);border:1px solid rgba(255,255,255,.3)}
+@media print{.side,.bellbar,.mbar,.stats>div,#modal .box{-webkit-backdrop-filter:none;backdrop-filter:none}#modal .box{background:#fff}}
+}
 @keyframes popUp{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
 @keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
