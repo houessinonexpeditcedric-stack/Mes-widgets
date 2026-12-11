@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1100,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
+await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(700);
+await p.evaluate(()=>go('adm-dossiers'));await p.waitForTimeout(500);
+await p.click('[data-act=emisView] >> nth=0');await p.waitForTimeout(3500);
+const n=await p.locator('#pvbox canvas').count();console.log('pages affichées',n);
+ok('aperçu rendu en images (canvas)',n>=1);ok('pas d\'iframe de repli',await p.locator('#pvbox iframe').count()===0);
+await p.screenshot({path:'/tmp/apercu.png'});
+ok('aucune erreur',!errs.length);console.log(errs);await b.close()})();

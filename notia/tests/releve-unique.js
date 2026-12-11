@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext()).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
+await p.click('[data-e="admin@ecole.fr"]');await p.waitForTimeout(700);
+const r=await p.evaluate(async()=>{const a=db.users.find(x=>x.role==='apprenant'&&x.statut==='actif');
+ const before=db.docsEmis.filter(d=>d.apprenant_id===a.id&&d.type==='releve'&&!d.annule).length;
+ const c1=relData(a.id);await emitDoc({type:'releve',apprenant:a.id,contenu:c1});
+ const c2=JSON.parse(JSON.stringify(c1));c2.g=(c2.g||10)+1;await emitDoc({type:'releve',apprenant:a.id,contenu:c2});
+ const act=db.docsEmis.filter(d=>d.apprenant_id===a.id&&d.type==='releve'&&!d.annule);
+ const old=db.docsEmis.filter(d=>d.apprenant_id===a.id&&d.type==='releve'&&d.annule&&d.annule_motif===SUPERSEDED).length;
+ return{before,act:act.length,old}});
+console.log(JSON.stringify(r));ok('un seul relevé valable',r.act===1);ok('anciens marqués remplacés',r.old>=1);
+await p.evaluate(()=>{});ok('aucune erreur',!errs.length);await b.close()})();

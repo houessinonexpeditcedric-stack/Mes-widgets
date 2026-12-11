@@ -304,6 +304,7 @@ input,select,textarea{background:rgba(255,255,255,.62);border-color:rgba(255,255
 .aipan .ainote{font-size:.74rem;color:#667085;padding:0 .7rem .5rem;background:#fff}
 @media print{.aibtn,.aipan{display:none!important}}
 .pvwrap iframe{width:100%;height:68vh;border:1px solid var(--bd);border-radius:8px;background:#f4f6fa}
+.pvwrap:not(:has(iframe)){max-height:68vh;overflow:auto;background:#5b6068;border-radius:8px;padding:.5rem}
 .rel{background:#fff var(--wm,none);border:1px solid var(--bd);border-radius:12px;padding:1.5rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rel .hd{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:3px solid var(--p);padding-bottom:.8rem;margin-bottom:1rem;flex-wrap:wrap}
 .rel .hd .logo{height:64px}.rel .hd .logodoc{height:58px;max-width:100%;object-fit:contain;margin-bottom:.2rem}
@@ -1811,11 +1812,17 @@ async function aiSend(q){
 }
 /* Aperçu d'un document (PDF ou image) avant de le télécharger */
 let _pv=null;
+function loadPdfJs(){return window.pdfjsLib?Promise.resolve(window.pdfjsLib):window._pdfjsP||(window._pdfjsP=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='pdfjs/pdf.min.js';sc.onload=()=>{try{pdfjsLib.GlobalWorkerOptions.workerSrc='pdfjs/pdf.worker.min.js';ok(pdfjsLib)}catch(e){ko(e)}};sc.onerror=()=>{window._pdfjsP=null;ko(new Error('pdfjs'))};document.head.appendChild(sc)}))}
+async function pdfPaint(blob,box,token){
+  try{const lib=await loadPdfJs(),pdf=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
+    if(_pv.tok!==token)return;box.innerHTML='';const w=Math.min(box.clientWidth||800,900),dpr=Math.min(window.devicePixelRatio||1,2);
+    for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),v0=pg.getViewport({scale:1}),sc=(w-16)/v0.width,v=pg.getViewport({scale:sc*dpr}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;c.style.cssText='width:'+(v.width/dpr)+'px;height:'+(v.height/dpr)+'px;display:block;margin:0 auto .6rem;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)';box.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;if(_pv.tok!==token)return}
+  }catch(e){if(_pv.tok===token)box.innerHTML='<iframe src="'+_pv.url+'" title="Aperçu du document"></iframe>'}}
 function previewBlob(blob,title,name){
   if(_pv&&_pv.url)URL.revokeObjectURL(_pv.url);
-  const url=URL.createObjectURL(blob);_pv={blob,name,url};
-  openModal(`<h2>${esc(title)}</h2><div class="pvwrap">${/^image\//.test(blob.type)?`<img src="${url}" alt="Aperçu" style="max-width:100%;display:block;margin:auto">`:`<iframe src="${url}" title="Aperçu du document"></iframe>`}</div><p class="muted" style="font-size:.85rem">Sur téléphone, seule la première page peut s'afficher ici : utilisez « Ouvrir dans un nouvel onglet » pour tout voir.</p><p class="actions"><button class="btn" data-act="prevDl">Télécharger</button><a class="btn sec" href="${url}" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a><button class="btn sec" data-act="close">Fermer</button></p>`);
-  $('#mbox').style.maxWidth='920px';
+  const url=URL.createObjectURL(blob);const tok=Date.now()+Math.random();_pv={blob,name,url,tok};const isPdf=/pdf/.test(blob.type);
+  openModal(`<h2>${esc(title)}</h2><div class="pvwrap" id="pvbox">${/^image\//.test(blob.type)?`<img src="${url}" alt="Aperçu" style="max-width:100%;display:block;margin:auto">`:isPdf?'<p class="muted" style="text-align:center;padding:2rem">Chargement de l\'aperçu…</p>':`<iframe src="${url}" title="Aperçu du document"></iframe>`}</div><p class="actions"><button class="btn" data-act="prevDl">Télécharger</button><a class="btn sec" href="${url}" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a><button class="btn sec" data-act="close">Fermer</button></p>`);
+  $('#mbox').style.maxWidth='920px';if(isPdf)pdfPaint(blob,$('#pvbox'),tok);
 }
 const docBlob=d=>{const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:d.data.slice(5,d.data.indexOf(';'))})};
 
@@ -2645,7 +2652,17 @@ function demoIssue(by,aid,type,contenu,dedupe){
   const d={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():uid()+uid(),numero:'DOC-'+an+'-'+String(db.docCnt[an]).padStart(5,'0'),apprenant_id:aid,nom:stu.nom,type,emis_at:nowIso(),emis_par:by.id,emis_par_nom:by.nom,ecole:S().nom||'',contenu,empreinte:sha256hex(JSON.stringify(contenu)),annule:false,annule_motif:''};
   db.docsEmis.push(d);return d;
 }
+const SUPERSEDED='Remplacé par une version plus récente';
+async function supersede(aid,type,ay,keepId){
+  const l=(db.docsEmis||[]).filter(d=>d.apprenant_id===aid&&d.type===type&&!d.annule&&d.id!==keepId&&d.contenu&&d.contenu.ay===ay);
+  for(const d of l){try{if(SB)await rpc('annuler_document',{p_id:d.id,p_motif:SUPERSEDED});else{d.annule=true;d.annule_at=nowIso();d.annule_motif=SUPERSEDED}}catch(e){}}
+  if(l.length){if(SB)await pullEmis();else save()}
+}
 async function emitDoc(sp){
+  const d=await emitDoc0(sp);
+  if(sp.type==='releve'&&d&&sp.contenu&&sp.contenu.ay)await supersede(sp.apprenant,'releve',sp.contenu.ay,d.id);
+  return d}
+async function emitDoc0(sp){
   const u=me();
   if(SB){const r=await rpc('emettre_document',{p_apprenant:sp.apprenant,p_type:sp.type,p_contenu:sp.contenu});await pullEmis();return db.docsEmis.find(d=>d.id===r.id)}
   if(sp.type==='releve'&&u.role!=='admin')throw mkErr('Seule la Direction peut émettre un relevé de notes');
@@ -2667,7 +2684,7 @@ async function annulCur(aid){
   for(const d of l){try{if(SB)await rpc('annuler_document',{p_id:d.id,p_motif:'Validation du relevé annulée'});else{d.annule=true;d.annule_at=nowIso();d.annule_motif='Validation du relevé annulée'}}catch(e){}}
   if(SB)await pullEmis();else save();
 }
-const emisStat=d=>d.annule?'<span class="tag refuse">Annulé</span>':'<span class="tag actif">Authentique</span>';
+const emisStat=d=>d.annule?(d.annule_motif===SUPERSEDED?'<span class="tag en_attente">Remplacé</span>':'<span class="tag refuse">Annulé</span>'):'<span class="tag actif">Authentique</span>';
 function emisTable(list,withName,admin){
   return list.length?`<div class="tw"><table class="vt"><tr><th>N°</th><th>Document</th>${withName?'<th>Étudiant</th>':''}<th>Émis le</th><th>Statut</th><th></th></tr>${list.map(d=>`<tr><td><b>${esc(d.numero)}</b></td><td>${esc(DOC_TYPES[d.type]||d.type)}${d.type==='releve'&&d.contenu&&d.contenu.ay?'<br><small class="muted">'+esc(d.contenu.ay)+'</small>':''}</td>${withName?`<td>${esc(d.nom)}</td>`:''}<td>${esc(fmtIso(d.emis_at))}</td><td>${emisStat(d)}${d.annule&&d.annule_motif?'<br><small class="muted">'+esc(d.annule_motif)+'</small>':''}</td>
     <td class="actions"><button class="btn sm sec" data-act="emisView" data-id="${esc(d.id)}">Voir</button><button class="btn sm" data-act="emisDl" data-id="${esc(d.id)}">Télécharger</button><button class="btn sm sec" data-act="emisVerif" data-id="${esc(d.id)}">Vérifier</button>${admin&&!d.annule?`<button class="btn sm ko" data-act="emisAnnulAsk" data-id="${esc(d.id)}">Annuler</button>`:''}</td></tr>`).join('')}</table></div>`
@@ -2697,7 +2714,7 @@ function emisCard(u){
   const adm=u.role==='admin';let l=(db.docsEmis||[]).slice().sort((a,b)=>a.emis_at<b.emis_at?1:-1).filter(d=>adm||u.role==='apprenant'?true:d.emis_par===u.id),tot=l.length,q=(ui.eq||'').toLowerCase().trim();
   if(u.role!=='apprenant'){if(q)l=l.filter(d=>(d.nom+' '+d.numero+' '+(DOC_TYPES[d.type]||d.type)).toLowerCase().includes(q));}
   const shown=u.role==='apprenant'||ui.eAll||q?l:l.slice(0,50);
-  if(u.role==='apprenant')return `<div class="card" style="margin-top:1rem"><h2>Mes documents officiels</h2><p class="muted">Chaque document officiel porte un numéro et un QR code : toute personne qui le scanne peut vérifier qu'il a bien été émis par l'école.</p>${emisTable(l.filter(d=>d.apprenant_id===u.id),false,false)}</div>`;
+  if(u.role==='apprenant')return `<div class="card" style="margin-top:1rem"><h2>Mes documents officiels</h2><p class="muted">Chaque document officiel porte un numéro et un QR code : toute personne qui le scanne peut vérifier qu'il a bien été émis par l'école.</p>${emisTable(l.filter(d=>d.apprenant_id===u.id&&!(d.annule&&d.annule_motif===SUPERSEDED)),false,false)}</div>`;
   return `<div class="card" style="margin-top:1rem"><h2>Documents officiels émis ${adm?'':'par moi '}<small class="muted">(${tot})</small></h2><p class="muted">Relevés de notes et attestations avec numéro et QR code de vérification. ${adm?'Vous pouvez annuler un document émis par erreur : la page de vérification l\'indiquera.':''}</p><input placeholder="Rechercher un étudiant, un numéro ou un type de document" data-change="eq" value="${esc(ui.eq||'')}" style="margin-bottom:.6rem">${emisTable(shown,true,adm)}${shown.length<l.length?`<p class="actions"><button class="btn sec" data-act="emisAll">Afficher les ${l.length} documents</button></p>`:''}</div>`;
 }
 /* Page publique de vérification : aucun compte requis, aucun accès à l'espace étudiant */
