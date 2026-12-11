@@ -1,7 +1,7 @@
 // Test : réponses du mode gratuit de l'assistant, adaptées au rôle (demo.html).
 const {chromium}=require('playwright');const path=require('path');
 const U='file://'+path.resolve(__dirname,'../demo.html');
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:800}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:800}});const p=await ctx.newPage();await p.addInitScript(()=>{window.__noType=true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
 const login=async em=>{await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);await p.click(`[data-e="${em}"]`);await p.waitForTimeout(700)};
 const ask=q=>p.evaluate(q=>aiDemoReply(q),q);

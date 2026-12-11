@@ -1,7 +1,7 @@
 // Test : assistant d'aide (démo : réponses préparées) — demo.html.
 const {chromium}=require('playwright');const path=require('path');
 const U='file://'+path.resolve(__dirname,'../demo.html');
-(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:850}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:850}})).newPage();await p.addInitScript(()=>{window.__noType=true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
 await p.goto(U);await p.waitForTimeout(500);await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
 ok('pas de bouton avant connexion',await p.locator('#aib').count()===0);

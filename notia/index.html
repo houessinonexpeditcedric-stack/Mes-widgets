@@ -206,6 +206,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .aipan{position:fixed;right:16px;bottom:72px;z-index:61;width:min(390px,calc(100vw - 24px));height:min(540px,calc(100vh - 100px));background:#fff;border:1px solid var(--bd);border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
 .aipan header{background:var(--pr,#176e6a);color:#fff;padding:.7rem .9rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 .aipan header b{font-size:1rem}.aipan header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:.25rem .6rem;cursor:pointer}
+.aicur{display:inline-block;width:2px;height:1em;background:#64748b;margin-left:1px;vertical-align:text-bottom;animation:aiblink .8s steps(1) infinite}@keyframes aiblink{50%{opacity:0}}
 .aimsgs{flex:1;overflow:auto;padding:.8rem;display:flex;flex-direction:column;gap:.55rem;background:#f7f9fc}
 .aim{max-width:92%;padding:.55rem .75rem;border-radius:12px;line-height:1.45;font-size:.93rem;word-wrap:break-word}
 .aim.u{align-self:flex-end;background:var(--pr,#176e6a);color:#fff;border-bottom-right-radius:4px}
@@ -1540,7 +1541,7 @@ function aiSync(u){
 function aiPaint(){
   const m=document.getElementById('aimsgs');if(!m||!ui.ai)return;
   const h=aiHtml;
-  m.innerHTML=(ui.ai.msgs.length?'':`<div class="aihello"><img src="${AI_IMG}" alt=""><div class="aim a">Bonjour ! Je peux vous aider à utiliser l'application et répondre aux questions sur l'école. Je ne vois aucune de vos notes ni données personnelles.</div></div><div class="aisug">${AI_SUGG.map(s=>`<button type="button" data-act="aiSug" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>`)+ui.ai.msgs.map((x,i)=>`<div class="aim ${x.r}">${h(x.t)}</div>`+((x.sug&&x.sug.length&&i===ui.ai.msgs.length-1&&!ui.ai.busy)?`<div class="aisug">${x.sug.map(q=>`<button type="button" data-act="aiSug" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:'')).join('')+(ui.ai.busy?'<div class="aim a">…</div>':'');
+  m.innerHTML=(ui.ai.msgs.length?'':`<div class="aihello"><img src="${AI_IMG}" alt=""><div class="aim a">Bonjour ! Je peux vous aider à utiliser l'application et répondre aux questions sur l'école. Je ne vois aucune de vos notes ni données personnelles.</div></div><div class="aisug">${AI_SUGG.map(s=>`<button type="button" data-act="aiSug" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>`)+ui.ai.msgs.map((x,i)=>`<div class="aim ${x.r}">${h(x.typ==null?x.t:x.t.slice(0,x.typ).replace(/\[\[[a-z]*$/,'')+'<span class="aicur"></span>')}</div>`+((x.sug&&x.sug.length&&i===ui.ai.msgs.length-1&&!ui.ai.busy)?`<div class="aisug">${x.sug.map(q=>`<button type="button" data-act="aiSug" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:'')).join('')+(ui.ai.busy?'<div class="aim a">…</div>':'');
   m.scrollTop=m.scrollHeight;
 }
 async function aiSend(q){
@@ -1552,6 +1553,10 @@ async function aiSend(q){
     else{await new Promise(r=>setTimeout(r,500));const d=aiDemoReply(q);rep=d.t;sug=d.sug}
     a.msgs.push({r:'a',t:rep||"Je n'ai pas de réponse. Contactez l'école.",sug});
   }catch(e){if(e&&(e.status===404||e.status===503||(e.code==='network'&&navigator.onLine!==false))){const d=aiDemoReply(q);a.msgs.push({r:'a',t:d.t,sug:d.sug})}else a.msgs.push({r:'a',t:(e&&e.msg)||"L'assistant est momentanément indisponible."})}
+  const last=a.msgs[a.msgs.length-1];
+  if(last&&last.r==='a'&&last.t&&!window.__noType){const n=last.t.length,step=Math.max(2,Math.ceil(n/110));last.typ=0;
+    while(last.typ<n&&a.msgs.includes(last)&&ui.ai===a){last.typ=Math.min(n,last.typ+step);aiPaint();await new Promise(r=>setTimeout(r,22))}
+    delete last.typ}
   a.busy=false;aiPaint();
 }
 /* Aperçu d'un document (PDF ou image) avant de le télécharger */

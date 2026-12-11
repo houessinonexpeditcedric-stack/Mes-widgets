@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:850}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
+await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(700);
+await p.click('#aib');await p.waitForTimeout(300);
+await p.click('.aisug button >> nth=0');await p.waitForTimeout(900);
+const t1=(await p.innerText('#aimsgs')).length;await p.waitForTimeout(250);const t2=(await p.innerText('#aimsgs')).length;
+ok('le texte s\'écrit progressivement',t2>t1);
+await p.waitForTimeout(3500);
+ok('texte complet à la fin',/Messagerie/.test(await p.innerText('#aimsgs'))&&await p.locator('.aicur').count()===0);
+ok('suggestions de suite à la fin',await p.locator('.aisug button').count()>0);
+ok('aucune erreur',errs.length===0);console.log('FAIL='+F);await b.close()})();
