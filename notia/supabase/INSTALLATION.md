@@ -71,3 +71,9 @@ Sans la fonction ou sans clé, l'assistant répond poliment qu'il n'est pas inst
 - Chaque personne l'active elle-même dans **Mon profil → Double authentification** (application Google Authenticator, Microsoft Authenticator, Authy…).
 - **Téléphone perdu ?** Dans Supabase : Authentication → Users → la personne → « Remove MFA factors ». Elle se reconnecte alors avec son seul mot de passe.
 - Limite : la vérification du code est faite par le site à la connexion. Elle n'empêche pas à elle seule un appel direct au serveur avec le mot de passe. Pour une protection stricte côté serveur, il faudra ajouter des règles « aal2 » sur les tables (à tester sur une copie).
+
+### Double authentification imposée par le serveur (`mfa-serveur.sql`)
+
+Exécuter `mfa-serveur.sql` **en dernier**, après tous les autres scripts (et à nouveau si `schema.sql` ou `droits-etendus.sql` sont relancés, car ils redéfinissent `my_role()`).
+Effet : une personne qui a activé la double authentification n'obtient plus aucune donnée (tables ni fonctions) tant que sa session n'a pas validé le code à 6 chiffres. Les autres personnes ne sont pas concernées.
+Testé sur une base PostgreSQL locale : session sans code = 0 donnée et création de compte refusée ; session avec code = accès normal ; visiteur anonyme = réglages publics seulement.
