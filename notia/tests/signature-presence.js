@@ -22,4 +22,20 @@ const r=await p.evaluate(()=>{const e=db.emarg.find(x=>x.nom==='Awa Diallo');ret
 ok('signature enregistrée avec son image',r&&r.has&&r.png&&r.len>500);
 ok('image visible',await p.locator('.sigimg').count()>=1);
 await p.screenshot({path:'/tmp/sig2.png'});
+/* signature mémorisée : au 2e appel, on propose la signature enregistrée */
+ok('signature gardée sur l\'appareil',await p.evaluate(()=>!!sigSaved()));
+await login('admin@ecole.fr');
+await p.evaluate(async()=>{const s=db.seances.find(x=>x.id===db.appels.slice(-1)[0].seance_id);const a=appelOf(s);a.ferme_at=nowIso();s.date;const m=db.modules.find(m=>m.id!==s.moduleId&&applies(m,db.users.find(u=>u.email==='awa@exemple.fr')));const n={id:uid(),moduleId:m.id,date:isoD(new Date()),debut:'13:00',fin:'14:00',salle:'S2',note:''};db.seances.push(n);await presLaunch(n,30)});
+await login('awa@exemple.fr');await p.evaluate(()=>go('app-presence'));await p.waitForTimeout(500);
+await p.click('[data-act=presSign] >> nth=0');await p.waitForTimeout(300);
+ok('proposition de la signature enregistrée',await p.locator('[data-act=presSignSaved]').count()===1&&await p.locator('#sigcv').count()===0);
+await p.click('[data-act=sigChange]');await p.waitForTimeout(300);
+ok('possibilité de la changer',await p.locator('#sigcv').count()===1);
+await p.click('[data-act=close]');await p.waitForTimeout(200);
+await p.click('[data-act=presSign] >> nth=0');await p.waitForTimeout(300);await p.click('[data-act=presSignSaved]');await p.waitForTimeout(500);
+ok('signé en un geste avec l\'image enregistrée',await p.evaluate(()=>db.emarg.filter(x=>x.nom==='Awa Diallo'&&x.sig).length>=2));
+await p.evaluate(()=>go('app-profil'));await p.waitForTimeout(400);
+ok('carte « Ma signature » dans le profil',await p.locator('[data-act=sigDel]').count()===1);
+await p.click('[data-act=sigDel]');await p.waitForTimeout(300);
+ok('signature supprimable',await p.evaluate(()=>!sigSaved()));
 ok('aucune erreur',!errs.length);console.log(errs);await b.close()})();
