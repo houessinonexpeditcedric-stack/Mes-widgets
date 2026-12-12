@@ -320,7 +320,7 @@ language plpgsql security definer set search_path = public, extensions, auth as 
 declare nid uuid := gen_random_uuid(); em text := lower(trim(p_email));
 begin
   if not public.can_manage(p_role) then raise exception 'Action non autorisée'; end if;
-  if length(coalesce(p_password,'')) < 6 then raise exception 'Mot de passe trop court'; end if;
+  if (length(coalesce(p_password,'')) < 10 or p_password !~ '[A-Za-z]' or p_password !~ '[0-9]' or p_password !~ '[^A-Za-z0-9]') then raise exception 'Mot de passe trop court'; end if;
   if exists (select 1 from auth.users where lower(email) = em) then raise exception 'EMAIL_UTILISE'; end if;
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -344,7 +344,7 @@ declare tr text;
 begin
   select role into tr from public.profiles where id = p_user;
   if tr is null or not public.can_manage(tr) then raise exception 'Action non autorisée'; end if;
-  if length(coalesce(p_password,'')) < 6 then raise exception 'Mot de passe trop court'; end if;
+  if (length(coalesce(p_password,'')) < 10 or p_password !~ '[A-Za-z]' or p_password !~ '[0-9]' or p_password !~ '[^A-Za-z0-9]') then raise exception 'Mot de passe trop court'; end if;
   update auth.users set encrypted_password = crypt(p_password, gen_salt('bf')), updated_at = now() where id = p_user;
 end $$;
 grant execute on function public.admin_set_password(uuid, text) to authenticated;
