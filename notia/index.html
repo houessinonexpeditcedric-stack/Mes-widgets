@@ -339,6 +339,17 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(57,170,166,.28
 }
 @media(prefers-reduced-motion:reduce){.card::after,.stats>div::after{transition:none}}
 @media print{.card::after,.stats>div::after,#modal .box::after{display:none}}
+/* ===== Apparence « sobre » : fonds pleins, aucune transparence ni animation (plus lisible, plus léger) ===== */
+html[data-look=sobre] *,html[data-look=sobre] *::before,html[data-look=sobre] *::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important}
+html[data-look=sobre] body::before,html[data-look=sobre] .navglass,html[data-look=sobre] .card::after,html[data-look=sobre] .stats>div::after{display:none!important}
+html[data-look=sobre] .card,html[data-look=sobre] .stats>div,html[data-look=sobre] .rescard,html[data-look=sobre] .h-who,html[data-look=sobre] .aipan,html[data-look=sobre] #modal .box,html[data-look=sobre] .tw,html[data-look=sobre] .pcard,html[data-look=sobre] .hp-t,html[data-look=sobre] .h-form,html[data-look=sobre] details,html[data-look=sobre] .bellbar,html[data-look=sobre] .aibtn,html[data-look=sobre] .reslk,html[data-look=sobre] input,html[data-look=sobre] select,html[data-look=sobre] textarea{background:#fff!important;border-color:var(--bd)!important;box-shadow:0 1px 3px rgba(16,24,40,.08)!important}
+html[data-look=sobre] .btn{background-image:none!important;box-shadow:none!important;border:0!important}
+html[data-look=sobre] .btn.sec{background:var(--pl)!important}
+html[data-look=sobre] .tag{background-image:none!important;box-shadow:none!important}
+html[data-look=sobre] .side{background:var(--p)!important}html[data-look=sobre] .mbar{background:var(--p)!important}
+html[data-look=sobre] .side nav a.on,html[data-look=sobre] .side nav.ng a.on{background:#fff!important;color:var(--p)!important;box-shadow:none!important}
+html[data-look=sobre] #modal{background:rgba(10,20,40,.55)!important}
+html[data-look=sobre] body{background:var(--bg)!important}
 }
 @keyframes popUp{from{transform:translateY(8px) scale(.98)}to{transform:none}}
 @keyframes rowIn{from{transform:translateX(-6px)}to{transform:none}}
@@ -936,7 +947,12 @@ const docLogo=()=>{const v=S().logoDoc;return v===''?'':(v||LOGO_DOC_DEF)};
 const hdLeft=sub=>docLogo()?`<div><img class="logodoc" src="${docLogo()}" alt="${esc(S().nom)}"><br><span class="muted">${sub}</span></div>`:`<div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(S().nom)}</b><br><span class="muted">${sub}</span></div></div>`;
 function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" alt="Logo">`:`<div class="logo-ph">${esc(S().nom.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</div>`}
 
-const NOANIM=()=>navigator.webdriver||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+/* Apparence : « verre » (par défaut), « sobre » (fonds pleins, sans animation) ou « auto » (sobre si le téléphone réduit les animations). Réglage propre à chaque appareil. */
+const LOOKS={verre:'Verre',sobre:'Sobre',auto:'Automatique'};
+const lookPref=()=>{try{const v=localStorage.getItem('notia_look');return LOOKS[v]?v:'verre'}catch(e){return 'verre'}};
+function applyLook(){const v=lookPref(),red=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);document.documentElement.dataset.look=v==='sobre'||(v==='auto'&&red)?'sobre':'verre'}
+applyLook();try{matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',applyLook)}catch(e){}
+const NOANIM=()=>navigator.webdriver||document.documentElement.dataset.look==='sobre'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 function animIn(){
   if(NOANIM())return;
   document.querySelectorAll('.stats b,.kpi .v').forEach(el=>{
@@ -2390,6 +2406,7 @@ function pgProfile(u){
   ${u.role==='apprenant'?`<label>Formation</label><input value="${esc(u.groupe||'—')}" disabled><label>Année</label><input value="${esc(u.annee||'—')}" disabled><label>Mode de formation</label><input value="${esc(u.mode||'—')}" disabled><label>Date de naissance</label><input type="date" name="naissance" value="${esc(u.naissance||'')}">`:''}
   <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="pwd" type="password" minlength="10" autocomplete="new-password">
   <p><button class="btn">Enregistrer</button></p></form></div>
+  <div class="card" style="max-width:480px;margin-top:1rem"><h2>Apparence</h2><p class="muted">Choisissez le style qui vous fatigue le moins les yeux. Ce réglage reste sur cet appareil.</p><div class="actions">${Object.entries(LOOKS).map(([k,v])=>`<button class="btn ${lookPref()===k?'':'sec'}" data-act="look" data-v="${k}">${v}${lookPref()===k?' ✓':''}</button>`).join(' ')}</div><p class="muted" style="margin:.6rem 0 0"><b>Verre</b> : transparences et reflets. <b>Sobre</b> : fonds pleins, sans animation. <b>Automatique</b> : sobre si votre téléphone réduit les animations.</p></div>
   ${['apprenant','formateur'].includes(u.role)?`<div class="card" style="max-width:480px;margin-top:1rem"><h2>Ma signature</h2><p class="muted">Elle sert à signer votre présence en un geste. Elle reste sur cet appareil.</p>${sigSaved()?`<div class="sigsaved"><img src="${esc(sigSaved())}" alt="Ma signature"></div><p class="actions"><button class="btn sm" data-act="sigProfile">Modifier ma signature</button><button class="btn sm sec" data-act="sigDel">Supprimer</button></p>`:`<p class="actions"><button class="btn sm" data-act="sigProfile">Dessiner ma signature</button></p>`}</div>`:''}
   <div class="card" style="max-width:480px;margin-top:1rem"><h2>Mes données</h2><p class="muted">Téléchargez une copie des informations vous concernant (profil, notes, appréciations, archives). <a href="#confidentialite">Politique de confidentialité</a></p><button class="btn sec" data-act="myData">Télécharger mes données</button></div>`;
 }
@@ -3606,6 +3623,7 @@ const A={
   async presSignSaved(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id),sig=sigSaved();if(!a||!sig)return;ui.err=ui.msg='';closeModal();
     try{await presSign(a,sig);ui.msg='Présence signée. Merci !'}catch(e){ui.err=e.msg||e.message||'Signature impossible.';try{await pullPres()}catch(x){}}render()},
   sigChange(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(a)sigOpen(a,{change:true})},
+  look(t){try{localStorage.setItem('notia_look',t.dataset.v)}catch(e){}applyLook();ui.msg='Apparence « '+LOOKS[lookPref()]+' » activée.';render()},
   sigProfile(){sigOpen(null)},
   sigSaveGo(){if(_sg.n<=6)return;sigStore(sigData());closeModal();ui.msg='Votre signature est enregistrée sur cet appareil.';render()},
   sigDel(){sigStore('');ui.msg='Votre signature enregistrée a été supprimée.';render()},

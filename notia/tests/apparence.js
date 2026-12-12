@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');const path=require('path');
+const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1100,height:800}})).newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
+await p.goto(U+'#connexion');await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(500);await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(800);
+ok('par défaut : verre',await p.evaluate(()=>document.documentElement.dataset.look==='verre'));
+await p.evaluate(()=>go('app-profil'));await p.waitForTimeout(500);
+ok('carte Apparence',await p.locator('h2:text("Apparence")').count()===1);
+await p.click('[data-act=look][data-v=sobre]');await p.waitForTimeout(400);
+ok('sobre appliqué',await p.evaluate(()=>document.documentElement.dataset.look==='sobre'&&localStorage.getItem('notia_look')==='sobre'));
+ok('cartes pleines (pas de flou)',await p.evaluate(()=>{const c=document.querySelector('.card');const cs=getComputedStyle(c);return (cs.backdropFilter==='none'||!cs.backdropFilter)&&cs.backgroundColor==='rgb(255, 255, 255)'}));
+await p.screenshot({path:'/tmp/sobre.png'});
+await p.reload();await p.waitForTimeout(600);ok('réglage conservé après rechargement',await p.evaluate(()=>document.documentElement.dataset.look==='sobre'));
+await p.click('[data-act=look][data-v=verre]');await p.waitForTimeout(300);ok('retour au verre',await p.evaluate(()=>document.documentElement.dataset.look==='verre'));
+ok('aucune erreur',!er.length);console.log(er);await b.close();process.exit(F?1:0)})();
