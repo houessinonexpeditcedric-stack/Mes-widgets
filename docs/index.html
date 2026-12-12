@@ -3633,7 +3633,7 @@ const A={
       for(const f of (u.factors||[]))if(f.factor_type==='totp'&&f.status!=='verified')await sbRaw('/auth/v1/factors/'+encodeURIComponent(f.id),{method:'DELETE'}).catch(()=>{});
       const r=await sbRaw('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'Excellentia '+Date.now()}});
       ui.mfaE={id:r.id};const t=r.totp||{};
-      openModal(`<h2>🔐 Activer la double authentification</h2><ol style="padding-left:1.2rem"><li>Installez une application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…).</li><li>Ajoutez un compte : scannez ce code, ou saisissez la clé à la main.</li></ol>${t.qr_code?`<p style="text-align:center"><img src="${esc(t.qr_code)}" alt="QR code à scanner" style="width:190px;height:190px;background:#fff;padding:6px;border-radius:8px"></p>`:''}<p class="muted" style="text-align:center">Clé : <b style="user-select:all;word-break:break-all">${esc(t.secret||'')}</b></p><ol start="3" style="padding-left:1.2rem"><li>Saisissez le code à 6 chiffres affiché pour confirmer.</li></ol><div id="mfErr" class="err" style="display:none"></div>
+      openModal(`<h2>🔐 Activer la double authentification</h2><ol style="padding-left:1.2rem"><li>Installez une application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…).</li><li>Ajoutez un compte : scannez ce code, ou saisissez la clé à la main.</li></ol>${mfaQr(t)?`<p style="text-align:center"><img src="${esc(mfaQr(t))}" alt="QR code à scanner" style="width:190px;height:190px;background:#fff;padding:6px;border-radius:8px"></p>`:''}<p class="muted" style="text-align:center">Clé : <b style="user-select:all;word-break:break-all">${esc(t.secret||'')}</b></p><ol start="3" style="padding-left:1.2rem"><li>Saisissez le code à 6 chiffres affiché pour confirmer.</li></ol><div id="mfErr" class="err" style="display:none"></div>
       <form data-form="mfaActivate"><input name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="8" required style="font-size:1.4rem;letter-spacing:.3em;text-align:center"><p class="actions"><button class="btn" type="submit">Activer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`);
     }catch(e){ui.err=e.msg||'Activation impossible.';render()}
   },
@@ -4055,6 +4055,13 @@ async function mfaVerifyWith(access,fid,code){
     if(!r.ok){const c=(j&&(j.error_code||j.code))||'';throw{msg:/mfa_verification_failed|invalid/i.test(c+(j&&j.msg||''))?'Code incorrect ou expiré. Utilisez le code affiché dans votre application.':(j&&(j.msg||j.message))||('Erreur '+r.status)}}return j};
   const c=await call('/auth/v1/factors/'+encodeURIComponent(fid)+'/challenge');
   return call('/auth/v1/factors/'+encodeURIComponent(fid)+'/verify',{challenge_id:c.id,code:String(code).replace(/\s/g,'')});
+}
+/* QR code de l'application d'authentification : généré ici à partir de l'adresse otpauth (indépendant de l'image du serveur) */
+function mfaQr(t){
+  try{if(t.uri){const m=QR.make(t.uri),n=m.length,q=4;let r='';for(let y=0;y<n;y++){let x=0;while(x<n){if(!m[y][x]){x++;continue}let e=x;while(e<n&&m[y][e])e++;r+=`<rect x="${x+q}" y="${y+q}" width="${e-x}" height="1"/>`;x=e}}
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*q} ${n+2*q}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${r}</g></svg>`)}}catch(e){}
+  const c=t.qr_code||'';if(/^data:image\/svg\+xml[^,]*,\s*</i.test(c))return c.replace(/^(data:image\/svg\+xml)[^,]*,/i,'$1;charset=utf-8,').replace(/,([\s\S]*)$/,(a,b)=>','+encodeURIComponent(b));
+  return c;
 }
 function mfaAsk(){
   openModal(`<h2>🔐 Double authentification</h2><p class="muted">Ouvrez votre application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…) et saisissez le code à 6 chiffres affiché pour <b>${esc(APP)}</b>.</p><div id="mfErr" class="err" style="display:none"></div>

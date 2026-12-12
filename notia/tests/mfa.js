@@ -18,7 +18,7 @@ const sess=a=>({access_token:jwt(a.id),refresh_token:'r_'+a.id,expires_in:3600,u
   const A0=auth.find(x=>x.id===uidTok);
   if(path==='/auth/v1/token'&&m==='POST'){const a=auth.find(x=>x.email===body.email&&x.pw===body.password);if(!a)return J({error_code:'invalid_credentials',msg:'bad'},400);const s=sess(a);s.user.factors=MF.filter(f=>f.status==='verified').map(f=>({id:f.id,factor_type:'totp',status:f.status}));return J(s)}
   if(path==='/auth/v1/user'&&m==='GET'){const a=A0||auth[0];return J({id:a.id,email:a.email,factors:MF.map(f=>({id:f.id,factor_type:'totp',status:f.status}))})}
-  if(path==='/auth/v1/factors'&&m==='POST'){const f={id:'f'+(++fn),status:'unverified'};MF.push(f);return J({id:f.id,type:'totp',totp:{qr_code:'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',secret:'ABCDSECRET',uri:'otpauth://x'}})}
+  if(path==='/auth/v1/factors'&&m==='POST'){const f={id:'f'+(++fn),status:'unverified'};MF.push(f);return J({id:f.id,type:'totp',totp:{qr_code:'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',secret:'ABCDSECRET',uri:'otpauth://totp/Excellentia:dir%40x.fr?secret=ABCDSECRET&issuer=Excellentia'}})}
   let mm=path.match(/^\/auth\/v1\/factors\/(\w+)\/(challenge|verify)$/);
   if(mm&&m==='POST'){if(mm[2]==='challenge')return J({id:'ch1'});if(body.code==='123456'){MF.find(f=>f.id===mm[1]).status='verified';return J({access_token:'tk_'+auth[0].id,refresh_token:'r_'+auth[0].id,expires_in:3600,user:{id:auth[0].id,email:auth[0].email}})}return J({error_code:'mfa_verification_failed',msg:'Invalid TOTP code entered'},400)}
   mm=path.match(/^\/auth\/v1\/factors\/(\w+)$/);
@@ -50,6 +50,7 @@ const sess=a=>({access_token:jwt(a.id),refresh_token:'r_'+a.id,expires_in:3600,u
  ok(await p.locator('[data-act=mfaOn]').count()===1,'état : non activée');
  await p.click('[data-act=mfaOn]');await p.waitForTimeout(600);
  ok(await p.locator('#mbox img[alt*="QR"]').count()===1&&await p.locator('#mbox :text("ABCDSECRET")').count()>=1,'QR code et clé affichés');
+ ok(await p.evaluate(()=>{const i=document.querySelector('#mbox img');return new Promise(r=>{if(i.complete)r(i.naturalWidth>0);else{i.onload=()=>r(true);i.onerror=()=>r(false)}})}),'image du QR code chargée');
  await p.fill('#mbox [name=code]','000000');await p.click('#mbox button[type=submit]');await p.waitForTimeout(500);
  ok(await p.locator('#mfErr:visible').count()===1,'mauvais code refusé');
  await p.fill('#mbox [name=code]','123456');await p.click('#mbox button[type=submit]');await p.waitForTimeout(900);
