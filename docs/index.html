@@ -839,7 +839,7 @@ async function flush(){
 async function pull(){
   const id=tok&&tok.uid;if(!id)return{blocked:'none'};
   const own=await rest('profiles?select=*&id=eq.'+id);
-  if(!own.length)return{blocked:'none'};
+  if(!own.length){try{if(await rpc('mfa_required',{}))return{blocked:'mfa_requise'}}catch(e){}return{blocked:'none'}}
   const p=own[0];if(p.statut!=='actif'){return{blocked:p.statut}}
   const role=(p.data&&p.data.deleg===true&&DELEG_ROLES.includes(p.role))?'admin':p.role,ks=Object.keys(colls).filter(k=>k!=='log'||role==='admin').filter(k=>k!=='codes'||['admin','commercial'].includes(role));
   const res=await Promise.all(ks.map(k=>k==='log'?rest('log?'+colls.log.sel+'&limit=500'):restAll(colls[k].t,colls[k].sel)));
@@ -886,7 +886,7 @@ async function sbRecovery(){
 async function init(){
   if(SB){
     db=await seed();normalize();await sbRecovery();await sbLoadPublic();
-    if(tok&&!ui.recovery){try{const r=await pull();if(r.blocked){setTok(null);setS(null)}else setS(tok.uid)}catch(e){if(e.status===401||e.status===403){setTok(null);setS(null)}else ui.err=e.msg||''}}
+    if(tok&&!ui.recovery){try{const r=await pull();if(r.blocked==='mfa_requise'){setS(null);ui.mfaForce=1;setTimeout(()=>A.mfaOn(true),300)}else if(r.blocked){setTok(null);setS(null)}else setS(tok.uid)}catch(e){if(e.status===401||e.status===403){setTok(null);setS(null)}else ui.err=e.msg||''}}
     else if(!tok)setS(null);
     return;
   }
@@ -3628,14 +3628,15 @@ const A={
   look(t){try{localStorage.setItem('notia_look2',t.dataset.v)}catch(e){}applyLook();ui.msg='Apparence « '+LOOKS[lookPref()]+' » activée.';render()},
   mfaQrSwap(){const a=$('#qrSm'),b=$('#qrSt'),w=$('#qrSw');if(!a||!b)return;const sm=a.style.display==='none';a.style.display=sm?'':'none';b.style.display=sm?'none':'';w.textContent=sm?"J'ai déjà l'application : afficher le code à scanner dedans":"Je n'ai pas encore l'application"},
   mfaCancel(){ui.mfa=null;closeModal()},
-  async mfaOn(){
+  async mfaOn(forced){
+    forced=forced===true;ui.mfaForce=forced;
     try{
       const u=await sbRaw('/auth/v1/user');
       for(const f of (u.factors||[]))if(f.factor_type==='totp'&&f.status!=='verified')await sbRaw('/auth/v1/factors/'+encodeURIComponent(f.id),{method:'DELETE'}).catch(()=>{});
       const r=await sbRaw('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:ECOLE.court+' '+Date.now()}});
       ui.mfaE={id:r.id};const t=r.totp||{};
-      openModal(`<h2>🔐 Activer la double authentification</h2><ol style="padding-left:1.2rem"><li>Installez une application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…). ${mfaStores()}</li><li>Ajoutez un compte : scannez ce code, ou saisissez la clé à la main.${mfaOpenLink(t)}</li></ol>${mfaQrBlock(t)}<p class="muted" style="text-align:center">Clé : <b style="user-select:all;word-break:break-all">${esc(t.secret||'')}</b></p><ol start="3" style="padding-left:1.2rem"><li>Saisissez le code à 6 chiffres affiché pour confirmer.</li></ol><div id="mfErr" class="err" style="display:none"></div>
-      <form data-form="mfaActivate"><input name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="8" required style="font-size:1.4rem;letter-spacing:.3em;text-align:center"><p class="actions"><button class="btn" type="submit">Activer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`);
+      openModal(`<h2>🔐 ${forced?'Double authentification obligatoire':'Activer la double authentification'}</h2>${forced?'<p class="muted">Pour protéger les données de l\'école, la double authentification est obligatoire pour le personnel. Suivez ces 3 étapes, puis vous accéderez à votre espace.</p>':''}<ol style="padding-left:1.2rem"><li>Installez une application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…). ${mfaStores()}</li><li>Ajoutez un compte : scannez ce code, ou saisissez la clé à la main.${mfaOpenLink(t)}</li></ol>${mfaQrBlock(t)}<p class="muted" style="text-align:center">Clé : <b style="user-select:all;word-break:break-all">${esc(t.secret||'')}</b></p><ol start="3" style="padding-left:1.2rem"><li>Saisissez le code à 6 chiffres affiché pour confirmer.</li></ol><div id="mfErr" class="err" style="display:none"></div>
+      <form data-form="mfaActivate"><input name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="8" required style="font-size:1.4rem;letter-spacing:.3em;text-align:center"><p class="actions"><button class="btn" type="submit">Activer</button>${forced?'<button type="button" class="btn sec" data-act="logout">Se déconnecter</button>':'<button type="button" class="btn sec" data-act="close">Annuler</button>'}</p></form>`);
     }catch(e){ui.err=e.msg||'Activation impossible.';render()}
   },
   async mfaOff(){
@@ -4099,6 +4100,7 @@ async function loginTail(){
   try{
     app.innerHTML=SKEL;
     const r=await pull();
+        if(r.blocked==='mfa_requise'){ui.err='';A.mfaOn(true);return}
         if(r.blocked){setTok(null);ui.err=r.blocked==='en_attente'?"Votre compte est en attente d'activation par l'administrateur.":r.blocked==='refuse'?"Votre inscription n'a pas été acceptée.":"Ce compte n'a pas de profil dans l'école : contactez l'administration.";return render()}
         ui.err='';setS(tok.uid);go(home(me().role));
   }catch(e){setTok(null);ui.err=e.msg;render()}
@@ -4149,7 +4151,7 @@ const F={
   },
   async mfaActivate(f){
     const b=f.querySelector('button[type=submit]'),er=$('#mfErr');er.style.display='none';b.disabled=true;
-    try{const j=await mfaVerifyWith(await sbToken(),ui.mfaE.id,f.code.value);setTok(tokFrom(j));ui.mfaE=null;ui.mfaF=undefined;ui.mfaL=0;closeModal();ui.msg='Double authentification activée. Elle vous sera demandée à chaque connexion.';render()}
+    try{const j=await mfaVerifyWith(await sbToken(),ui.mfaE.id,f.code.value);setTok(tokFrom(j));ui.mfaE=null;ui.mfaF=undefined;ui.mfaL=0;closeModal();ui.msg='Double authentification activée. Elle vous sera demandée à chaque connexion.';if(ui.mfaForce){ui.mfaForce=false;await loginTail()}else render()}
     catch(e){b.disabled=false;er.textContent=e.msg||'Code incorrect.';er.style.display='block';f.code.value='';f.code.focus()}
   },
   closeYear(f){

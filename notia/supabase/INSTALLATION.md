@@ -77,3 +77,13 @@ Sans la fonction ou sans clé, l'assistant répond poliment qu'il n'est pas inst
 Exécuter `mfa-serveur.sql` **en dernier**, après tous les autres scripts (et à nouveau si `schema.sql` ou `droits-etendus.sql` sont relancés, car ils redéfinissent `my_role()`).
 Effet : une personne qui a activé la double authentification n'obtient plus aucune donnée (tables ni fonctions) tant que sa session n'a pas validé le code à 6 chiffres. Les autres personnes ne sont pas concernées.
 Testé sur une base PostgreSQL locale : session sans code = 0 donnée et création de compte refusée ; session avec code = accès normal ; visiteur anonyme = réglages publics seulement.
+
+
+## Double authentification obligatoire pour le personnel (mfa-obligatoire.sql)
+
+À exécuter **en dernier**, après `mfa-serveur.sql`, et seulement quand la version du site qui affiche l'écran d'activation est en ligne.
+Tout compte qui n'est pas « apprenant » doit alors activer la double authentification : juste après le mot de passe, le site affiche l'écran d'activation (QR code) et le serveur refuse tout accès aux données tant qu'elle n'est pas activée.
+- Avant de l'exécuter : avoir au moins **deux comptes Direction**, et vérifier que chacun peut activer la double authentification.
+- Retour en arrière : ré-exécuter `mfa-serveur.sql`.
+- Téléphone perdu : Supabase > Authentication > Users > la personne > « Remove MFA factors ».
+- Si `schema.sql` ou `droits-etendus.sql` sont relancés un jour, relancer ensuite `mfa-serveur.sql` puis `mfa-obligatoire.sql`.
