@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const path=require('path');
 const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
 (async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:850}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.addInitScript(()=>{Object.defineProperty(navigator,'webdriver',{get:()=>false})});
-await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
+await p.goto(U);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('notia_look','verre')});await p.goto(U+'#connexion');await p.reload();await p.waitForTimeout(500);
 await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(500);
 ok('anneau animé à l\'arrivée',await p.evaluate(()=>{const c=document.querySelector('svg circle[stroke-linecap=round]');return c?getComputedStyle(c).animationName==='ringDraw':true}));
 await p.waitForTimeout(1300);await p.click('[data-act=resHide]');await p.waitForTimeout(80);

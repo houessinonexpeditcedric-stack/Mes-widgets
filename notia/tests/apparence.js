@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const path=require('path');
 const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
 (async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1100,height:800}})).newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
 await p.goto(U+'#connexion');await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(500);await p.click('[data-e="awa@exemple.fr"]');await p.waitForTimeout(800);
-ok('par défaut : verre',await p.evaluate(()=>document.documentElement.dataset.look==='verre'));
+ok('par défaut : sobre',await p.evaluate(()=>document.documentElement.dataset.look==='sobre'));await p.evaluate(()=>go('app-profil'));await p.waitForTimeout(300);await p.click('[data-act=look][data-v=verre]');await p.waitForTimeout(300);ok('verre activable',await p.evaluate(()=>document.documentElement.dataset.look==='verre'));
 await p.evaluate(()=>go('app-profil'));await p.waitForTimeout(500);
 ok('carte Apparence',await p.locator('h2:text("Apparence")').count()===1);
 await p.click('[data-act=look][data-v=sobre]');await p.waitForTimeout(400);

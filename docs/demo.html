@@ -947,9 +947,9 @@ const docLogo=()=>{const v=S().logoDoc;return v===''?'':(v||LOGO_DOC_DEF)};
 const hdLeft=sub=>docLogo()?`<div><img class="logodoc" src="${docLogo()}" alt="${esc(S().nom)}"><br><span class="muted">${sub}</span></div>`:`<div style="display:flex;align-items:center;gap:.8rem">${logo()}<div><b style="font-size:1.1rem;color:var(--p)">${esc(S().nom)}</b><br><span class="muted">${sub}</span></div></div>`;
 function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" alt="Logo">`:`<div class="logo-ph">${esc(S().nom.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</div>`}
 
-/* Apparence : « verre » (par défaut), « sobre » (fonds pleins, sans animation) ou « auto » (sobre si le téléphone réduit les animations). Réglage propre à chaque appareil. */
+/* Apparence : « sobre » (par défaut : fonds pleins, sans animation), « verre » ou « auto » (sobre si le téléphone réduit les animations). Réglage propre à chaque appareil. */
 const LOOKS={verre:'Verre',sobre:'Sobre',auto:'Automatique'};
-const lookPref=()=>{try{const v=localStorage.getItem('notia_look');return LOOKS[v]?v:'verre'}catch(e){return 'verre'}};
+const lookPref=()=>{try{const v=localStorage.getItem('notia_look');return LOOKS[v]?v:'sobre'}catch(e){return 'sobre'}};
 function applyLook(){const v=lookPref(),red=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);document.documentElement.dataset.look=v==='sobre'||(v==='auto'&&red)?'sobre':'verre'}
 applyLook();try{matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',applyLook)}catch(e){}
 const NOANIM=()=>navigator.webdriver||document.documentElement.dataset.look==='sobre'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
