@@ -3632,7 +3632,7 @@ const A={
     try{
       const u=await sbRaw('/auth/v1/user');
       for(const f of (u.factors||[]))if(f.factor_type==='totp'&&f.status!=='verified')await sbRaw('/auth/v1/factors/'+encodeURIComponent(f.id),{method:'DELETE'}).catch(()=>{});
-      const r=await sbRaw('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'Excellentia '+Date.now()}});
+      const r=await sbRaw('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:ECOLE.court+' '+Date.now()}});
       ui.mfaE={id:r.id};const t=r.totp||{};
       openModal(`<h2>🔐 Activer la double authentification</h2><ol style="padding-left:1.2rem"><li>Installez une application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…). ${mfaStores()}</li><li>Ajoutez un compte : scannez ce code, ou saisissez la clé à la main.${mfaOpenLink(t)}</li></ol>${mfaQrBlock(t)}<p class="muted" style="text-align:center">Clé : <b style="user-select:all;word-break:break-all">${esc(t.secret||'')}</b></p><ol start="3" style="padding-left:1.2rem"><li>Saisissez le code à 6 chiffres affiché pour confirmer.</li></ol><div id="mfErr" class="err" style="display:none"></div>
       <form data-form="mfaActivate"><input name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="8" required style="font-size:1.4rem;letter-spacing:.3em;text-align:center"><p class="actions"><button class="btn" type="submit">Activer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`);
@@ -3799,7 +3799,7 @@ const A={
     if(L.length>1){openModal('<h2>E-mail à chaque étudiant</h2><p class="muted">Chaque étudiant reçoit son propre e-mail, avec son nom. Cliquez sur « Écrire » pour chacun : votre application mail s\'ouvre avec le message prêt, il ne reste qu\'à envoyer. Revenez ici pour passer au suivant.</p><div class="tw"><table class="vt">'+L.map(a=>'<tr><td><b>'+esc(a.nom)+'</b><br><small class="muted">'+esc(a.email)+'</small></td><td class="actions"><button class="btn sm" data-act="mailEt" data-ids="'+a.id+'" data-mark="1">✉️ Écrire</button></td></tr>').join('')+'</table></div><p class="actions"><button type="button" class="btn sec" data-act="close">Fermer</button></p>');return}
     if(t.dataset.mark){t.textContent='✅ Ouvert';t.classList.add('sec')}
     const sub='Vos documents sont disponibles',one=true,
-      body='Bonjour'+(one?' '+L[0].nom:'')+',\n\nVos documents (attestation, relevé de notes…) sont disponibles dans l\'application Excellentia Campus, rubrique « Mes documents ».\n\nConnectez-vous avec votre compte pour les consulter et les télécharger :\n'+appUrl()+'\n\nCordialement,\n'+(m.nom||"L'administration");
+      body='Bonjour'+(one?' '+L[0].nom:'')+',\n\nVos documents (attestation, relevé de notes…) sont disponibles dans l\'application '+APP+', rubrique « Mes documents ».\n\nConnectez-vous avec votre compte pour les consulter et les télécharger :\n'+appUrl()+'\n\nCordialement,\n'+(m.nom||"L'administration");
     const q='subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body)+(one?'':'&bcc='+L.map(a=>a.email).join(','));
     location.href='mailto:'+(one?encodeURIComponent(L[0].email):'')+'?'+q;toast('Votre application mail s\'ouvre…')},
   async attAll(t){const m=me();if(!['admin','rh','commercial','autre'].includes(m.role)||ui.attBusy)return;
