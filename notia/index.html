@@ -949,7 +949,7 @@ function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" a
 
 /* Apparence : « sobre » (par défaut : fonds pleins, sans animation), « verre » ou « auto » (sobre si le téléphone réduit les animations). Réglage propre à chaque appareil. */
 const LOOKS={verre:'Verre',sobre:'Sobre',auto:'Automatique'};
-const lookPref=()=>{try{const v=localStorage.getItem('notia_look');return LOOKS[v]?v:'sobre'}catch(e){return 'sobre'}};
+const lookPref=()=>{try{const v=localStorage.getItem('notia_look2');return LOOKS[v]?v:'sobre'}catch(e){return 'sobre'}};
 function applyLook(){const v=lookPref(),red=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);document.documentElement.dataset.look=v==='sobre'||(v==='auto'&&red)?'sobre':'verre'}
 applyLook();try{matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',applyLook)}catch(e){}
 const NOANIM=()=>navigator.webdriver||document.documentElement.dataset.look==='sobre'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
@@ -3623,7 +3623,7 @@ const A={
   async presSignSaved(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id),sig=sigSaved();if(!a||!sig)return;ui.err=ui.msg='';closeModal();
     try{await presSign(a,sig);ui.msg='Présence signée. Merci !'}catch(e){ui.err=e.msg||e.message||'Signature impossible.';try{await pullPres()}catch(x){}}render()},
   sigChange(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(a)sigOpen(a,{change:true})},
-  look(t){try{localStorage.setItem('notia_look',t.dataset.v)}catch(e){}applyLook();ui.msg='Apparence « '+LOOKS[lookPref()]+' » activée.';render()},
+  look(t){try{localStorage.setItem('notia_look2',t.dataset.v)}catch(e){}applyLook();ui.msg='Apparence « '+LOOKS[lookPref()]+' » activée.';render()},
   sigProfile(){sigOpen(null)},
   sigSaveGo(){if(_sg.n<=6)return;sigStore(sigData());closeModal();ui.msg='Votre signature est enregistrée sur cet appareil.';render()},
   sigDel(){sigStore('');ui.msg='Votre signature enregistrée a été supprimée.';render()},

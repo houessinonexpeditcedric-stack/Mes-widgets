@@ -6,7 +6,7 @@ ok('par défaut : sobre',await p.evaluate(()=>document.documentElement.dataset.l
 await p.evaluate(()=>go('app-profil'));await p.waitForTimeout(500);
 ok('carte Apparence',await p.locator('h2:text("Apparence")').count()===1);
 await p.click('[data-act=look][data-v=sobre]');await p.waitForTimeout(400);
-ok('sobre appliqué',await p.evaluate(()=>document.documentElement.dataset.look==='sobre'&&localStorage.getItem('notia_look')==='sobre'));
+ok('sobre appliqué',await p.evaluate(()=>document.documentElement.dataset.look==='sobre'&&localStorage.getItem('notia_look2')==='sobre'));
 ok('cartes pleines (pas de flou)',await p.evaluate(()=>{const c=document.querySelector('.card');const cs=getComputedStyle(c);return (cs.backdropFilter==='none'||!cs.backdropFilter)&&cs.backgroundColor==='rgb(255, 255, 255)'}));
 await p.screenshot({path:'/tmp/sobre.png'});
 await p.reload();await p.waitForTimeout(600);ok('réglage conservé après rechargement',await p.evaluate(()=>document.documentElement.dataset.look==='sobre'));
