@@ -14,6 +14,9 @@ small,.m{color:#667085}code{display:block;word-break:break-all;user-select:all;b
 (function(){
  var PLAY='https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2',APPLE='https://apps.apple.com/app/google-authenticator/id388497605';
  var f='';try{f=decodeURIComponent(location.hash.slice(1))}catch(e){}
+ /* format court : SECRET/adresse@mail  -> lien otpauth reconstruit ici */
+ var sm=f.match(/^([A-Za-z2-7]{16,64})(?:\/([A-Za-z0-9@._+-]{1,80}))?$/);
+ if(sm)f='otpauth://totp/Excellentia%20Campus'+(sm[2]?':'+encodeURIComponent(sm[2]):'')+'?secret='+sm[1].toUpperCase()+'&issuer=Excellentia%20Campus';
  var t=document.getElementById('t'),ua=navigator.userAgent||'',an=/Android/i.test(ua),io=/iPhone|iPad|iPod/i.test(ua);
  try{history.replaceState(null,'',location.pathname)}catch(e){}
  if(!/^otpauth:\/\/totp\/[^\s]+$/.test(f)){t.textContent="Ce lien n'est plus valable. Retournez sur la plateforme et relancez l'activation.";return}

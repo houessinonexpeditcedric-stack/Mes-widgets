@@ -4080,9 +4080,11 @@ function mfaOpenLink(t){
   return `<br><a class="btn sm" href="${esc(t.uri)}">Ouvrir dans mon application</a><br><small class="muted">Sur ce téléphone, ce bouton ajoute le compte directement dans l'application installée (le QR code est pour un autre écran).</small>`;
 }
 /* Deux QR codes : « intelligent » (appareil photo : ouvre l'application, ou son installation si elle manque) et standard (scanner depuis l'application) */
-function mfaSmartQr(t){try{if(!t.uri)return '';return qrSvgUri(new URL('2fa.html',location.href).href+'#'+encodeURIComponent(t.uri))}catch(e){return ''}}
+function mfaSmartQr(t){try{const k=String(t.secret||'').replace(/[^A-Z2-7]/gi,'').toUpperCase();if(!k)return '';const em=((me()||{}).email||'').replace(/[^A-Za-z0-9@._+-]/g,'');
+  /* adresse COURTE (QR peu dense, lu facilement par l'appareil photo) : la page reconstruit le lien otpauth elle-même */
+  return qrSvgUri(new URL('2fa.html',location.href).href+'#'+k+(em?'/'+em:''))}catch(e){return ''}}
 function mfaQrBlock(t){
-  const std=mfaQr(t),sm=mfaSmartQr(t),img=u=>`<img src="${esc(u)}" alt="QR code" style="width:200px;height:200px;background:#fff;padding:6px;border-radius:8px">`;
+  const std=mfaQr(t),sm=mfaSmartQr(t),img=u=>`<img src="${esc(u)}" alt="QR code" style="width:230px;height:230px;background:#fff;padding:6px;border-radius:8px">`;
   if(!std&&!sm)return '';if(!sm)return `<p style="text-align:center">${img(std)}</p>`;
   return `<div id="qrSm" style="text-align:center">${img(sm)}<p class="muted" style="margin:.3rem 0"><b>Scannez avec l'appareil photo du téléphone</b> : cela ouvre votre application, ou le magasin pour l'installer si vous n'en avez pas.</p></div>
   <div id="qrSt" style="text-align:center;display:none">${std?img(std):''}<p class="muted" style="margin:.3rem 0"><b>Code standard</b> : à scanner depuis l'application d'authentification (bouton « + », puis « Scanner un code QR »).</p></div>
