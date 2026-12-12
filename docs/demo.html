@@ -2407,6 +2407,7 @@ function pgProfile(u){
   ${u.role==='apprenant'?`<label>Formation</label><input value="${esc(u.groupe||'—')}" disabled><label>Année</label><input value="${esc(u.annee||'—')}" disabled><label>Mode de formation</label><input value="${esc(u.mode||'—')}" disabled><label>Date de naissance</label><input type="date" name="naissance" value="${esc(u.naissance||'')}">`:''}
   <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="pwd" type="password" minlength="10" autocomplete="new-password">
   <p><button class="btn">Enregistrer</button></p></form></div>
+  ${mfaCard()}
   <div class="card" style="max-width:480px;margin-top:1rem"><h2>Apparence</h2><p class="muted">Choisissez le style qui vous fatigue le moins les yeux. Ce réglage reste sur cet appareil.</p><div class="actions">${Object.entries(LOOKS).map(([k,v])=>`<button class="btn ${lookPref()===k?'':'sec'}" data-act="look" data-v="${k}">${v}${lookPref()===k?' ✓':''}</button>`).join(' ')}</div><p class="muted" style="margin:.6rem 0 0"><b>Verre</b> : transparences et reflets. <b>Sobre</b> : fonds pleins, sans animation. <b>Automatique</b> : sobre si votre téléphone réduit les animations.</p></div>
   ${['apprenant','formateur'].includes(u.role)?`<div class="card" style="max-width:480px;margin-top:1rem"><h2>Ma signature</h2><p class="muted">Elle sert à signer votre présence en un geste. Elle reste sur cet appareil.</p>${sigSaved()?`<div class="sigsaved"><img src="${esc(sigSaved())}" alt="Ma signature"></div><p class="actions"><button class="btn sm" data-act="sigProfile">Modifier ma signature</button><button class="btn sm sec" data-act="sigDel">Supprimer</button></p>`:`<p class="actions"><button class="btn sm" data-act="sigProfile">Dessiner ma signature</button></p>`}</div>`:''}
   <div class="card" style="max-width:480px;margin-top:1rem"><h2>Mes données</h2><p class="muted">Téléchargez une copie des informations vous concernant (profil, notes, appréciations, archives). <a href="#confidentialite">Politique de confidentialité</a></p><button class="btn sec" data-act="myData">Télécharger mes données</button></div>`;
@@ -3625,6 +3626,23 @@ const A={
     try{await presSign(a,sig);ui.msg='Présence signée. Merci !'}catch(e){ui.err=e.msg||e.message||'Signature impossible.';try{await pullPres()}catch(x){}}render()},
   sigChange(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(a)sigOpen(a,{change:true})},
   look(t){try{localStorage.setItem('notia_look2',t.dataset.v)}catch(e){}applyLook();ui.msg='Apparence « '+LOOKS[lookPref()]+' » activée.';render()},
+  mfaCancel(){ui.mfa=null;closeModal()},
+  async mfaOn(){
+    try{
+      const u=await sbRaw('/auth/v1/user');
+      for(const f of (u.factors||[]))if(f.factor_type==='totp'&&f.status!=='verified')await sbRaw('/auth/v1/factors/'+encodeURIComponent(f.id),{method:'DELETE'}).catch(()=>{});
+      const r=await sbRaw('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'Excellentia '+Date.now()}});
+      ui.mfaE={id:r.id};const t=r.totp||{};
+      openModal(`<h2>🔐 Activer la double authentification</h2><ol style="padding-left:1.2rem"><li>Installez une application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…).</li><li>Ajoutez un compte : scannez ce code, ou saisissez la clé à la main.</li></ol>${t.qr_code?`<p style="text-align:center"><img src="${esc(t.qr_code)}" alt="QR code à scanner" style="width:190px;height:190px;background:#fff;padding:6px;border-radius:8px"></p>`:''}<p class="muted" style="text-align:center">Clé : <b style="user-select:all;word-break:break-all">${esc(t.secret||'')}</b></p><ol start="3" style="padding-left:1.2rem"><li>Saisissez le code à 6 chiffres affiché pour confirmer.</li></ol><div id="mfErr" class="err" style="display:none"></div>
+      <form data-form="mfaActivate"><input name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="8" required style="font-size:1.4rem;letter-spacing:.3em;text-align:center"><p class="actions"><button class="btn" type="submit">Activer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`);
+    }catch(e){ui.err=e.msg||'Activation impossible.';render()}
+  },
+  async mfaOff(){
+    if(!await ask('Désactiver la double authentification ? Votre compte ne sera plus protégé que par le mot de passe.'))return;
+    try{const u=await sbRaw('/auth/v1/user');for(const f of mfaIs(u))await sbRaw('/auth/v1/factors/'+encodeURIComponent(f.id),{method:'DELETE'});ui.mfaF=undefined;ui.mfaL=0;ui.err='';ui.msg='Double authentification désactivée.'}
+    catch(e){ui.err=/aal|assurance|mfa/i.test((e.code||'')+(e.msg||''))?'Pour désactiver, déconnectez-vous puis reconnectez-vous avec votre code, puis réessayez.':(e.msg||'Désactivation impossible.')}
+    render()
+  },
   sigProfile(){sigOpen(null)},
   sigSaveGo(){if(_sg.n<=6)return;sigStore(sigData());closeModal();ui.msg='Votre signature est enregistrée sur cet appareil.';render()},
   sigDel(){sigStore('');ui.msg='Votre signature enregistrée a été supprimée.';render()},
@@ -4028,6 +4046,40 @@ document.addEventListener('change',e=>{
   else if(c==='coef'){const v=num(t.value);if(!(v>0)){toast('Coefficient invalide');return render()}
     byId(db.modules,t.dataset.id).coef=v;db.evals.filter(x=>x.moduleId===t.dataset.id).forEach(x=>invalidate(x.apprenantId));save();toast('Coefficient mis à jour')}
 });
+/* ========== Double authentification (code à 6 chiffres, application d'authentification) ========== */
+const mfaIs=u=>((u&&u.factors)||[]).filter(f=>f.factor_type==='totp'&&f.status==='verified');
+async function mfaVerifyWith(access,fid,code){
+  const h={apikey:SB_KEY,'Content-Type':'application/json',Authorization:'Bearer '+access};
+  const call=async(path,body)=>{let r;try{r=await fetch(SB_URL+path,{method:'POST',headers:h,body:JSON.stringify(body||{})})}catch(e){throw{msg:'Connexion au serveur impossible. Vérifiez votre connexion.'}}
+    const j=await r.json().catch(()=>null);
+    if(!r.ok){const c=(j&&(j.error_code||j.code))||'';throw{msg:/mfa_verification_failed|invalid/i.test(c+(j&&j.msg||''))?'Code incorrect ou expiré. Utilisez le code affiché dans votre application.':(j&&(j.msg||j.message))||('Erreur '+r.status)}}return j};
+  const c=await call('/auth/v1/factors/'+encodeURIComponent(fid)+'/challenge');
+  return call('/auth/v1/factors/'+encodeURIComponent(fid)+'/verify',{challenge_id:c.id,code:String(code).replace(/\s/g,'')});
+}
+function mfaAsk(){
+  openModal(`<h2>🔐 Double authentification</h2><p class="muted">Ouvrez votre application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…) et saisissez le code à 6 chiffres affiché pour <b>${esc(APP)}</b>.</p><div id="mfErr" class="err" style="display:none"></div>
+  <form data-form="mfa"><label for="mfc">Code à 6 chiffres</label><input id="mfc" name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="8" required style="font-size:1.4rem;letter-spacing:.3em;text-align:center"><p class="actions"><button class="btn" type="submit">Valider</button><button type="button" class="btn sec" data-act="mfaCancel">Annuler</button></p></form>`);
+  setTimeout(()=>{const i=$('#mfc');if(i)i.focus()},60);
+}
+async function loginTail(){
+  try{
+    app.innerHTML=SKEL;
+    const r=await pull();
+        if(r.blocked){setTok(null);ui.err=r.blocked==='en_attente'?"Votre compte est en attente d'activation par l'administrateur.":r.blocked==='refuse'?"Votre inscription n'a pas été acceptée.":"Ce compte n'a pas de profil dans l'école : contactez l'administration.";return render()}
+        ui.err='';setS(tok.uid);go(home(me().role));
+  }catch(e){setTok(null);ui.err=e.msg;render()}
+}
+async function mfaLoad(){
+  try{const u=await sbRaw('/auth/v1/user');ui.mfaF=mfaIs(u)}catch(e){ui.mfaF=null}
+  if(/-profil$/.test(location.hash))render();
+}
+const mfaCard=()=>{
+  if(!SB)return '';
+  if(ui.mfaF===undefined&&!ui.mfaL){ui.mfaL=1;setTimeout(mfaLoad,0)}
+  const st=ui.mfaF,on=Array.isArray(st)&&st.length;
+  return `<div class="card" style="max-width:480px;margin-top:1rem"><h2>Double authentification</h2><p class="muted">Ajoute une 2ᵉ protection à la connexion : un code à 6 chiffres, généré par une application sur votre téléphone. Recommandé pour la Direction et le personnel.</p>${
+    st===undefined?'<p class="muted">Vérification…</p>':st===null?'<p class="muted">État indisponible pour le moment.</p>':on?`<p><span class="tag actif">✓ Activée</span></p><button class="btn sm ko" data-act="mfaOff">Désactiver</button>`:`<p><span class="tag en_attente">Non activée</span></p><button class="btn" data-act="mfaOn">Activer la double authentification</button>`}</div>`;
+};
 const F={
   aiAsk(f){const q=f.q.value;f.q.value='';aiSend(q)},
   async emisAnnul(f){const b=f.querySelector('button:not([type])'),e=$('#anErr');b.disabled=true;
@@ -4041,11 +4093,10 @@ const F={
     if(SB){
       const em=f.email.value.trim().toLowerCase();
       try{
-        setTok(tokFrom(await sbRaw('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email:em,password:f.pwd.value}})));
-        app.innerHTML=SKEL;
-        const r=await pull();
-        if(r.blocked){setTok(null);ui.err=r.blocked==='en_attente'?"Votre compte est en attente d'activation par l'administrateur.":r.blocked==='refuse'?"Votre inscription n'a pas été acceptée.":"Ce compte n'a pas de profil dans l'école : contactez l'administration.";return render()}
-        ui.err='';setS(tok.uid);go(home(me().role));
+        const j0=await sbRaw('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email:em,password:f.pwd.value}});
+        const fs=mfaIs(j0.user);
+        if(fs.length){ui.mfa={access:j0.access_token,fid:fs[0].id};ui.err='';mfaAsk();return}
+        setTok(tokFrom(j0));await loginTail();
       }catch(e){setTok(null);ui.err=e.msg;render()}
       return;
     }
@@ -4054,6 +4105,18 @@ const F={
     if(u.statut==='en_attente'){ui.err="Votre compte est en attente d'activation par l'administrateur.";return render()}
     if(u.statut==='refuse'){ui.err="Votre inscription n'a pas été acceptée.";return render()}
     ui.err='';setS(u.id);go(home(u.role));
+  },
+  async mfa(f){
+    const b=f.querySelector('button[type=submit]'),er=$('#mfErr');er.style.display='none';
+    if(!ui.mfa)return closeModal();
+    b.disabled=true;
+    try{const j=await mfaVerifyWith(ui.mfa.access,ui.mfa.fid,f.code.value);ui.mfa=null;closeModal();setTok(tokFrom(j));await loginTail()}
+    catch(e){b.disabled=false;er.textContent=e.msg||'Code incorrect.';er.style.display='block';f.code.value='';f.code.focus()}
+  },
+  async mfaActivate(f){
+    const b=f.querySelector('button[type=submit]'),er=$('#mfErr');er.style.display='none';b.disabled=true;
+    try{const j=await mfaVerifyWith(await sbToken(),ui.mfaE.id,f.code.value);setTok(tokFrom(j));ui.mfaE=null;ui.mfaF=undefined;ui.mfaL=0;closeModal();ui.msg='Double authentification activée. Elle vous sera demandée à chaque connexion.';render()}
+    catch(e){b.disabled=false;er.textContent=e.msg||'Code incorrect.';er.style.display='block';f.code.value='';f.code.focus()}
   },
   closeYear(f){
     if(!realAdmin(me()))return;

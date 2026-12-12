@@ -64,3 +64,10 @@ Un bouton « Assistant » répond aux questions d'aide sur l'école et l'applica
 2. **Edge Functions** > *Deploy a new function* > nom exact `assistant` > coller `supabase/functions/assistant/index.ts`. Laisser **« Verify JWT » activé**.
 3. **Edge Functions > Secrets** : ajouter `ANTHROPIC_API_KEY` (clé créée sur console.anthropic.com, avec une limite de dépense mensuelle). Facultatif : `ASSISTANT_LIMIT` (questions par personne et par jour, 30 par défaut) et `ASSISTANT_MODEL`.
 Sans la fonction ou sans clé, l'assistant répond poliment qu'il n'est pas installé. Coût : quelques centimes pour des centaines de questions avec le modèle par défaut.
+
+## Double authentification (facultative)
+
+- Dans Supabase : **Authentication → Sign In / Providers → Multi-Factor** : « TOTP » doit être activé (c'est le cas par défaut).
+- Chaque personne l'active elle-même dans **Mon profil → Double authentification** (application Google Authenticator, Microsoft Authenticator, Authy…).
+- **Téléphone perdu ?** Dans Supabase : Authentication → Users → la personne → « Remove MFA factors ». Elle se reconnecte alors avec son seul mot de passe.
+- Limite : la vérification du code est faite par le site à la connexion. Elle n'empêche pas à elle seule un appel direct au serveur avec le mot de passe. Pour une protection stricte côté serveur, il faudra ajouter des règles « aal2 » sur les tables (à tester sur une copie).
