@@ -32,11 +32,11 @@ ok('assiduité : « dont 1 justifiée »',as.a&&as.a.justifiees===1&&/justifiée
 /* attestation d'assiduité */
 await p.evaluate(()=>go('adm-dossiers'));await p.waitForTimeout(600);
 const btn=p.locator('[data-act=assidDoc][data-id="'+ids.aw+'"]');ok('bouton Assiduité présent',await btn.count()===1);
-await btn.click();await p.waitForTimeout(300);await p.fill('#ad_du','2026-01-01');
+await btn.click();await p.waitForTimeout(300);await p.fill('#ad_du','2026-01-01');if(process.env.DET)await p.selectOption('#ad_st','detail');
 await p.click('[data-act=assidGo]');await p.waitForTimeout(2500);
 const dd=await p.evaluate(()=>{const d=db.docsEmis.find(x=>x.type==='assiduite');return d?{id:d.id,num:d.numero}:null});console.log(JSON.stringify(dd));
 ok('attestation d\'assiduité émise',!!dd);
 const dl=await p.evaluate(async id=>{const d=db.docsEmis.find(x=>x.id===id);const j=emisJob(d);const bl=await makePdf(j.title,j.draw,j.opt);const r=new FileReader();return await new Promise(ok=>{r.onload=()=>ok(r.result);r.readAsDataURL(bl)})},dd.id).catch(e=>'ERR '+e);
 console.log(String(dl).slice(0,40));
-if(String(dl).startsWith('data:application/pdf')){fs.writeFileSync('/tmp/assid.pdf',Buffer.from(dl.split(',')[1],'base64'));const t=execSync('pdftotext -layout /tmp/assid.pdf -').toString();console.log(t);ok('PDF : titre + bilan + justifiée',/assiduité/i.test(t)&&/justifiées/.test(t)&&/Bilan/.test(t))}
+if(String(dl).startsWith('data:application/pdf')){fs.writeFileSync('/tmp/assid.pdf',Buffer.from(dl.split(',')[1],'base64'));const t=execSync('pdftotext -layout /tmp/assid.pdf -').toString();console.log(t);ok('PDF',process.env.DET?(/justifiées/.test(t)&&/Bilan/.test(t)):(/100 %/.test(t)&&/exemplaire/.test(t)&&/CERTIFICAT/.test(t)))}
 ok('aucune erreur JS',!errs.length);console.log(errs);await b.close();process.exit(F?1:0)})();

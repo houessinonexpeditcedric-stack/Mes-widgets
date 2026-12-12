@@ -1443,7 +1443,25 @@ function drawRel(doc,A,d){
   doc.text(ok?'Validé par l\'établissement':'En attente de validation',58,y+6.6,{size:10.5,bold:true,color:ok?'#157f3b':'#c76a00',align:'c'});
   pdfSignature(doc,A,y+16);
 }
+const assidMention=t=>t>=95?'Assiduité exemplaire':t>=85?'Assiduité très satisfaisante':t>=70?'Assiduité satisfaisante':'';
+function drawCertif(doc,A,c){
+  const W=doc.W,st=c.stats,t=st.tauxJ!=null?st.tauxJ:st.taux,cx=W/2,sc=S();
+  doc.rect(8,8,W-16,doc.H-16,{stroke:'#176e6a',lw:1.4});doc.rect(11,11,W-22,doc.H-22,{stroke:'#b8963c',lw:.4});
+  if(A.logoDoc){const h=14,w=Math.min(70,h*A.logoDoc.ratio);doc.image(A.logoDoc,cx-w/2,16,w,w/A.logoDoc.ratio)}
+  else doc.text(sc.nom||'',cx,24,{size:13,bold:true,color:'#176e6a',align:'c'});
+  doc.text("CERTIFICAT D'ASSIDUITÉ",cx,52,{size:30,bold:true,color:'#8a6d1f',align:'c'});
+  doc.line(cx-40,57,cx+40,57,{color:'#b8963c',w:.6});
+  doc.text("Ce certificat atteste que",cx,69,{size:12,align:'c'});
+  doc.text(c.nom,cx,84,{size:25,bold:true,color:'#176e6a',align:'c'});
+  const f=[c.groupe,c.annee,c.mode].filter(Boolean).join(' - ');
+  doc.wrap((f?'inscrit(e) en '+f+', ':'')+'a suivi la formation du '+fmtDate(c.du)+' au '+fmtDate(c.au)+' avec un taux d\'assiduité de',W-60,11,false).forEach((l,i)=>doc.text(l,cx,94+i*6,{size:11,align:'c'}));
+  doc.text(t+' %',cx,119,{size:44,bold:true,color:'#176e6a',align:'c'});
+  const m=assidMention(t);if(m)doc.text(m,cx,128,{size:14,bold:true,color:'#8a6d1f',align:'c'});
+  doc.wrap(st.presents+' présence(s) sur '+st.seances+' séance(s) avec appel'+(st.justifiees?', '+st.justifiees+' absence(s) justifiée(s) comptée(s) comme présente(s)':'')+'.',W-120,9,false).forEach((l,i)=>doc.text(l,cx,m?135+i*4:130+i*4,{size:9,color:'#667085',align:'c'}));
+  pdfSignature(doc,A,138);
+}
 function drawAssid(doc,A,c){
+  if(c.style==='certif')return drawCertif(doc,A,c);
   let y=pdfHeader(doc,A,"Attestation d'assiduité",'Du '+fmtDate(c.du)+' au '+fmtDate(c.au));
   y+=8;doc.wrap(c.intro,doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=5;
   doc.text(c.nom,doc.W/2,y,{size:17,bold:true,align:'c',color:'#176e6a'});y+=9;
@@ -2684,7 +2702,7 @@ function assidCalc(aid,du,au){
   const n=rows.length,pr=rows.filter(r=>r.e).length,re=rows.filter(r=>r.e&&r.e.retard>0).length,ju=rows.filter(r=>r.j).length;
   const mods={};rows.forEach(r=>{const k=r.m.nom,o=mods[k]||(mods[k]={nom:k,seances:0,presents:0,retards:0,absences:0});o.seances++;if(r.e){o.presents++;if(r.e.retard>0)o.retards++}else o.absences++});
   const detail=rows.filter(r=>!r.e||r.e.retard>0).sort((x,y)=>x.a.date<y.a.date?-1:1).map(r=>({date:r.a.date,debut:r.a.debut||'',fin:r.a.fin||'',module:r.m.nom,etat:r.e?'Retard ('+r.e.retard+' min)':r.j?'Absence justifiée':'Absence non justifiée'}));
-  return{stats:{seances:n,presents:pr,retards:re,absences:n-pr,justifiees:ju,taux:Math.round(pr/n*100)},modules:Object.values(mods),detail};
+  return{stats:{seances:n,presents:pr,retards:re,absences:n-pr,justifiees:ju,taux:Math.round(pr/n*100),tauxJ:Math.round((pr+ju)/n*100)},modules:Object.values(mods),detail};
 }
 function assidOf(aid,ay){const y=parseInt(ay||curAy(),10);if(!y)return null;const c=assidCalc(aid,y+'-08-01',(y+1)+'-07-31');return c?c.stats:null}
 const assidTxt=a=>a?`${a.seances} séance(s) avec appel : ${a.presents} présence(s) (${a.taux} %), dont ${a.retards} retard(s) ; ${a.absences} absence(s)${a.justifiees?' dont '+a.justifiees+' justifiée(s)':''}.`:'';
@@ -2800,7 +2818,7 @@ const fmtIso=iso=>iso?new Date(iso).toLocaleDateString('fr-FR'):'';
 const emisFor=(aid,type,pred)=>(db.docsEmis||[]).filter(x=>x.apprenant_id===aid&&x.type===type&&!x.annule&&(!pred||pred(x))).sort((a,b)=>a.emis_at<b.emis_at?1:-1)[0];
 const emisJob=d=>({title:DOC_TYPES[d.type],name:`${d.type==='releve'?'Releve':d.type==='assiduite'?'Assiduite':'Attestation'}_${fslug(d.nom)}_${d.numero}.pdf`,
   draw:(doc,A)=>d.type==='releve'?drawRel(doc,A,d.contenu):d.type==='assiduite'?drawAssid(doc,A,d.contenu):drawAttSnap(doc,A,d.contenu),
-  opt:{verify:S().verifOff?null:{numero:d.numero,url:verifUrl(d.id),emp:empFmt(empOf(d))},date:fmtIso(d.emis_at)}});
+  opt:{landscape:d.type==='assiduite'&&!!d.contenu&&d.contenu.style==='certif',verify:S().verifOff?null:{numero:d.numero,url:verifUrl(d.id),emp:empFmt(empOf(d))},date:fmtIso(d.emis_at)}});
 async function pullEmis(){
   if(!SB||!tok)return;
   const q=c=>rest('documents_emis?select=id,numero,apprenant_id,nom,type,emis_at,emis_par_nom,ecole,contenu,annule,annule_motif'+c+'&order=emis_at.desc&limit=300');
@@ -3556,12 +3574,12 @@ const A={
   async justifDecGo(t){const j=(db.justifs||[]).find(x=>x.id===t.dataset.id);if(!j)return;const ok=t.dataset.ok==='1',rep=(($('#jr')||{}).value||'').trim();closeModal();ui.err=ui.msg='';
     try{await justifDecide(j,ok,rep);ui.msg=ok?'Absence justifiée.':'Justificatif refusé.'}catch(e){ui.err=e.msg||e.message||'Action impossible.'}render()},
   assidDoc(t){const u=byId(db.users,t.dataset.id);if(!u)return;const y=parseInt(curAy(),10)||new Date().getFullYear();
-    openModal(`<h2>Attestation d'assiduité</h2><p class="muted">${esc(u.nom)}. Le document reprend les présences, retards et absences enregistrés par les appels de la période choisie. Il reçoit un numéro et un QR code.</p><div class="row"><div><label for="ad_du">Du</label><input type="date" id="ad_du" value="${y}-09-01"></div><div><label for="ad_au">Au</label><input type="date" id="ad_au" value="${isoD(new Date())}"></div></div><p class="actions"><button class="btn" data-act="assidGo" data-id="${esc(u.id)}">Émettre l'attestation</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`)},
+    openModal(`<h2>Attestation d'assiduité</h2><p class="muted">${esc(u.nom)}. Le document reprend les présences, retards et absences enregistrés par les appels de la période choisie. Il reçoit un numéro et un QR code.</p><div class="row"><div><label for="ad_du">Du</label><input type="date" id="ad_du" value="${y}-09-01"></div><div><label for="ad_au">Au</label><input type="date" id="ad_au" value="${isoD(new Date())}"></div></div><label for="ad_st">Présentation</label><select id="ad_st"><option value="certif">Certificat (avec pourcentage)</option><option value="detail">Version détaillée (dates des absences)</option></select><p class="actions"><button class="btn" data-act="assidGo" data-id="${esc(u.id)}">Émettre l'attestation</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`)},
   async assidGo(t){const u=byId(db.users,t.dataset.id),m=me();if(!u||!['admin','rh','commercial','autre'].includes(m.role))return;const du=$('#ad_du').value,au=$('#ad_au').value;
     if(!du||!au||du>au)return toast('Choisissez une période valide.');
-    const c=assidCalc(u.id,du,au);if(!c)return toast("Aucun appel de présence enregistré pour cet étudiant sur cette période.");
+    const style=($('#ad_st')||{}).value==='detail'?'detail':'certif',c=assidCalc(u.id,du,au);if(!c)return toast("Aucun appel de présence enregistré pour cet étudiant sur cette période.");
     closeModal();toast('Création de l’attestation…');
-    try{const d=await emitDoc({type:'assiduite',apprenant:u.id,contenu:{nom:u.nom,groupe:u.groupe||'',annee:u.annee||'',mode:u.mode||'',ay:curAy(),du,au,intro:attIntro(),stats:c.stats,modules:c.modules,detail:c.detail.slice(0,60),plus:Math.max(0,c.detail.length-60)}});
+    try{const d=await emitDoc({type:'assiduite',apprenant:u.id,contenu:{nom:u.nom,groupe:u.groupe||'',annee:u.annee||'',mode:u.mode||'',ay:curAy(),du,au,style,intro:attIntro(),stats:c.stats,modules:style==='detail'?c.modules:[],detail:style==='detail'?c.detail.slice(0,60):[],plus:style==='detail'?Math.max(0,c.detail.length-60):0}});
       render();A.emisView({dataset:{id:d.id}})}catch(e){toast(e.msg||e.message||'Émission impossible.')}},
   presMark(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id),st=byId(db.users,t.dataset.u);if(!a||!st)return;
     if(t.dataset.r==='1'){openModal(`<h2>${esc(st.nom)} est arrivé(e) en retard</h2><p class="muted">Indiquez le retard en minutes. La présence sera enregistrée avec la mention « en retard ».</p><label for="rtm">Retard (minutes)</label><input type="number" id="rtm" min="1" max="240" value="15" style="max-width:140px"><p class="actions"><button class="btn" data-act="presMarkGo" data-id="${esc(a.id)}" data-u="${esc(st.id)}">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`);return}
