@@ -5,6 +5,7 @@ const URL='file://'+path.resolve(__dirname,'../demo.html');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:900}});const errs=[];
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
 let FAIL=0;const ok=(n,c)=>{console.log((c?'OK  ':'FAIL')+' '+n);if(!c)FAIL++};
+const draw=async()=>{await p.waitForSelector('#sigcv');const bb=await p.locator('#sigcv').boundingBox();await p.mouse.move(bb.x+30,bb.y+90);await p.mouse.down();for(let i=0;i<15;i++)await p.mouse.move(bb.x+30+i*12,bb.y+90+Math.sin(i)*30);await p.mouse.up();await p.click('#sigok');await p.waitForTimeout(400)};
 const login=async em=>{await p.evaluate(()=>{localStorage.removeItem('notia_demo_session')});await p.goto(URL+'#connexion');await p.waitForTimeout(400);await p.click(`[data-e="${em}"]`);await p.waitForTimeout(600)};
 await p.goto(URL);await p.waitForTimeout(500);
 
@@ -34,7 +35,7 @@ t=await p.innerText('.page');
 ok('enseignant : signature ouverte',t.includes('Signature ouverte')&&t.includes('Clôturer'));
 ok('enseignant : sa propre signature demandée',await p.locator('.pcard:has-text("Salle 9") [data-act=presSign]').count()===1);
 ok('enseignant : pas encore validé (0 étudiant)',t.includes('Enseignant : en attente'));
-await p.locator('.pcard:has-text("Salle 9") [data-act=presSign]').click();await p.waitForTimeout(400);
+await p.locator('.pcard:has-text("Salle 9") [data-act=presSign]').click();await p.waitForTimeout(300);await draw();
 t=await p.innerText('.page');
 ok('enseignant : signé',t.includes('Enseignant : ✓ signé'));
 await p.screenshot({path:'/tmp/pres_prof.png'});
@@ -46,7 +47,7 @@ ok('étudiant : tâche « signature à faire » au menu',(await p.innerText('.si
 await p.evaluate(()=>go('app-presence'));await p.waitForTimeout(400);
 ok('étudiant : bouton Je signe',await p.locator('[data-act=presSign]').count()===1);
 await p.screenshot({path:'/tmp/pres_etu.png'});
-await p.click('[data-act=presSign]');await p.waitForTimeout(400);
+await p.click('[data-act=presSign]');await p.waitForTimeout(300);await draw();
 t=await p.innerText('.page');
 ok('étudiant : présence signée',t.includes('Présence signée à'));
 ok('étudiant : plus de bouton',await p.locator('[data-act=presSign]').count()===0);
