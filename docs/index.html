@@ -311,6 +311,31 @@ input,select,textarea{background:rgba(255,255,255,.62);border-color:rgba(255,255
 .aipan header{background:rgba(23,110,106,.74)}.aipan .aimsgs{background:rgba(255,255,255,.18)}.aipan form,.aipan .ainote{background:rgba(255,255,255,.34)}
 .aibtn{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8)}
 @media print{.card,.rescard,.welcome{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;box-shadow:none}}
+/* ===== Effet « verre liquide » : reflets sur les bords, boutons et pastilles en verre, reflet lumineux qui glisse ===== */
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.card,.stats>div{position:relative}
+.card,.stats>div,.rescard,#modal .box,.aipan,.h-who{border:1px solid rgba(255,255,255,.55);box-shadow:0 12px 34px rgba(23,110,106,.13),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1.5px 1px rgba(255,255,255,.35),inset 1.5px 0 1px rgba(255,255,255,.45),inset -1.5px 0 1px rgba(255,255,255,.25)}
+.card::after,.stats>div::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.08) 28%,transparent 46%,transparent 70%,rgba(255,255,255,.22) 100%);opacity:.55;transition:opacity .35s,transform .6s}
+.card:hover::after,.stats>div:hover::after{opacity:.9}
+.tw,.pcard,.reslk,.hp-t,.h-form,details,input,select,textarea{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.4),0 4px 14px rgba(23,110,106,.07)}
+.tw,.pcard,.hp-t,.h-form,details{background-color:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border-color:rgba(255,255,255,.7)}
+.side nav{position:relative}.side nav a{position:relative;z-index:1}
+.side nav.ng a.on{background:transparent}
+.navglass{position:absolute;left:.6rem;right:.6rem;top:0;height:0;border-radius:11px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.74));-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 2px 0 #fff,inset 0 -2px 3px rgba(255,255,255,.6),inset 2px 0 2px rgba(255,255,255,.6);transition:top .5s cubic-bezier(.3,1.5,.5,1),height .5s cubic-bezier(.3,1.5,.5,1)}
+.btn{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%);box-shadow:0 6px 16px rgba(23,110,106,.22),inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 1px rgba(0,0,0,.08);border:1px solid rgba(255,255,255,.55)}
+.btn.sec{background-color:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);box-shadow:0 4px 12px rgba(23,110,106,.12),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.8)}
+.btn:active{transform:scale(.97)}
+.tag{background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.05);border:1px solid rgba(255,255,255,.7)}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(57,170,166,.28),inset 0 1px 0 rgba(255,255,255,.9);background:rgba(255,255,255,.85)}
+.side nav a.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.12)}
+.aibtn,.bell,.srbtn,#toast{box-shadow:0 10px 28px rgba(23,110,106,.2),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -2px 2px rgba(255,255,255,.4),inset 2px 0 2px rgba(255,255,255,.4)}
+}
+/* Vraie déformation de ce qui passe derrière le verre (Chrome / Android ; sur iPhone le verre reste simplement flou) */
+@supports(backdrop-filter:url(#lqd)){
+.aibtn,.bell,#toast{-webkit-backdrop-filter:url(#lqd) blur(10px) saturate(1.7);backdrop-filter:url(#lqd) blur(10px) saturate(1.7)}
+}
+@media(prefers-reduced-motion:reduce){.card::after,.stats>div::after{transition:none}}
+@media print{.card::after,.stats>div::after,#modal .box::after{display:none}}
 }
 @keyframes popUp{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
@@ -473,6 +498,7 @@ input,select,textarea{background:rgba(255,255,255,.62);border-color:rgba(255,255
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lqd" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div id="app" aria-busy="true"><div class="ldg"><div class="ldg-w"><img class="ldg-l" src="logo.png" alt="" onerror="this.style.display='none'"></div><div class="ldg-t">Chargement<span>.</span><span>.</span><span>.</span></div></div></div>
 <div id="nbar"><i></i></div><div id="nslow"><span class="spin"></span>Connexion lente… patientez</div>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -917,6 +943,15 @@ function animIn(){
   if('IntersectionObserver' in window){const H=window.innerHeight;const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('rv-in');io.unobserve(x.target)}}),{threshold:.08});
     document.querySelectorAll('.page>.card,.page>div>.card').forEach(c=>{if(c.getBoundingClientRect().top>H*.9){c.classList.add('rv');io.observe(c)}})}
 }
+/* Pastille en verre qui glisse d'une rubrique à l'autre dans le menu de gauche */
+function navGlass(){
+  const nv=document.querySelector('.side nav'),on=nv&&nv.querySelector('a.on');if(!nv||!on||!on.offsetHeight)return;
+  const g=document.createElement('div');g.className='navglass';nv.prepend(g);nv.classList.add('ng');
+  const t=on.offsetTop,h=on.offsetHeight,pv=window._ng;
+  if(pv&&!NOANIM()){g.style.top=pv.t+'px';g.style.height=pv.h+'px';g.getBoundingClientRect();requestAnimationFrame(()=>{g.style.top=t+'px';g.style.height=h+'px'})}
+  else{g.style.transition='none';g.style.top=t+'px';g.style.height=h+'px'}
+  window._ng={t,h};
+}
 async function render(){
   if(!db)return; // la base n'est pas encore chargée : le premier affichage se fera à la fin du chargement
   const route=(location.hash.replace(/^#/,'')||'');
@@ -956,6 +991,7 @@ async function render(){
   if(same){document.querySelectorAll('.tw').forEach((x,i)=>{if(twTop[i]){x.scrollTop=twTop[i][0];x.scrollLeft=twTop[i][1]}});if(winY)window.scrollTo(0,winY)}
   const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
   const cl=document.querySelector('.cvl');if(cl)cl.scrollTop=cvTop;
+  navGlass();
   const nv=document.querySelector('.side nav');if(nv){nv.scrollTop=navTop;const on=nv.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),q=nv.getBoundingClientRect();if(r.bottom>q.bottom||r.top<q.top)nv.scrollTop+=r.top-q.top-(q.height-r.height)/2}}
 }
 window.addEventListener('hashchange',()=>{ui.open=false;if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
@@ -3165,7 +3201,7 @@ function resumeItems(u){
   const it=[],add=(ic,t,r)=>it.push({ic,t,r}),today=isoD(new Date());
   const sc=seancesFor(u).filter(x=>!x.annule),td=sc.filter(x=>x.date===today),mn=x=>{const m=modOf(x);return m?m.nom:''};
   if(td.length)add('📅',"Aujourd'hui : "+td.length+' séance'+(td.length>1?'s':'')+' — '+td.slice(0,3).map(x=>x.debut+' '+mn(x)).join(', '),routeFor(u,'planning'));
-  else{const nx=sc.find(x=>x.date>today);if(nx)add('📅','Prochaine séance : '+longD(nx)+' à '+nx.debut+' · '+mn(nx),routeFor(u,'planning'))}
+  else{const nx=sc.find(x=>x.date>today);if(nx)add('📅','Prochaine séance : '+longD(nx.date)+' à '+nx.debut+' · '+mn(nx),routeFor(u,'planning'))}
   Object.entries(taskCounts(u)).forEach(([r,o])=>o.t.forEach(t=>add('🔔',t.charAt(0).toUpperCase()+t.slice(1),r)));
   if(u.role==='apprenant'){
     const g=general(u.id);if(g!=null)add('📊','Moyenne générale actuelle : '+g.toFixed(2).replace('.',',')+' / 20',routeFor(u,'notes'));
