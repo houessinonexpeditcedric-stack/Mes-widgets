@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Double authentification</title>
+<style>body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f6fa;color:#1b2433;display:grid;place-items:center;min-height:100vh;padding:1rem;box-sizing:border-box}
+.c{max-width:420px;background:#fff;border:1px solid #dde3ee;border-radius:14px;padding:1.4rem;box-shadow:0 8px 28px rgba(23,110,106,.12)}h1{font-size:1.2rem;color:#176e6a;margin:0 0 .6rem}
+.b{display:block;text-align:center;text-decoration:none;font-weight:700;padding:.75rem 1rem;border-radius:10px;margin:.55rem 0;background:#176e6a;color:#fff}.b.s{background:#e2f3f2;color:#176e6a}
+small,.m{color:#667085}code{display:block;word-break:break-all;user-select:all;background:#f4f6fa;border-radius:8px;padding:.5rem;margin:.3rem 0;font-size:.95rem}</style></head><body><div class="c" id="c">
+<h1>🔐 Double authentification</h1><p id="t">Ouverture de votre application d'authentification…</p>
+<a class="b" id="o" href="#" style="display:none">Ouvrir mon application</a>
+<p class="m" style="margin-bottom:0">Pas d'application ? Installez-en une (gratuite), puis revenez scanner le code :</p>
+<a class="b s" id="p" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2">Android : Google Authenticator</a>
+<a class="b s" id="a" href="https://apps.apple.com/app/google-authenticator/id388497605">iPhone : Google Authenticator</a>
+<div id="k" style="display:none"><p class="m" style="margin-bottom:0">Ou saisissez cette clé à la main dans l'application :</p><code id="kv"></code></div>
+<small>Cette page ne garde rien : le code reste dans votre appareil.</small></div>
+<script>
+(function(){
+ var PLAY='https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2',APPLE='https://apps.apple.com/app/google-authenticator/id388497605';
+ var f='';try{f=decodeURIComponent(location.hash.slice(1))}catch(e){}
+ var t=document.getElementById('t'),ua=navigator.userAgent||'',an=/Android/i.test(ua),io=/iPhone|iPad|iPod/i.test(ua);
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ if(!/^otpauth:\/\/totp\/[^\s]+$/.test(f)){t.textContent="Ce lien n'est plus valable. Retournez sur la plateforme et relancez l'activation.";return}
+ var m=f.match(/[?&]secret=([A-Za-z0-9]+)/);if(m){document.getElementById('kv').textContent=m[1];document.getElementById('k').style.display='block'}
+ var o=document.getElementById('o');o.href=f;o.style.display='block';
+ if(an)document.getElementById('a').style.display='none';
+ if(io)document.getElementById('p').style.display='none';
+ if(an){t.textContent="Ouverture de votre application… Si vous n'en avez pas, le Play Store s'ouvre.";
+  location.href='intent://'+f.slice('otpauth://'.length)+'#Intent;scheme=otpauth;S.browser_fallback_url='+encodeURIComponent(PLAY)+';end'}
+ else if(io){t.textContent="Ouverture de votre application… Si rien ne se passe, installez-la ci-dessous.";
+  location.href=f;setTimeout(function(){if(!document.hidden)location.href=APPLE},1800)}
+ else{t.textContent="Ouvrez ce code avec l'appareil photo de votre téléphone, ou installez une application ci-dessous."}
+})();
+</script></body></html>

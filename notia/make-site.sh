@@ -9,6 +9,8 @@ URL="${1:-$SB_URL}"; KEY="${2:-$SB_KEY}"
 mkdir -p ../docs
 sed -e "s#^const SB_URL='',SB_KEY='';#const SB_URL='$URL',SB_KEY='$KEY';#" index.html > ../docs/index.html
 cp logo.png ../docs/ 2>/dev/null
+# Page d'accueil du QR code de la double authentification (ouvre l'application ou renvoie vers son installation)
+cp 2fa.html ../docs/2fa.html 2>/dev/null
 # Lecteur PDF (aperçu des documents sur téléphone et tablette)
 rm -rf ../docs/pdfjs; cp -r pdfjs ../docs/pdfjs 2>/dev/null
 # Lecteur de texte des photos (contrôle de documents par photo)
