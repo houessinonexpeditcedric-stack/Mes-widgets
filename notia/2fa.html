@@ -5,10 +5,10 @@
 small,.m{color:#667085}code{display:block;word-break:break-all;user-select:all;background:#f4f6fa;border-radius:8px;padding:.5rem;margin:.3rem 0;font-size:.95rem}</style></head><body><div class="c" id="c">
 <h1>🔐 Double authentification</h1><p id="t">Ouverture de votre application d'authentification…</p>
 <a class="b" id="o" href="#" style="display:none">Ouvrir mon application</a>
-<p class="m" style="margin-bottom:0">Pas d'application ? Installez-en une (gratuite), puis revenez scanner le code :</p>
+<p class="m" style="margin-bottom:0">Pas encore d'application ? Installez-en une (gratuite), puis revenez sur cette page :</p>
 <a class="b s" id="p" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2">Android : Google Authenticator</a>
 <a class="b s" id="a" href="https://apps.apple.com/app/google-authenticator/id388497605">iPhone : Google Authenticator</a>
-<div id="k" style="display:none"><p class="m" style="margin-bottom:0">Ou saisissez cette clé à la main dans l'application :</p><code id="kv"></code></div>
+<div id="k" style="display:none"><p class="m" style="margin-bottom:0">Ou saisissez cette clé à la main dans l'application :</p><code id="kv"></code><a class="b s" id="cp" href="#" style="display:none" onclick="return false">Copier la clé</a></div>
 <small>Cette page ne garde rien : le code reste dans votre appareil.</small></div>
 <script>
 (function(){
@@ -24,10 +24,12 @@ small,.m{color:#667085}code{display:block;word-break:break-all;user-select:all;b
  var o=document.getElementById('o');o.href=f;o.style.display='block';
  if(an)document.getElementById('a').style.display='none';
  if(io)document.getElementById('p').style.display='none';
- if(an){t.textContent="Ouverture de votre application… Si vous n'en avez pas, le Play Store s'ouvre.";
-  location.href='intent://'+f.slice('otpauth://'.length)+'#Intent;scheme=otpauth;S.browser_fallback_url='+encodeURIComponent(PLAY)+';end'}
- else if(io){t.textContent="Ouverture de votre application… Si rien ne se passe, installez-la ci-dessous.";
-  location.href=f;setTimeout(function(){if(!document.hidden)location.href=APPLE},1800)}
+ /* On tente d'ouvrir l'application (Microsoft Authenticator, Aegis, 2FAS… acceptent le lien). Google Authenticator ne l'accepte pas : on n'envoie donc JAMAIS vers le magasin automatiquement (l'application est peut-être déjà installée). */
+ if(an){t.textContent="Si votre application ne s'ouvre pas toute seule, copiez la clé ci-dessous et collez-la dans l'application (bouton « + », puis « Saisir une clé de configuration »).";
+  location.href='intent://'+f.slice('otpauth://'.length)+'#Intent;scheme=otpauth;end'}
+ else if(io){t.textContent="Si votre application ne s'ouvre pas toute seule, copiez la clé ci-dessous et collez-la dans l'application (bouton « + », puis « Saisir une clé de configuration »).";
+  location.href=f}
  else{t.textContent="Ouvrez ce code avec l'appareil photo de votre téléphone, ou installez une application ci-dessous."}
+ var cp=document.getElementById('cp');if(cp&&m){cp.style.display='block';cp.onclick=function(){var v=m[1];(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){cp.textContent='✓ Clé copiée'},function(){var r=document.createRange();r.selectNodeContents(document.getElementById('kv'));var se=getSelection();se.removeAllRanges();se.addRange(r);cp.textContent='Clé sélectionnée : copiez-la'})}}
 })();
 </script></body></html>

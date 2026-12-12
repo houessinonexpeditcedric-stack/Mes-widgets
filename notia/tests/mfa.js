@@ -51,7 +51,7 @@ const sess=a=>({access_token:jwt(a.id),refresh_token:'r_'+a.id,expires_in:3600,u
  await p.click('[data-act=mfaOn]');await p.waitForTimeout(600);
  ok(await p.locator('#mbox img[alt*="QR"]').count()>=1&&await p.locator('#mbox :text("ABCDSECRET")').count()>=1,'QR code et clé affichés');
  ok(await p.locator('#qrSm img').count()===1&&await p.locator('#qrSt img').count()===1,'deux QR codes (appareil photo + standard)');
- await p.click('#qrSw');ok(await p.locator('#qrSt').isVisible(),'bascule vers le code standard');await p.click('#qrSw');
+ await p.click('#qrSw');ok(await p.locator('#qrSm').isVisible(),'bascule vers le code appareil photo');await p.click('#qrSw');
  ok(await p.evaluate(()=>{const i=document.querySelector('#mbox img');return new Promise(r=>{if(i.complete)r(i.naturalWidth>0);else{i.onload=()=>r(true);i.onerror=()=>r(false)}})}),'image du QR code chargée');
  await p.fill('#mbox [name=code]','000000');await p.click('#mbox button[type=submit]');await p.waitForTimeout(500);
  ok(await p.locator('#mfErr:visible').count()===1,'mauvais code refusé');

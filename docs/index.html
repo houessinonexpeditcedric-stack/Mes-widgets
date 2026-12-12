@@ -3626,7 +3626,7 @@ const A={
     try{await presSign(a,sig);ui.msg='Présence signée. Merci !'}catch(e){ui.err=e.msg||e.message||'Signature impossible.';try{await pullPres()}catch(x){}}render()},
   sigChange(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(a)sigOpen(a,{change:true})},
   look(t){try{localStorage.setItem('notia_look2',t.dataset.v)}catch(e){}applyLook();ui.msg='Apparence « '+LOOKS[lookPref()]+' » activée.';render()},
-  mfaQrSwap(){const a=$('#qrSm'),b=$('#qrSt'),w=$('#qrSw');if(!a||!b)return;const st=b.style.display==='none';b.style.display=st?'':'none';a.style.display=st?'none':'';w.textContent=st?"Je n'ai pas l'application : afficher le code avec l'appareil photo":"J'ai déjà l'application : afficher le code standard"},
+  mfaQrSwap(){const a=$('#qrSm'),b=$('#qrSt'),w=$('#qrSw');if(!a||!b)return;const sm=a.style.display==='none';a.style.display=sm?'':'none';b.style.display=sm?'none':'';w.textContent=sm?"J'ai déjà l'application : afficher le code à scanner dedans":"Je n'ai pas encore l'application"},
   mfaCancel(){ui.mfa=null;closeModal()},
   async mfaOn(){
     try{
@@ -4086,9 +4086,9 @@ function mfaSmartQr(t){try{const k=String(t.secret||'').replace(/[^A-Z2-7]/gi,''
 function mfaQrBlock(t){
   const std=mfaQr(t),sm=mfaSmartQr(t),img=u=>`<img src="${esc(u)}" alt="QR code" style="width:230px;height:230px;background:#fff;padding:6px;border-radius:8px">`;
   if(!std&&!sm)return '';if(!sm)return `<p style="text-align:center">${img(std)}</p>`;
-  return `<div id="qrSm" style="text-align:center">${img(sm)}<p class="muted" style="margin:.3rem 0"><b>Scannez avec l'appareil photo du téléphone</b> : cela ouvre votre application, ou le magasin pour l'installer si vous n'en avez pas.</p></div>
-  <div id="qrSt" style="text-align:center;display:none">${std?img(std):''}<p class="muted" style="margin:.3rem 0"><b>Code standard</b> : à scanner depuis l'application d'authentification (bouton « + », puis « Scanner un code QR »).</p></div>
-  <p style="text-align:center;margin:.2rem 0"><button type="button" class="btn sm sec" data-act="mfaQrSwap" id="qrSw">J'ai déjà l'application : afficher le code standard</button></p>`;
+  return `<div id="qrSt" style="text-align:center">${std?img(std):img(sm)}<p class="muted" style="margin:.3rem 0"><b>Dans votre application d'authentification</b> : bouton « + », puis « Scanner un code QR », et visez ce code.</p></div>
+  <div id="qrSm" style="text-align:center;display:none">${img(sm)}<p class="muted" style="margin:.3rem 0"><b>Scannez avec l'appareil photo du téléphone</b> : une page s'ouvre avec la clé à copier et les boutons pour installer l'application.</p></div>
+  <p style="text-align:center;margin:.2rem 0"><button type="button" class="btn sm sec" data-act="mfaQrSwap" id="qrSw">Je n'ai pas encore l'application</button></p>`;
 }
 function mfaAsk(){
   openModal(`<h2>🔐 Double authentification</h2><p class="muted">Ouvrez votre application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…) et saisissez le code à 6 chiffres affiché pour <b>${esc(APP)}</b>.</p><div id="mfErr" class="err" style="display:none"></div>
