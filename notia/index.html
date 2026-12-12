@@ -234,7 +234,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 .sigimg{vertical-align:middle;margin-left:.4rem;border-bottom:1px solid var(--bd);max-width:140px}
 .sigsaved{border:2px solid var(--bd);border-radius:12px;background:#fff linear-gradient(transparent 74%,#c9d3df 74%,#c9d3df calc(74% + 1px),transparent calc(74% + 1px));padding:.6rem;text-align:center;margin:.5rem 0}.sigsaved img{max-width:100%;height:110px;object-fit:contain}
 @media(prefers-reduced-motion:no-preference){
-@keyframes softIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes softIn{from{transform:translateY(5px)}to{transform:none}}
 @keyframes ringDraw{from{stroke-dashoffset:314.16px}}
 @keyframes tapRing{0%{box-shadow:0 0 0 0 rgba(20,120,110,.45)}100%{box-shadow:0 0 0 12px rgba(20,120,110,0)}}
 @keyframes cardOut{to{opacity:0;transform:translateY(-8px) scale(.97)}}
@@ -337,8 +337,8 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(57,170,166,.28
 @media(prefers-reduced-motion:reduce){.card::after,.stats>div::after{transition:none}}
 @media print{.card::after,.stats>div::after,#modal .box::after{display:none}}
 }
-@keyframes popUp{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
-@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@keyframes popUp{from{transform:translateY(8px) scale(.98)}to{transform:none}}
+@keyframes rowIn{from{transform:translateX(-6px)}to{transform:none}}
 @keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes avPop{from{opacity:0;transform:scale(.4) rotate(-12deg)}to{opacity:1;transform:none}}
 @keyframes wave{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-8deg)}45%{transform:rotate(16deg)}60%{transform:rotate(-4deg)}75%{transform:rotate(10deg)}}
@@ -466,7 +466,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(57,170,166,.28
 .hp-band .h-ghost{margin-left:.5rem}
 
 /* animations */
-@keyframes pgIn{from{opacity:.45;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pgIn{from{transform:translateY(6px)}to{transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translateX(-50%)}}
