@@ -320,8 +320,11 @@ input,select,textarea{background:rgba(255,255,255,.62);border-color:rgba(255,255
 .tw,.pcard,.reslk,.hp-t,.h-form,details,input,select,textarea{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.4),0 4px 14px rgba(23,110,106,.07)}
 .tw,.pcard,.hp-t,.h-form,details{background-color:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border-color:rgba(255,255,255,.7)}
 .side nav{position:relative}.side nav a{position:relative;z-index:1}
+.side nav{position:relative}.side nav a{position:relative;z-index:1}
 .side nav a,.side nav a:hover,.side nav a:active{transform:none;padding-left:.8rem}
-.side nav a.on{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.74));-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:0 6px 18px rgba(0,0,0,.16),inset 0 2px 0 #fff,inset 0 -2px 3px rgba(255,255,255,.6),inset 2px 0 2px rgba(255,255,255,.6);color:var(--p)}
+.side nav.ng a.on{background:transparent;color:#fff}
+.side nav:not(.ng) a.on{background:rgba(255,255,255,.22);color:#fff}
+.navglass{position:absolute;left:.6rem;right:.6rem;top:0;height:0;border-radius:12px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.10));-webkit-backdrop-filter:blur(8px) saturate(1.9) brightness(1.12);backdrop-filter:blur(8px) saturate(1.9) brightness(1.12);border:1px solid rgba(255,255,255,.45);box-shadow:0 8px 22px rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.85),inset 0 -2px 3px rgba(255,255,255,.35),inset 2px 0 2px rgba(255,255,255,.4),inset -2px 0 2px rgba(255,255,255,.2);transition:top .55s cubic-bezier(.4,0,.2,1),height .55s cubic-bezier(.4,0,.2,1)}
 .btn{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%);box-shadow:0 6px 16px rgba(23,110,106,.22),inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 1px rgba(0,0,0,.08);border:1px solid rgba(255,255,255,.55)}
 .btn.sec{background-color:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);box-shadow:0 4px 12px rgba(23,110,106,.12),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.8)}
 .btn:active{transform:scale(.97)}
@@ -956,6 +959,16 @@ function setShell(app,html){
   old.className=ns.className;sh.className=nsh.className;
   [...sh.children].forEach(c=>{if(c!==old)c.remove()});[...nsh.children].forEach(c=>{if(c!==ns)sh.append(c)});
 }
+/* Verre transparent qui glisse d'une rubrique à l'autre dans le menu (le menu est conservé d'une page à l'autre) */
+function navGlass(){
+  const nv=document.querySelector('.side nav'),on=nv&&nv.querySelector('a.on');if(!nv||!on||!on.offsetHeight)return;
+  const t=on.offsetTop,h=on.offsetHeight;let g=nv.querySelector('.navglass');
+  if(!g){g=document.createElement('div');g.className='navglass';g.style.transition='none';g.style.top=t+'px';g.style.height=h+'px';nv.prepend(g);nv.classList.add('ng');g.getBoundingClientRect();g.style.transition='';return}
+  nv.classList.add('ng');
+  if(NOANIM()){g.style.transition='none';g.style.top=t+'px';g.style.height=h+'px';g.getBoundingClientRect();g.style.transition=''}
+  else{g.style.top=t+'px';g.style.height=h+'px'}
+}
+window.addEventListener('resize',()=>{const g=document.querySelector('.navglass'),on=g&&document.querySelector('.side nav a.on');if(on&&on.offsetHeight){g.style.transition='none';g.style.top=on.offsetTop+'px';g.style.height=on.offsetHeight+'px';g.getBoundingClientRect();g.style.transition=''}});
 async function render(){
   if(!db)return; // la base n'est pas encore chargée : le premier affichage se fera à la fin du chargement
   const route=(location.hash.replace(/^#/,'')||'');
@@ -996,6 +1009,7 @@ async function render(){
   if(same){document.querySelectorAll('.tw').forEach((x,i)=>{if(twTop[i]){x.scrollTop=twTop[i][0];x.scrollLeft=twTop[i][1]}});if(winY)window.scrollTo(0,winY)}
   const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
   const cl=document.querySelector('.cvl');if(cl)cl.scrollTop=cvTop;
+  navGlass();
   const nv=document.querySelector('.side nav');if(nv){nv.scrollTop=navTop;const on=nv.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),q=nv.getBoundingClientRect();if(r.bottom>q.bottom||r.top<q.top)nv.scrollTop+=r.top-q.top-(q.height-r.height)/2}}
 }
 window.addEventListener('hashchange',()=>{ui.open=false;if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
