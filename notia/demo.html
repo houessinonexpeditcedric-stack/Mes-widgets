@@ -320,8 +320,8 @@ input,select,textarea{background:rgba(255,255,255,.62);border-color:rgba(255,255
 .tw,.pcard,.reslk,.hp-t,.h-form,details,input,select,textarea{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.4),0 4px 14px rgba(23,110,106,.07)}
 .tw,.pcard,.hp-t,.h-form,details{background-color:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border-color:rgba(255,255,255,.7)}
 .side nav{position:relative}.side nav a{position:relative;z-index:1}
-.side nav.ng a.on,.side nav.ng a:hover,.side nav.ng a:active{background:transparent;transform:none;padding-left:.8rem}
-.navglass{position:absolute;left:.6rem;right:.6rem;top:0;height:0;border-radius:11px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.74));-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 2px 0 #fff,inset 0 -2px 3px rgba(255,255,255,.6),inset 2px 0 2px rgba(255,255,255,.6);transition:top .55s cubic-bezier(.4,0,.2,1),height .55s cubic-bezier(.4,0,.2,1)}
+.side nav a,.side nav a:hover,.side nav a:active{transform:none;padding-left:.8rem}
+.side nav a.on{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.74));-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:0 6px 18px rgba(0,0,0,.16),inset 0 2px 0 #fff,inset 0 -2px 3px rgba(255,255,255,.6),inset 2px 0 2px rgba(255,255,255,.6);color:var(--p)}
 .btn{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%);box-shadow:0 6px 16px rgba(23,110,106,.22),inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 1px rgba(0,0,0,.08);border:1px solid rgba(255,255,255,.55)}
 .btn.sec{background-color:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);box-shadow:0 4px 12px rgba(23,110,106,.12),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.8)}
 .btn:active{transform:scale(.97)}
@@ -956,15 +956,6 @@ function setShell(app,html){
   old.className=ns.className;sh.className=nsh.className;
   [...sh.children].forEach(c=>{if(c!==old)c.remove()});[...nsh.children].forEach(c=>{if(c!==ns)sh.append(c)});
 }
-document.addEventListener('pointerdown',e=>{const a=e.target.closest&&e.target.closest('.side nav a'),g=document.querySelector('.navglass');if(!a||!g||NOANIM())return;g.style.top=a.offsetTop+'px';g.style.height=a.offsetHeight+'px'});
-function navGlass(){
-  const nv=document.querySelector('.side nav'),on=nv&&nv.querySelector('a.on');if(!nv||!on||!on.offsetHeight)return;
-  const t=on.offsetTop,h=on.offsetHeight;let g=window._ngEl,anim=!!g&&!NOANIM();
-  if(!g){g=document.createElement('div');g.className='navglass';g.style.transition='none';g.style.top=t+'px';g.style.height=h+'px';anim=false}
-  if(g.parentNode!==nv)nv.prepend(g);nv.classList.add('ng');window._ngEl=g;
-  if(anim){g.style.transition='';g.getBoundingClientRect();g.style.top=t+'px';g.style.height=h+'px'}
-  else{g.style.transition='none';g.style.top=t+'px';g.style.height=h+'px';g.getBoundingClientRect();g.style.transition=''}
-}
 async function render(){
   if(!db)return; // la base n'est pas encore chargée : le premier affichage se fera à la fin du chargement
   const route=(location.hash.replace(/^#/,'')||'');
@@ -993,7 +984,7 @@ async function render(){
   if(!route.endsWith('-messages'))ui.mthread=null;
   const body=withResume(pages[route](u),route===home(u.role)?resumeCard(u):''),TC=taskCounts(u),TT=Object.values(TC).reduce((a,x)=>a+x.n,0);
   setWm();const same=ui._rt===route,winY=same?window.scrollY:0,twTop=same?[...document.querySelectorAll('.tw')].map(x=>[x.scrollTop,x.scrollLeft]):[];ui._rt=route;
-  window._ngEl=document.querySelector('.navglass')||window._ngEl;
+  
   const navTop=(document.querySelector('.side nav')||{}).scrollTop||0,cvTop=(document.querySelector('.cvl')||{}).scrollTop||0;
   setShell(app,`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
    <nav>${navOf(u).map(n=>{const k=TC[n[0]];return `<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}${k?`<span class="nb" title="${esc(k.t.join(' · '))}">${k.n}</span>`:''}</a>`}).join('')}</nav>
@@ -1005,7 +996,6 @@ async function render(){
   if(same){document.querySelectorAll('.tw').forEach((x,i)=>{if(twTop[i]){x.scrollTop=twTop[i][0];x.scrollLeft=twTop[i][1]}});if(winY)window.scrollTo(0,winY)}
   const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
   const cl=document.querySelector('.cvl');if(cl)cl.scrollTop=cvTop;
-  navGlass();
   const nv=document.querySelector('.side nav');if(nv){nv.scrollTop=navTop;const on=nv.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),q=nv.getBoundingClientRect();if(r.bottom>q.bottom||r.top<q.top)nv.scrollTop+=r.top-q.top-(q.height-r.height)/2}}
 }
 window.addEventListener('hashchange',()=>{ui.open=false;if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
