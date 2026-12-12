@@ -320,7 +320,7 @@ input,select,textarea{background:rgba(255,255,255,.62);border-color:rgba(255,255
 .tw,.pcard,.reslk,.hp-t,.h-form,details,input,select,textarea{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.4),0 4px 14px rgba(23,110,106,.07)}
 .tw,.pcard,.hp-t,.h-form,details{background-color:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border-color:rgba(255,255,255,.7)}
 .side nav{position:relative}.side nav a{position:relative;z-index:1}
-.side nav.ng a.on{background:transparent}
+.side nav.ng a.on,.side nav.ng a:hover,.side nav.ng a:active{background:transparent;transform:none;padding-left:.8rem}
 .navglass{position:absolute;left:.6rem;right:.6rem;top:0;height:0;border-radius:11px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.74));-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 2px 0 #fff,inset 0 -2px 3px rgba(255,255,255,.6),inset 2px 0 2px rgba(255,255,255,.6);transition:top .55s cubic-bezier(.4,0,.2,1),height .55s cubic-bezier(.4,0,.2,1)}
 .btn{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%);box-shadow:0 6px 16px rgba(23,110,106,.22),inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 1px rgba(0,0,0,.08);border:1px solid rgba(255,255,255,.55)}
 .btn.sec{background-color:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);box-shadow:0 4px 12px rgba(23,110,106,.12),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.8)}
@@ -466,13 +466,13 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(57,170,166,.28
 .hp-band .h-ghost{margin-left:.5rem}
 
 /* animations */
-@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pgIn{from{opacity:.45;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes nbar{0%{left:-40%;width:40%}60%{left:30%;width:60%}100%{left:100%;width:30%}}
-.pg-in .page>*{animation:pgIn .38s cubic-bezier(.2,.7,.2,1) both}
+.pg-in .page>*{animation:pgIn .3s cubic-bezier(.2,.7,.2,1) both}
 .pg-in .page>*:nth-child(2){animation-delay:.04s}.pg-in .page>*:nth-child(3){animation-delay:.08s}.pg-in .page>*:nth-child(4){animation-delay:.12s}.pg-in .page>*:nth-child(5){animation-delay:.16s}.pg-in .page>*:nth-child(n+6){animation-delay:.2s}
 #modal.open{animation:fadeIn .18s ease-out}#modal.open .box{animation:popIn .24s cubic-bezier(.2,.7,.2,1)}
 #app>*:not(.shell):not(.splash){animation:fadeIn .35s ease-out}
@@ -944,11 +944,24 @@ function animIn(){
     document.querySelectorAll('.page>.card,.page>div>.card').forEach(c=>{if(c.getBoundingClientRect().top>H*.9){c.classList.add('rv');io.observe(c)}})}
 }
 /* Pastille en verre qui glisse d'une rubrique à l'autre dans le menu de gauche */
+/* Le menu de gauche n'est plus reconstruit à chaque page (plus de clignotement) : on garde le même et on met à jour seulement son contenu */
+function setShell(app,html){
+  const sh=app.firstElementChild,old=sh&&sh.classList.contains('shell')&&app.children.length===1?sh.querySelector(':scope > .side'):null;
+  if(!old){app.innerHTML=html;return}
+  const t=document.createElement('div');t.innerHTML=html;const nsh=t.firstElementChild,ns=nsh&&nsh.querySelector(':scope > .side');
+  const oa=old.querySelectorAll('nav a'),na=ns?ns.querySelectorAll('nav a'):[];
+  if(!ns||t.children.length!==1||oa.length!==na.length||[...oa].some((a,i)=>a.getAttribute('href')!==na[i].getAttribute('href'))){app.innerHTML=html;return}
+  oa.forEach((a,i)=>{a.className=na[i].className;if(a.innerHTML!==na[i].innerHTML)a.innerHTML=na[i].innerHTML});
+  ['.brand','.who'].forEach(k=>{const o=old.querySelector(k),n=ns.querySelector(k);if(o&&n&&o.innerHTML!==n.innerHTML)o.innerHTML=n.innerHTML});
+  old.className=ns.className;sh.className=nsh.className;
+  [...sh.children].forEach(c=>{if(c!==old)c.remove()});[...nsh.children].forEach(c=>{if(c!==ns)sh.append(c)});
+}
+document.addEventListener('pointerdown',e=>{const a=e.target.closest&&e.target.closest('.side nav a'),g=document.querySelector('.navglass');if(!a||!g||NOANIM())return;g.style.top=a.offsetTop+'px';g.style.height=a.offsetHeight+'px'});
 function navGlass(){
   const nv=document.querySelector('.side nav'),on=nv&&nv.querySelector('a.on');if(!nv||!on||!on.offsetHeight)return;
   const t=on.offsetTop,h=on.offsetHeight;let g=window._ngEl,anim=!!g&&!NOANIM();
   if(!g){g=document.createElement('div');g.className='navglass';g.style.transition='none';g.style.top=t+'px';g.style.height=h+'px';anim=false}
-  nv.prepend(g);nv.classList.add('ng');window._ngEl=g;
+  if(g.parentNode!==nv)nv.prepend(g);nv.classList.add('ng');window._ngEl=g;
   if(anim){g.style.transition='';g.getBoundingClientRect();g.style.top=t+'px';g.style.height=h+'px'}
   else{g.style.transition='none';g.style.top=t+'px';g.style.height=h+'px';g.getBoundingClientRect();g.style.transition=''}
 }
@@ -982,12 +995,12 @@ async function render(){
   setWm();const same=ui._rt===route,winY=same?window.scrollY:0,twTop=same?[...document.querySelectorAll('.tw')].map(x=>[x.scrollTop,x.scrollLeft]):[];ui._rt=route;
   window._ngEl=document.querySelector('.navglass')||window._ngEl;
   const navTop=(document.querySelector('.side nav')||{}).scrollTop||0,cvTop=(document.querySelector('.cvl')||{}).scrollTop||0;
-  app.innerHTML=`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
+  setShell(app,`<div class="shell"><aside class="side ${ui.open?'open':''}"><div class="brand">${logo('logo')}<span>${APP}</span></div>
    <nav>${navOf(u).map(n=>{const k=TC[n[0]];return `<a href="#${n[0]}" class="${n[0]===route?'on':''}">${n[1]}${k?`<span class="nb" title="${esc(k.t.join(' · '))}">${k.n}</span>`:''}</a>`}).join('')}</nav>
    <div class="who"><a href="#${PREFIX[u.role]}profil" title="Mon profil" style="color:inherit;text-decoration:none">${avatar(u)}<b>${esc(u.nom)}</b></a><br><span class="rchip ${u.role}">${ROLES[u.role]}</span>${(u.service||u.fonction)&&(u.service||u.fonction)!==ROLES[u.role]&&(u.service||u.fonction)!=='Direction'?`<br><small style="color:#a8dcd9">${esc(u.service||u.fonction)}</small>`:''}
    <button class="btn sm" data-act="logout">Se déconnecter</button></div></aside>
    <div class="scrim ${ui.open?'open':''}" data-act="menu"></div>
-   <div class="main"><div class="bellbar">${srBtn()}${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${srBtn('mb')}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`;
+   <div class="main"><div class="bellbar">${srBtn()}${bellBtn(u)}</div><div class="mbar"><button data-act="menu" aria-label="Menu">☰</button>${APP} <span class="rchip ${u.role}">${ROLES[u.role]}</span>${TT?`<span class="nb" title="Tâches à traiter">${TT}</span>`:''}${srBtn('mb')}${bellBtn(u,'mb')}</div>${bellPanel(u)}<div class="page">${installBanner(u)}${body}</div></div></div>`);
   {const sh=document.querySelector('.shell');if(sh&&!same){sh.classList.add('pg-in');setTimeout(()=>sh.classList.remove('pg-in'),1400);animIn()}else if(sh&&ui.soft&&!NOANIM()){sh.classList.add('pg-soft');setTimeout(()=>sh.classList.remove('pg-soft'),700);animIn()}}
   if(same){document.querySelectorAll('.tw').forEach((x,i)=>{if(twTop[i]){x.scrollTop=twTop[i][0];x.scrollLeft=twTop[i][1]}});if(winY)window.scrollTo(0,winY)}
   const cm=document.querySelector('.chm');if(cm)cm.scrollTop=cm.scrollHeight;
