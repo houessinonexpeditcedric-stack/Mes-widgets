@@ -1446,7 +1446,7 @@ function drawRel(doc,A,d){
 const assidMention=t=>t>=95?'Assiduité exemplaire':t>=85?'Assiduité très satisfaisante':t>=70?'Assiduité satisfaisante':'';
 function drawCertif(doc,A,c){
   const W=doc.W,st=c.stats,t=st.tauxJ!=null?st.tauxJ:st.taux,cx=W/2,sc=S();
-  doc.rect(8,8,W-16,doc.H-16,{stroke:'#176e6a',lw:1.4});doc.rect(11,11,W-22,doc.H-22,{stroke:'#b8963c',lw:.4});
+  doc.rect(8,8,W-16,doc.H-26.2,{stroke:'#176e6a',lw:1.4});
   if(A.logoDoc){const h=14,w=Math.min(70,h*A.logoDoc.ratio);doc.image(A.logoDoc,cx-w/2,16,w,w/A.logoDoc.ratio)}
   else doc.text(sc.nom||'',cx,24,{size:13,bold:true,color:'#176e6a',align:'c'});
   doc.text("CERTIFICAT D'ASSIDUITÉ",cx,52,{size:30,bold:true,color:'#8a6d1f',align:'c'});
