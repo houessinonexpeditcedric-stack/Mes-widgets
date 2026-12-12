@@ -805,7 +805,7 @@ async function pull(){
   ks.forEach((k,i)=>colls[k].load(res[i]));
   if(!ks.includes('log'))db.log=[];
   if(!ks.includes('codes'))db.codes=[];
-  normalize();takeSnap();lastPull=Date.now();try{await pullInbox()}catch(e){}try{await pullPres()}catch(e){}try{await pullEmis()}catch(e){}
+  normalize();takeSnap();lastPull=Date.now();try{await pullInbox()}catch(e){}try{await pullPres()}catch(e){}try{await pullJustifs()}catch(e){}try{await pullEmis()}catch(e){}
   return{ok:1};
 }
 function resetData(){['users','modules','evals','apps','codes','archives','docs','cours','seances','log','inbox','appels','emarg','docsEmis'].forEach(k=>db[k]=[]);snap={};dirty=false}
@@ -831,7 +831,7 @@ window.addEventListener('beforeunload',e=>{if(SB&&(dirty||pushing)){e.preventDef
 
 function save(){if(SB)return markDirty();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 function normalize(){
-  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.inbox)db.inbox=[];if(!db.appels)db.appels=[];if(!db.docsEmis)db.docsEmis=[];if(!db.emarg)db.emarg=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
+  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.inbox)db.inbox=[];if(!db.appels)db.appels=[];if(!db.docsEmis)db.docsEmis=[];if(!db.emarg)db.emarg=[];if(!db.justifs)db.justifs=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
 }
 async function sbRecovery(){
   const h=location.hash;
@@ -891,7 +891,7 @@ const NAV={
   rh:[['rh-personnel','Personnel'],['rh-attestations','Attestations'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
   commercial:[['com-etudiants','Étudiants & inscriptions'],['com-dossiers','Tous les dossiers'],['com-attestations','Attestations'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-attestations','Attestations'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-dossiers','Tous les dossiers'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-dossiers','Tous les dossiers'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -938,7 +938,7 @@ async function render(){
   const pages={'app-tableau':pgDash,'app-notes':pgMyNotes,'app-releve':pgMyReleve,'app-documents':pgDocs,'app-profil':pgProfile,
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'adm-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
-  pages['adm-journal']=pgJournal;pages['adm-dossiers']=pages['com-dossiers']=pgDossiers;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
+  pages['adm-journal']=pgJournal;pages['adm-justifs']=pgJustifs;pages['adm-dossiers']=pages['com-dossiers']=pgDossiers;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib});['rh','com','aut'].forEach(x=>{pages[x+'-attestations']=pgAtt;pages[x+'-signature']=pgSign});['app','for','adm','rh','com','aut'].forEach(x=>{pages[x+'-planning']=pgPlanning;pages[x+'-messages']=pgMessages});['app','for','adm'].forEach(x=>pages[x+'-presence']=pgPresence);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;ui.res=undefined;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
@@ -1442,6 +1442,27 @@ function drawRel(doc,A,d){
   doc.rect(15,y,86,10,{stroke:ok?'#157f3b':'#c76a00',lw:.8});
   doc.text(ok?'Validé par l\'établissement':'En attente de validation',58,y+6.6,{size:10.5,bold:true,color:ok?'#157f3b':'#c76a00',align:'c'});
   pdfSignature(doc,A,y+16);
+}
+function drawAssid(doc,A,c){
+  let y=pdfHeader(doc,A,"Attestation d'assiduité",'Du '+fmtDate(c.du)+' au '+fmtDate(c.au));
+  y+=8;doc.wrap(c.intro,doc.W-30,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=5;
+  doc.text(c.nom,doc.W/2,y,{size:17,bold:true,align:'c',color:'#176e6a'});y+=9;
+  doc.wrap('inscrit(e) en '+[c.groupe,c.annee,c.mode].filter(Boolean).join(' - ')+", présente le bilan d'assiduité suivant, établi à partir des appels de présence du "+fmtDate(c.du)+' au '+fmtDate(c.au)+' :',doc.W-30,10.5,false).forEach(l=>{doc.text(l,15,y,{size:10.5});y+=5.8});y+=4;
+  const st=c.stats;
+  y=pdfTable(doc,15,y,[{w:110},{w:70,align:'r'}],['Bilan','Résultat'],[
+    ['Séances avec appel de présence',{t:String(st.seances),bold:true}],
+    ['Présences',{t:st.presents+' ('+st.taux+' %)',bold:true,color:'#157f3b'}],
+    ['dont arrivées en retard',{t:String(st.retards)}],
+    ['Absences',{t:String(st.absences),bold:true,color:st.absences?'#b42318':undefined}],
+    ['dont absences justifiées',{t:String(st.justifiees)}],
+    {cells:['dont absences non justifiées',String(st.absences-st.justifiees)],bold:true,bg:'#e2f3f2'}]);
+  y+=6;
+  if((c.modules||[]).length){doc.text('Détail par module',15,y,{size:10.5,bold:true});y+=3;
+    y=pdfTable(doc,15,y,[{w:80},{w:25,align:'r'},{w:25,align:'r'},{w:25,align:'r'},{w:25,align:'r'}],['Module','Séances','Présences','Retards','Absences'],c.modules.map(m=>[m.nom,String(m.seances),String(m.presents),String(m.retards),String(m.absences)]));y+=6}
+  if((c.detail||[]).length){doc.text('Absences et retards',15,y,{size:10.5,bold:true});y+=3;
+    y=pdfTable(doc,15,y,[{w:28},{w:28},{w:70},{w:54}],['Date','Horaire','Module','Situation'],c.detail.map(d=>[fmtDate(d.date),(d.debut||'')+(d.fin?' - '+d.fin:''),d.module,d.etat]));
+    if(c.plus)doc.text('… et '+c.plus+' autre(s) ligne(s) non reprises ici.',15,y+5,{size:9,color:'#667085'});y+=8}
+  pdfSignature(doc,A,y+4);
 }
 const attSnap=u=>({nom:u.nom,naissance:u.naissance||'',ay:curAy(),intro:attIntro(),body:attBody(u,false),end:ATT_END});
 function drawAttSnap(doc,A,t){
@@ -2081,6 +2102,18 @@ function pgCours(u){
   ${mods.map(m=>{const l=db.cours.filter(c=>c.moduleId===m.id);if(stu&&!l.length)return '';return `<div class="card"><h2>${esc(m.nom)} <small class="muted">${esc((byId(db.users,m.formateurId)||{}).nom||'')}${m.annee?' · '+esc(m.annee):''}${mForms(m).length?' · '+esc(mForms(m).join(', ')):''}</small></h2>${l.length?`<div class="tw"><table class="vt"><tr><th>Cours</th><th>Type / taille</th><th>Ajouté le</th><th></th></tr>${l.map(row).join('')}</table></div>`:'<p class="muted">Aucun cours déposé pour ce module.</p>'}</div>`}).join('')||'<div class="card muted">Aucun cours disponible pour le moment.</div>'}`;
 }
 
+
+function pgJustifs(u){
+  const l=(db.justifs||[]).slice().sort((a,b)=>a.created_at<b.created_at?1:-1),att=l.filter(j=>j.statut==='attente'),done=l.filter(j=>j.statut!=='attente').slice(0,60);
+  const md=j=>(byId(db.modules,j.module_id)||{}).nom||'Module';
+  const tag=j=>j.statut==='accepte'?'<span class="tag actif">Acceptée</span>':'<span class="tag refuse">Refusée</span>';
+  const file=j=>(j.file_name||j.file_type)?`<button class="btn sm sec" data-act="justifView" data-id="${esc(j.id)}">Voir le justificatif</button>`:'<span class="muted">Aucun fichier</span>';
+  return banner(u,"Justificatifs d'absence")+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
+  ${ui.justOff?`<div class="err">Les justificatifs ne sont pas encore activés sur le serveur (script <code>justificatifs.sql</code> à exécuter dans Supabase).</div>`:''}
+  <div class="card"><h2>À examiner <small class="muted">(${att.length})</small></h2><p class="muted">Un étudiant absent a joint un papier ou une photo. Acceptez pour que l'absence soit comptée « justifiée ». Les enseignants ne voient jamais le document.</p>
+  ${att.length?`<div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Séance</th><th>Motif</th><th>Justificatif</th><th></th></tr>${att.map(j=>`<tr><td><b>${esc(j.user_nom)}</b><br><small class="muted">envoyé le ${esc(fmtDate((j.created_at||'').slice(0,10)))}</small></td><td>${esc(fmtDate(j.date))}<br><small class="muted">${esc(md(j))}</small></td><td>${esc(j.motif||'')}${j.commentaire?`<br><small class="muted">${esc(j.commentaire)}</small>`:''}</td><td>${file(j)}</td><td class="actions"><button class="btn sm ok" data-act="justifDec" data-id="${esc(j.id)}" data-ok="1">Accepter</button> <button class="btn sm ko" data-act="justifDec" data-id="${esc(j.id)}" data-ok="0">Refuser</button></td></tr>`).join('')}</table></div>`:'<p class="muted" style="margin:0">Aucun justificatif en attente.</p>'}</div>
+  <div class="card"><h2>Décisions récentes</h2>${done.length?`<div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Séance</th><th>Motif</th><th>Décision</th><th></th></tr>${done.map(j=>`<tr><td>${esc(j.user_nom)}</td><td>${esc(fmtDate(j.date))}<br><small class="muted">${esc(md(j))}</small></td><td>${esc(j.motif||'')}</td><td>${tag(j)}${j.reponse?`<br><small class="muted">${esc(j.reponse)}</small>`:''}${j.decide_par_nom?`<br><small class="muted">par ${esc(j.decide_par_nom)}</small>`:''}</td><td>${file(j)}</td></tr>`).join('')}</table></div>`:'<p class="muted" style="margin:0">Aucune décision pour le moment.</p>'}</div>`;
+}
 function pgJournal(u){
   const q=(ui.lq||'').toLowerCase(),all=(db.log||[]).slice().reverse().filter(x=>!q||(x.by+' '+x.act+' '+x.detail).toLowerCase().includes(q)),l=all.slice(0,300);
   return `<h1>Historique des actions</h1><div class="card"><div class="row"><div><input placeholder="Rechercher une personne, une action, un nom…" data-change="lq" value="${esc(ui.lq||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportLog">Exporter (Excel)</button></div></div>
@@ -2591,14 +2624,70 @@ async function presMark(a,uid,retard){
   const ex=emOf(a,uid);if(ex){ex.retard=retard||0;ex.manuel=true;ex.par_nom=u.nom}else db.emarg.push({appel_id:a.id,user_id:uid,role:'apprenant',nom:st.nom,signe_at:nowIso(),sig:null,retard:retard||0,manuel:true,par_nom:u.nom});
   logAct('Présence corrigée',st.nom+' · '+(m?m.nom:'')+' · '+fmtDate(a.date)+(retard?' (en retard, '+retard+' min)':' (présent)'));save();
 }
-/* Assiduité : séances dont la signature a été lancée, présences, retards, absences sur l'année en cours */
-function assidOf(aid,ay){
-  const u=byId(db.users,aid);if(!u)return null;const y=parseInt(ay||curAy(),10);if(!y)return null;const d0=y+'-08-01',d1=(y+1)+'-07-31';
-  let n=0,pr=0,re=0;
-  (db.appels||[]).forEach(a=>{if(a.date<d0||a.date>d1)return;if(appelOpen(a))return;const m=byId(db.modules,a.module_id);if(!m||!applies(m,u))return;const sea=byId(db.seances,a.seance_id);if(sea&&sea.annule)return;n++;const e=emOf(a,aid);if(e){pr++;if(e.retard>0)re++}});
-  if(!n)return null;return{seances:n,presents:pr,retards:re,absences:n-pr,taux:Math.round(pr/n*100)};
+/* Justificatifs d'absence : l'étudiant joint un papier ou une photo, la Direction accepte ou refuse */
+const MOTIFS=['Maladie','Rendez-vous médical','Transport (grève, panne)','Convocation officielle','Raison familiale','Entreprise / stage','Autre'];
+const justifOf=(appelId,uid)=>(db.justifs||[]).find(j=>j.appel_id===appelId&&j.user_id===uid);
+const justifOk=(appelId,uid)=>{const j=justifOf(appelId,uid);return !!j&&j.statut==='accepte'};
+async function pullJustifs(){
+  if(!SB||!tok)return;
+  try{db.justifs=await restAll('justifs','select=id,user_id,user_nom,appel_id,date,module_id,motif,commentaire,file_name,file_type,statut,reponse,decide_par_nom,created_at,decided_at&order=created_at.desc');ui.justOff=false}
+  catch(e){db.justifs=db.justifs||[];ui.justOff=true}
 }
-const assidTxt=a=>a?`${a.seances} séance(s) avec appel : ${a.presents} présence(s) (${a.taux} %), dont ${a.retards} retard(s) ; ${a.absences} absence(s).`:'';
+const readFileData=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(new Error('Lecture du fichier impossible'));r.readAsDataURL(f)});
+/* Les photos sont réduites avant l'envoi (≈ 300 à 800 Ko) ; les PDF sont gardés tels quels */
+async function justifFile(file){
+  if(!file)return null;
+  if(/^image\//.test(file.type)){
+    const url=URL.createObjectURL(file);
+    const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('Image illisible : essayez une photo JPEG ou PNG.'));i.src=url});
+    let mx=1600,q=.82,data='';
+    for(let t=0;t<7;t++){const sc=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',q);if(data.length*.75<=Math.min(FILEMAX,800000))break;mx*=.8;q=Math.max(.5,q-.06)}
+    URL.revokeObjectURL(url);
+    if(data.length*.75>FILEMAX)throw new Error('Cette image reste trop lourde ('+FILEMAXT+' maximum).');
+    return{name:file.name.replace(/\.[^.]+$/,'')+'.jpg',type:'image/jpeg',data};
+  }
+  if(file.type!=='application/pdf')throw new Error('Format non pris en charge : photo (JPEG, PNG) ou PDF.');
+  if(file.size>FILEMAX)throw new Error('Ce PDF dépasse '+FILEMAXT+'.');
+  return{name:file.name,type:'application/pdf',data:await readFileData(file)};
+}
+async function justifSubmit(a,motif,comment,file){
+  if(SB){await rpc('submit_justif',{p_appel:a.id,p_motif:motif,p_comment:comment||'',p_file_name:file?file.name:null,p_file_type:file?file.type:null,p_file_data:file?file.data:null});await pullJustifs();return}
+  const u=me(),m=byId(db.modules,a.module_id);
+  if(u.role!=='apprenant'||!m||!applies(m,u))throw mkErr('Action non autorisée');
+  if(emOf(a,u.id))throw mkErr('Vous avez signé cette séance');
+  if(appelOpen(a))throw mkErr('La signature est encore ouverte');
+  const j=justifOf(a.id,u.id);if(j&&j.statut!=='refuse')throw mkErr('Une demande existe déjà pour cette séance');
+  const rec={id:j?j.id:uid(),user_id:u.id,user_nom:u.nom,appel_id:a.id,date:a.date,module_id:a.module_id,motif,commentaire:comment||'',file_name:file?file.name:'',file_type:file?file.type:'',file_data:file?file.data:'',statut:'attente',reponse:'',created_at:nowIso()};
+  db.justifs=db.justifs||[];if(j)Object.assign(j,rec);else db.justifs.push(rec);
+  demoNotify(db.users.filter(x=>x.role==='admin'),'justif',rec.id,"Justificatif d'absence",u.nom+' — '+(m.nom||''),'adm-justifs');save();
+}
+async function justifDecide(j,ok,rep){
+  if(SB){await rpc('decide_justif',{p_id:j.id,p_ok:!!ok,p_reponse:rep||''});await pullJustifs();return}
+  const u=me();if(u.role!=='admin')throw mkErr('Action non autorisée');
+  j.statut=ok?'accepte':'refuse';j.reponse=rep||'';j.decide_par_nom=u.nom;j.decided_at=nowIso();
+  logAct(ok?'Absence justifiée':'Justificatif refusé',j.user_nom+' · '+fmtDate(j.date));
+  demoNotify([byId(db.users,j.user_id)],'justif',j.id,ok?'Absence justifiée':'Justificatif refusé',(ok?'Votre absence du ':'Votre justificatif du ')+fmtDate(j.date)+(ok?' est justifiée.':' a été refusé.'),'app-presence');save();
+}
+async function justifFileOf(j){if(j.file_data)return j.file_data;if(SB){const r=await rest('justifs?id=eq.'+encodeURIComponent(j.id)+'&select=file_data');return r&&r[0]?r[0].file_data||'':''}return ''}
+const absTag=(a,x)=>{const j=justifOf(a.id,x.id);return j&&j.statut==='accepte'?'<span class="tag actif">Absence justifiée</span>':j&&j.statut==='attente'?'<span class="tag en_attente">Justificatif en attente</span>':'<span class="tag refuse">Absent</span>'};
+const justifBadge=(a,u)=>{const j=justifOf(a.id,u.id);
+  if(!j||j.statut==='refuse')return `${j?`<span class="tag refuse">Justificatif refusé</span>${j.reponse?` <small class="muted">${esc(j.reponse)}</small>`:''} `:''}<button class="btn sm sec" data-act="justifOpen" data-id="${esc(a.id)}">📎 ${j?'Renvoyer un justificatif':'Justifier mon absence'}</button>`;
+  if(j.statut==='attente')return '<span class="tag en_attente">⏳ Justificatif envoyé, en attente d\'examen</span>';
+  return `<span class="tag actif">✓ Absence justifiée</span>${j.reponse?` <small class="muted">${esc(j.reponse)}</small>`:''}`};
+
+/* Assiduité : séances dont la signature a été lancée, présences, retards, absences (période au choix) */
+function assidCalc(aid,du,au){
+  const u=byId(db.users,aid);if(!u)return null;const rows=[];
+  (db.appels||[]).forEach(a=>{if(a.date<du||a.date>au||appelOpen(a))return;const m=byId(db.modules,a.module_id);if(!m||!applies(m,u))return;const sea=byId(db.seances,a.seance_id);if(sea&&sea.annule)return;
+    const e=emOf(a,aid);rows.push({a,m,e,j:!e&&justifOk(a.id,aid)})});
+  if(!rows.length)return null;
+  const n=rows.length,pr=rows.filter(r=>r.e).length,re=rows.filter(r=>r.e&&r.e.retard>0).length,ju=rows.filter(r=>r.j).length;
+  const mods={};rows.forEach(r=>{const k=r.m.nom,o=mods[k]||(mods[k]={nom:k,seances:0,presents:0,retards:0,absences:0});o.seances++;if(r.e){o.presents++;if(r.e.retard>0)o.retards++}else o.absences++});
+  const detail=rows.filter(r=>!r.e||r.e.retard>0).sort((x,y)=>x.a.date<y.a.date?-1:1).map(r=>({date:r.a.date,debut:r.a.debut||'',fin:r.a.fin||'',module:r.m.nom,etat:r.e?'Retard ('+r.e.retard+' min)':r.j?'Absence justifiée':'Absence non justifiée'}));
+  return{stats:{seances:n,presents:pr,retards:re,absences:n-pr,justifiees:ju,taux:Math.round(pr/n*100)},modules:Object.values(mods),detail};
+}
+function assidOf(aid,ay){const y=parseInt(ay||curAy(),10);if(!y)return null;const c=assidCalc(aid,y+'-08-01',(y+1)+'-07-31');return c?c.stats:null}
+const assidTxt=a=>a?`${a.seances} séance(s) avec appel : ${a.presents} présence(s) (${a.taux} %), dont ${a.retards} retard(s) ; ${a.absences} absence(s)${a.justifiees?' dont '+a.justifiees+' justifiée(s)':''}.`:'';
 const presSig=()=>(db.appels||[]).map(a=>a.id+(appelOpen(a)?'o':'c')+(a.ferme_at||'')+a.expire_at).join()+'|'+(db.emarg||[]).length;
 let presLast='',presBusy=false;
 async function pollPres(){
@@ -2611,7 +2700,7 @@ async function pollPres(){
   }catch(e){}finally{presBusy=false}
 }
 setInterval(pollPres,6000);
-window.addEventListener('hashchange',()=>{if(/-presence$/.test(location.hash))setTimeout(pollPres,50)});
+window.addEventListener('hashchange',()=>{if(/-presence$/.test(location.hash))setTimeout(pollPres,50);if(SB&&/-(justifs|presence)$/.test(location.hash))pullJustifs().then(()=>{if(/-justifs$/.test(location.hash)&&!$('#modal').classList.contains('open'))render()}).catch(()=>{})});
 function presCard(s,u){
   const m=modOf(s)||{nom:'Module supprimé'},a=appelOf(s),open=appelOpen(a),stu=u.role==='apprenant';
   const mine=emOf(a,u.id),ts=a&&(db.emarg||[]).find(e=>e.appel_id===a.id&&e.role==='formateur'),canMark=!!a&&(u.role==='admin'||(u.role==='formateur'&&m.formateurId===u.id));
@@ -2621,7 +2710,7 @@ function presCard(s,u){
   else if(stu){
     body=mine?`<div class="pst"><span class="tag actif">✓ Présence ${mine.manuel?'validée par '+esc(mine.par_nom||'l\'équipe'):'signée à '+hhmm(mine.signe_at)}</span>${mine.retard>0?`<span class="tag en_attente">⏱ En retard (${mine.retard} min)</span>`:''}${sigImg(mine,38)}</div>`
       :open?`<div class="pst"><button class="btn cta bigsign" data-act="presSign" data-id="${esc(a.id)}">✍️ Je signe ma présence</button><small class="muted">Ouverte jusqu'à ${hhmm(a.expire_at)}</small></div>`
-      :a?`<div class="pst"><span class="tag refuse">Non signée — la signature est clôturée</span></div>`
+      :a?`<div class="pst"><span class="tag refuse">Non signée — la signature est clôturée</span>${justifBadge(a,u)}</div>`
       :`<div class="pst"><span class="muted">En attente : l'enseignant ou la Direction doit lancer la signature.</span></div>`;
   }else{
     const ro=rosterOf(s),sg=a?ro.filter(x=>emOf(a,x.id)):[];
@@ -2629,7 +2718,7 @@ function presCard(s,u){
     body=`<div class="pst">${a?`<span class="tag">Enseignant : ${ts?'✓ signé à '+hhmm(ts.signe_at):'en attente'}</span>${sigImg(ts,30)}<span class="tag">${sg.length} / ${ro.length} étudiant(s)</span>${valid}`:'<span class="muted">La signature n\'a pas été lancée.</span>'}</div>
     <div class="pst">${presCanLaunch(u,s)&&!open?`<select id="pm-${esc(s.id)}" style="width:auto" aria-label="Durée de la signature"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option></select><button class="btn" data-act="presLaunch" data-id="${esc(s.id)}">${a?'Relancer la signature':'Lancer la signature'}</button>`:''}
     ${open?`${u.role==='formateur'&&!mine?`<button class="btn cta" data-act="presSign" data-id="${esc(a.id)}">✍️ Je signe ma présence</button>`:''}<button class="btn sec" data-act="presClose" data-id="${esc(a.id)}">Clôturer</button><small class="muted">Ouverte jusqu'à ${hhmm(a.expire_at)}${a.par_nom?' · lancée par '+esc(a.par_nom):''}</small>`:''}</div>
-    ${a&&ro.length?`<details style="margin-top:.5rem"><summary>Liste des étudiants</summary><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Signature</th>${canMark?'<th></th>':''}</tr>${ro.map(x=>{const e=emOf(a,x.id);return `<tr><td>${esc(x.nom)}</td><td>${e?'<span class="tag actif">✓ '+hhmm(e.signe_at)+(e.manuel?' (ajouté)':'')+'</span> '+(e.retard>0?'<span class="tag en_attente">⏱ '+e.retard+' min</span> ':'')+sigImg(e,30):open?'<span class="muted">en attente</span>':'<span class="tag refuse">Absent</span>'}</td>${canMark?`<td class="actions">${!e?`<button class="btn sm" data-act="presMark" data-id="${esc(a.id)}" data-u="${esc(x.id)}" data-r="0">Marquer présent</button> <button class="btn sm sec" data-act="presMark" data-id="${esc(a.id)}" data-u="${esc(x.id)}" data-r="1">En retard</button>`:''}</td>`:''}</tr>`}).join('')}</table></div></details>`:''}`;
+    ${a&&ro.length?`<details style="margin-top:.5rem"><summary>Liste des étudiants</summary><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Signature</th>${canMark?'<th></th>':''}</tr>${ro.map(x=>{const e=emOf(a,x.id);return `<tr><td>${esc(x.nom)}</td><td>${e?'<span class="tag actif">✓ '+hhmm(e.signe_at)+(e.manuel?' (ajouté)':'')+'</span> '+(e.retard>0?'<span class="tag en_attente">⏱ '+e.retard+' min</span> ':'')+sigImg(e,30):open?'<span class="muted">en attente</span>':absTag(a,x)}</td>${canMark?`<td class="actions">${!e?`<button class="btn sm" data-act="presMark" data-id="${esc(a.id)}" data-u="${esc(x.id)}" data-r="0">Marquer présent</button> <button class="btn sm sec" data-act="presMark" data-id="${esc(a.id)}" data-u="${esc(x.id)}" data-r="1">En retard</button>`:''}</td>`:''}</tr>`}).join('')}</table></div></details>`:''}`;
   }
   return `<div class="pcard ${open?'open':''}">${head}${body}</div>`;
 }
@@ -2683,7 +2772,7 @@ function pgPresence(u){
 
 
 /* ========== Documents officiels émis (relevés, attestations) : numéro, QR code, vérification publique ========== */
-const DOC_TYPES={releve:'Relevé de notes',attestation:"Attestation d'inscription"};
+const DOC_TYPES={releve:'Relevé de notes',attestation:"Attestation d'inscription",assiduite:"Attestation d'assiduité"};
 const verifUrl=id=>appUrl()+'#verifier/'+id;
 
 function sha256hex(str){
@@ -2709,8 +2798,8 @@ function resumeOf(d){
 }
 const fmtIso=iso=>iso?new Date(iso).toLocaleDateString('fr-FR'):'';
 const emisFor=(aid,type,pred)=>(db.docsEmis||[]).filter(x=>x.apprenant_id===aid&&x.type===type&&!x.annule&&(!pred||pred(x))).sort((a,b)=>a.emis_at<b.emis_at?1:-1)[0];
-const emisJob=d=>({title:DOC_TYPES[d.type],name:`${d.type==='releve'?'Releve':'Attestation'}_${fslug(d.nom)}_${d.numero}.pdf`,
-  draw:(doc,A)=>d.type==='releve'?drawRel(doc,A,d.contenu):drawAttSnap(doc,A,d.contenu),
+const emisJob=d=>({title:DOC_TYPES[d.type],name:`${d.type==='releve'?'Releve':d.type==='assiduite'?'Assiduite':'Attestation'}_${fslug(d.nom)}_${d.numero}.pdf`,
+  draw:(doc,A)=>d.type==='releve'?drawRel(doc,A,d.contenu):d.type==='assiduite'?drawAssid(doc,A,d.contenu):drawAttSnap(doc,A,d.contenu),
   opt:{verify:S().verifOff?null:{numero:d.numero,url:verifUrl(d.id),emp:empFmt(empOf(d))},date:fmtIso(d.emis_at)}});
 async function pullEmis(){
   if(!SB||!tok)return;
@@ -2741,7 +2830,7 @@ async function emitDoc0(sp){
   const u=me();
   if(SB){const r=await rpc('emettre_document',{p_apprenant:sp.apprenant,p_type:sp.type,p_contenu:sp.contenu});await pullEmis();return db.docsEmis.find(d=>d.id===r.id)}
   if(sp.type==='releve'&&u.role!=='admin')throw mkErr('Seule la Direction peut émettre un relevé de notes');
-  if(sp.type==='attestation'&&!['admin','rh','commercial','autre'].includes(u.role))throw mkErr('Action non autorisée');
+  if((sp.type==='attestation'||sp.type==='assiduite')&&!['admin','rh','commercial','autre'].includes(u.role))throw mkErr('Action non autorisée');
   const d=demoIssue(u,sp.apprenant,sp.type,sp.contenu,true);save();return d;
 }
 /* Démonstration uniquement : jeu de données plus riche (emploi du temps sur toute l'année, supports de cours) */
@@ -2805,7 +2894,7 @@ function pgDossiers(u){
   ${nf?`<p class="actions" style="margin-top:.6rem"><button class="btn sm sec" data-act="dfReset">Effacer les filtres (${nf})</button></p>`:''}</div>
   ${(()=>{const mq=l.filter(a=>!em(a,'attestation').some(x=>x.contenu&&x.contenu.ay===curAy()));return mq.length?`<div class="card"><p>${mq.length} étudiant(s) de cette liste n'ont pas encore d'attestation pour ${esc(curAy())}.</p><p class="actions"><button class="btn" data-act="attAll" data-ids="${esc(mq.map(a=>a.id).join(','))}">Émettre les ${mq.length} attestation(s) manquante(s)</button></p><p class="muted">Un seul fichier PDF est créé, avec une attestation par page, prête à imprimer. Utilisez les filtres pour choisir la classe.</p></div>`:''})()}
   ${l.length?`<div class="card"><p>✉️ Prévenir ces ${l.length} étudiant(s) par e-mail que leurs documents sont disponibles.</p><p class="actions"><button class="btn sec" data-act="mailEt" data-ids="${esc(l.map(a=>a.id).join(','))}">Envoyer un e-mail aux ${l.length} étudiant(s)</button></p><p class="muted">Une liste s'ouvre : un bouton par étudiant, pour envoyer à chacun son propre e-mail (avec son nom) contenant le lien vers « Mes documents ».</p></div>`:''}
-  <div class="card"><h2>${l.length} étudiant(s) <small class="muted">sur ${all.length}</small></h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'—')}${a.sexe?' · '+esc(a.sexe):''}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS,'stage')}</td><td>${dc(a,d=>isC(d)&&!isS(d),'alternance')}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button> <button class="btn sm sec" data-act="mailEt" data-ids="${a.id}" title="Prévenir par e-mail" aria-label="Prévenir par e-mail">✉️</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant ne correspond.</td></tr>'}</table></div></div>${modelesCard()}`;
+  <div class="card"><h2>${l.length} étudiant(s) <small class="muted">sur ${all.length}</small></h2><div class="tw"><table class="vt"><tr><th>Étudiant</th><th>Attestation d'inscription</th><th>Relevé de notes</th><th>Convention de stage</th><th>Contrat / alternance</th><th>Autres pièces</th><th></th></tr>${l.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><small class="muted">${esc(a.groupe||'—')} · ${esc(a.annee||'—')}${a.sexe?' · '+esc(a.sexe):''}</small></td><td>${emCell(a,'attestation')}</td><td>${emCell(a,'releve')}</td><td>${dc(a,isS,'stage')}</td><td>${dc(a,d=>isC(d)&&!isS(d),'alternance')}</td><td>${dc(a,d=>!isS(d)&&!isC(d))}</td><td class="actions"><button class="btn sm sec" data-act="dossier" data-id="${a.id}">Dossier</button> <button class="btn sm sec" data-act="mailEt" data-ids="${a.id}" title="Prévenir par e-mail" aria-label="Prévenir par e-mail">✉️</button>${['admin','rh','commercial','autre'].includes(u.role)?` <button class="btn sm sec" data-act="assidDoc" data-id="${a.id}" title="Attestation d'assiduité">Assiduité</button>`:''}</td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun étudiant ne correspond.</td></tr>'}</table></div></div>${modelesCard()}`;
 }
 function emisCard(u){
   const adm=u.role==='admin';let l=(db.docsEmis||[]).slice().sort((a,b)=>a.emis_at<b.emis_at?1:-1).filter(d=>adm||u.role==='apprenant'?true:d.emis_par===u.id),tot=l.length,q=(ui.eq||'').toLowerCase().trim();
@@ -3090,7 +3179,7 @@ function taskCounts(u){
   const today=isoD(new Date()),pend=(db.users||[]).filter(x=>x.statut==='en_attente');
   const sign=(db.docs||[]).filter(d=>isDos(d)&&d.statut==='À signer').length;
   if(u.role==='admin'){add('adm-utilisateurs',pend.length,'inscription(s) à traiter');add('adm-utilisateurs',sign,'document(s) à signer');
-    add('adm-validation',apprenants().filter(a=>!a.valide&&general(a.id)!=null).length,'relevé(s) à valider')}
+    add('adm-validation',apprenants().filter(a=>!a.valide&&general(a.id)!=null).length,'relevé(s) à valider');add('adm-justifs',(db.justifs||[]).filter(j=>j.statut==='attente').length,"justificatif(s) d'absence à examiner")}
   else if(u.role==='rh')add('rh-personnel',pend.filter(x=>canManage(u,x.demande||x.role)).length,'demande(s) du personnel');
   else if(u.role==='commercial'){add('com-etudiants',pend.filter(x=>canManage(u,x.demande||x.role)).length,'inscription(s) à traiter');add('com-etudiants',sign,'document(s) à signer')}
   else if(u.role==='formateur'){const ids=myMods(u).map(m=>m.id);add('for-saisie',db.evals.filter(e=>inCur(e)&&e.pub===false&&ids.includes(e.moduleId)).length,'note(s) en brouillon à publier');add('for-presence',presTodo(u),'signature(s) de présence à faire')}
@@ -3448,6 +3537,32 @@ const A={
   sigProfile(){sigOpen(null)},
   sigSaveGo(){if(_sg.n<=6)return;sigStore(sigData());closeModal();ui.msg='Votre signature est enregistrée sur cet appareil.';render()},
   sigDel(){sigStore('');ui.msg='Votre signature enregistrée a été supprimée.';render()},
+  justifOpen(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;const m=byId(db.modules,a.module_id)||{};
+    openModal(`<h2>📎 Justifier mon absence</h2><p class="muted">${esc(m.nom||'Séance')} · ${esc(fmtDate(a.date))}. Joignez une photo ou un PDF (certificat, convocation…). Seule la Direction pourra le voir.</p><div id="jErr" class="err" style="display:none"></div>
+    <label for="jm">Motif</label><select id="jm">${MOTIFS.map(x=>`<option>${esc(x)}</option>`).join('')}</select>
+    <label for="jf">Justificatif (photo ou PDF)</label><input type="file" id="jf" accept="image/*,application/pdf"><small class="muted">Les photos sont réduites automatiquement. PDF : ${FILEMAXT} maximum.</small>
+    <label for="jc">Précisions (facultatif)</label><textarea id="jc" rows="3" maxlength="500"></textarea>
+    <p class="actions"><button class="btn" id="jgo" data-act="justifGo" data-id="${esc(a.id)}">Envoyer à la Direction</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`)},
+  async justifGo(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;const err=m=>{const e=$('#jErr');if(e){e.textContent=m;e.style.display='block'}};
+    const f=($('#jf')||{}).files&&$('#jf').files[0],comment=(($('#jc')||{}).value||'').trim(),motif=($('#jm')||{}).value||'Autre';
+    if(!f&&!comment)return err('Joignez un justificatif ou expliquez la situation dans « Précisions ».');
+    const b=$('#jgo');if(b){b.disabled=true;b.textContent='Envoi…'}
+    try{const file=f?await justifFile(f):null;await justifSubmit(a,motif,comment,file);closeModal();ui.err='';ui.msg='Justificatif envoyé à la Direction. Vous serez prévenu de sa décision.';render()}
+    catch(e){if(b){b.disabled=false;b.textContent='Envoyer à la Direction'}err(e.msg||e.message||'Envoi impossible.')}},
+  async justifView(t){const j=(db.justifs||[]).find(x=>x.id===t.dataset.id);if(!j)return;toast('Ouverture du justificatif…');
+    try{const d=await justifFileOf(j);if(!d)return toast('Aucun fichier joint.');previewBlob(docBlob({data:d}),'Justificatif — '+j.user_nom,j.file_name||'justificatif')}catch(e){toast('Impossible d’ouvrir le justificatif.')}},
+  justifDec(t){const j=(db.justifs||[]).find(x=>x.id===t.dataset.id);if(!j)return;const ok=t.dataset.ok==='1';
+    openModal(`<h2>${ok?'Accepter':'Refuser'} le justificatif</h2><p class="muted">${esc(j.user_nom)} · ${esc(fmtDate(j.date))}. ${ok?"L'absence sera comptée « justifiée ».":"L'absence restera « non justifiée »."}</p><label for="jr">Remarque pour l'étudiant (facultatif)</label><textarea id="jr" rows="3" maxlength="300"></textarea><p class="actions"><button class="btn ${ok?'ok':'ko'}" data-act="justifDecGo" data-id="${esc(j.id)}" data-ok="${ok?1:0}">${ok?'Accepter':'Refuser'}</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`)},
+  async justifDecGo(t){const j=(db.justifs||[]).find(x=>x.id===t.dataset.id);if(!j)return;const ok=t.dataset.ok==='1',rep=(($('#jr')||{}).value||'').trim();closeModal();ui.err=ui.msg='';
+    try{await justifDecide(j,ok,rep);ui.msg=ok?'Absence justifiée.':'Justificatif refusé.'}catch(e){ui.err=e.msg||e.message||'Action impossible.'}render()},
+  assidDoc(t){const u=byId(db.users,t.dataset.id);if(!u)return;const y=parseInt(curAy(),10)||new Date().getFullYear();
+    openModal(`<h2>Attestation d'assiduité</h2><p class="muted">${esc(u.nom)}. Le document reprend les présences, retards et absences enregistrés par les appels de la période choisie. Il reçoit un numéro et un QR code.</p><div class="row"><div><label for="ad_du">Du</label><input type="date" id="ad_du" value="${y}-09-01"></div><div><label for="ad_au">Au</label><input type="date" id="ad_au" value="${isoD(new Date())}"></div></div><p class="actions"><button class="btn" data-act="assidGo" data-id="${esc(u.id)}">Émettre l'attestation</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`)},
+  async assidGo(t){const u=byId(db.users,t.dataset.id),m=me();if(!u||!['admin','rh','commercial','autre'].includes(m.role))return;const du=$('#ad_du').value,au=$('#ad_au').value;
+    if(!du||!au||du>au)return toast('Choisissez une période valide.');
+    const c=assidCalc(u.id,du,au);if(!c)return toast("Aucun appel de présence enregistré pour cet étudiant sur cette période.");
+    closeModal();toast('Création de l’attestation…');
+    try{const d=await emitDoc({type:'assiduite',apprenant:u.id,contenu:{nom:u.nom,groupe:u.groupe||'',annee:u.annee||'',mode:u.mode||'',ay:curAy(),du,au,intro:attIntro(),stats:c.stats,modules:c.modules,detail:c.detail.slice(0,60),plus:Math.max(0,c.detail.length-60)}});
+      render();A.emisView({dataset:{id:d.id}})}catch(e){toast(e.msg||e.message||'Émission impossible.')}},
   presMark(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id),st=byId(db.users,t.dataset.u);if(!a||!st)return;
     if(t.dataset.r==='1'){openModal(`<h2>${esc(st.nom)} est arrivé(e) en retard</h2><p class="muted">Indiquez le retard en minutes. La présence sera enregistrée avec la mention « en retard ».</p><label for="rtm">Retard (minutes)</label><input type="number" id="rtm" min="1" max="240" value="15" style="max-width:140px"><p class="actions"><button class="btn" data-act="presMarkGo" data-id="${esc(a.id)}" data-u="${esc(st.id)}">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`);return}
     ui.err=ui.msg='';presMark(a,st.id,0).then(()=>{ui.msg=st.nom+' est marqué(e) présent(e).';render()}).catch(e=>{ui.err=e.msg||e.message||'Action impossible.';render()})},
