@@ -31,6 +31,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--p2);border-color
 .row{display:flex;gap:.8rem;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
 .tw{overflow:auto;max-height:75vh}
 @supports not selector(::-webkit-scrollbar){.tw{scrollbar-color:var(--p) #e5ebf3}}
+.dsb{position:fixed;right:3px;top:64px;bottom:96px;width:20px;z-index:70;display:none;touch-action:none;background:rgba(15,23,42,.07);border-radius:10px}.dsb.on{display:block}.dsb i{position:absolute;left:3px;right:3px;top:0;min-height:56px;border-radius:8px;background:var(--p,#176e6a);opacity:.85;cursor:grab;box-shadow:0 0 0 2px rgba(255,255,255,.7)}.dsb i:active{cursor:grabbing;opacity:1}@media print{.dsb{display:none!important}}
 .tw::-webkit-scrollbar{height:16px;width:16px}.tw::-webkit-scrollbar-track{background:#e5ebf3;border-radius:8px}.tw::-webkit-scrollbar-thumb{background:var(--p);border-radius:8px;border:3px solid #e5ebf3}.tw::-webkit-scrollbar-corner{background:#e5ebf3}
 .tw th{position:sticky;top:0;z-index:1;background:#fff;box-shadow:0 1px 0 var(--bd)}
 table{width:100%;border-collapse:collapse}
@@ -867,6 +868,25 @@ async function refreshNow(){
   try{await pull();if(JSON.stringify(snap)!==before){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!$('#modal').classList.contains('open'))render()}}catch(e){}
 }
 setInterval(refreshNow,300000);
+/* Barre de défilement toujours visible à droite (utile sur tablette et téléphone, où la barre du navigateur disparaît) : on la glisse ou on clique dessus pour défiler la page */
+(function(){
+  const bar=document.createElement('div');bar.className='dsb';bar.setAttribute('aria-hidden','true');const th=document.createElement('i');bar.appendChild(th);document.body.appendChild(bar);
+  const de=document.documentElement,tall=()=>de.scrollHeight-de.clientHeight;
+  const native=()=>window.innerWidth-de.clientWidth>=8; /* barre classique déjà visible (ordinateur) : on n'ajoute rien */
+  function upd(){
+    const max=tall(),on=max>40&&!native()&&!document.body.classList.contains('mopen');bar.classList.toggle('on',on);if(!on)return;
+    const H=bar.clientHeight,h=Math.max(56,H*de.clientHeight/de.scrollHeight);th.style.height=h+'px';th.style.top=((H-h)*(window.scrollY/max))+'px';
+  }
+  let drag=null;
+  th.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();drag={y:e.clientY,s:window.scrollY};th.setPointerCapture(e.pointerId)});
+  th.addEventListener('pointermove',e=>{if(!drag)return;const H=bar.clientHeight,h=th.offsetHeight;window.scrollTo(0,drag.s+(e.clientY-drag.y)*tall()/Math.max(1,H-h))});
+  const end=()=>{drag=null};th.addEventListener('pointerup',end);th.addEventListener('pointercancel',end);
+  bar.addEventListener('pointerdown',e=>{if(e.target!==bar)return;const r=bar.getBoundingClientRect(),H=bar.clientHeight,h=th.offsetHeight;window.scrollTo(0,Math.min(1,Math.max(0,(e.clientY-r.top-h/2)/(H-h)))*tall())});
+  window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+  try{new ResizeObserver(upd).observe(document.body)}catch(e){}
+  setInterval(upd,1000);upd();
+})();
+
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPull>60000)refreshNow()});
 window.addEventListener('beforeunload',e=>{if(SB&&(dirty||pushing)){e.preventDefault();e.returnValue=''}});
 
