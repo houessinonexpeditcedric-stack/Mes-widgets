@@ -1497,7 +1497,8 @@ function drawRel(doc,A,d){
   const tc=d.ms.reduce((a,x)=>a+x.coef,0);
   const hasA=d.ms.some(x=>x.appr);
   y=pdfTable(doc,15,y,hasA?[{w:52},{w:24,align:'r'},{w:24,align:'r'},{w:80}]:[{w:112},{w:32,align:'r'},{w:36,align:'r'}],hasA?['Module','Coefficient','Note /20','Appréciation']:['Module','Coefficient','Note /20'],[
-    ...d.ms.map(x=>[x.nom,{t:num2(x.coef)},{t:num2(x.avg),bold:true,color:noteCol(x.avg)},...(hasA?[x.appr||'']:[])]),
+    ...d.ms.flatMap(x=>[[x.nom,{t:num2(x.coef)},{t:num2(x.avg),bold:true,color:noteCol(x.avg)},...(hasA?[x.appr||'']:[])],
+      ...((x.ev||[]).length>1||(x.ev||[]).length===1&&false?x.ev.map(e=>({cells:[{t:'     '+(e.nom||'Évaluation')+(e.date?' ('+fmtDate(e.date)+')':''),color:'#667085'},'',{t:fmtN(e.note)+' / '+fmtN(e.max),color:'#667085'},...(hasA?['']:[])]})):[])]),
     ...(d.ms.length?[]:[['Aucune note','','',...(hasA?['']:[])]]),
     {cells:['Total des coefficients',num2(tc),'',...(hasA?['']:[])],bold:true,bg:'#e2f3f2'}]);
   y+=8;const g=d.g;
@@ -1970,7 +1971,7 @@ const docBlob=d=>{const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);
 
 function relData(aid){
   const u=byId(db.users,aid),ms=moduleAvgs(aid).filter(x=>x.avg!=null);
-  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),ms:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg,appr:appOf(aid,x.m.id)})),g:general(aid),valide:u.valide,mode:u.mode||'',titre:titreOf(u.groupe),profAvis:appOf(aid,'_general'),assid:assidOf(aid)};
+  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),ms:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg,appr:appOf(aid,x.m.id),ev:evs().filter(e=>e.apprenantId===aid&&e.moduleId===x.m.id).sort((p,q)=>String(p.date||'').localeCompare(String(q.date||''))).map(e=>({nom:e.nom,date:e.date||'',note:e.note,max:e.max,n20:e.note20}))})),g:general(aid),valide:u.valide,mode:u.mode||'',titre:titreOf(u.groupe),profAvis:appOf(aid,'_general'),assid:assidOf(aid)};
 }
 function releve(aid,printBtn){return relHtml(relData(aid),printBtn)}
 const sig=(lab)=>`<div class="sigrow"><div>Fait à ${esc(ville()||'…')}, le ${new Date().toLocaleDateString('fr-FR')}</div><div class="sigbox"><span>${esc(lab||S().signataire||'La Direction')}</span>${S().signature?`<img src="${S().signature}" alt="Cachet et signature">`:'<div class="sigph">Cachet et signature</div>'}</div></div>`;
