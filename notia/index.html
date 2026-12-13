@@ -1245,8 +1245,8 @@ function pgDash(u){
   return banner(u,`${esc(u.groupe||'')}${u.annee?' · '+esc(u.annee):''} — voici l'état de vos résultats.`)+`<div class="grid"><div class="card kpi" style="display:flex;align-items:center;gap:1rem">${ring(g)}<div><div class="l">Moyenne générale</div><div style="font-weight:700;color:var(--p);font-size:1.1rem">${g==null?'Aucune note':'Moyenne à ce jour'}</div><div class="muted">Résultat définitif en fin d'année</div></div></div>
   <div class="card kpi"><div class="l">Évaluations</div><div class="v">${evs().filter(e=>e.apprenantId===u.id).length}</div></div>
   <div class="card kpi"><div class="l">Relevé</div><div style="margin-top:.6rem"><span class="tag ${u.valide?'valide':'en_attente'}">${u.valide?'Validé':'En attente de validation'}</span></div></div></div>
-  <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th class="n">Évaluations</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne /20</th></tr>
-  ${ms.map(x=>`<tr><td>${esc(x.m.nom)}</td><td class="n">${fmtN(x.m.coef)}</td><td class="n">${x.n}</td><td>${bar(x.avg)}</td><td class="n">${chip(x.avg)}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
+  <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th class="n">Évaluations</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne /20</th><th></th></tr>
+  ${ms.map(x=>`<tr><td>${esc(x.m.nom)}</td><td class="n">${fmtN(x.m.coef)}</td><td class="n">${x.n}</td><td>${bar(x.avg)}</td><td class="n">${chip(x.avg)}</td><td>${x.n?`<button class="btn sm sec" data-act="relMat" data-mid="${esc(x.m.id)}" data-aid="${esc(u.id)}">Relevé PDF</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
 }
 function pgMyNotes(u){
   const es=evs().filter(e=>e.apprenantId===u.id);
@@ -1497,8 +1497,7 @@ function drawRel(doc,A,d){
   const tc=d.ms.reduce((a,x)=>a+x.coef,0);
   const hasA=d.ms.some(x=>x.appr);
   y=pdfTable(doc,15,y,hasA?[{w:52},{w:24,align:'r'},{w:24,align:'r'},{w:80}]:[{w:112},{w:32,align:'r'},{w:36,align:'r'}],hasA?['Module','Coefficient','Note /20','Appréciation']:['Module','Coefficient','Note /20'],[
-    ...d.ms.flatMap(x=>[[x.nom,{t:num2(x.coef)},{t:num2(x.avg),bold:true,color:noteCol(x.avg)},...(hasA?[x.appr||'']:[])],
-      ...((x.ev||[]).length>1||(x.ev||[]).length===1&&false?x.ev.map(e=>({cells:[{t:'     '+(e.nom||'Évaluation')+(e.date?' ('+fmtDate(e.date)+')':''),color:'#667085'},'',{t:fmtN(e.note)+' sur '+fmtN(e.max),color:'#667085'},...(hasA?['']:[])]})):[])]),
+    ...d.ms.map(x=>[x.nom,{t:num2(x.coef)},{t:num2(x.avg),bold:true,color:noteCol(x.avg)},...(hasA?[x.appr||'']:[])]),
     ...(d.ms.length?[]:[['Aucune note','','',...(hasA?['']:[])]]),
     {cells:['Total des coefficients',num2(tc),'',...(hasA?['']:[])],bold:true,bg:'#e2f3f2'}]);
   y+=8;const g=d.g;
@@ -1514,6 +1513,28 @@ function drawRel(doc,A,d){
   doc.rect(15,y,86,10,{stroke:ok?'#157f3b':'#c76a00',lw:.8});
   doc.text(ok?'Validé par l\'établissement':'En attente de validation',58,y+6.6,{size:10.5,bold:true,color:ok?'#157f3b':'#c76a00',align:'c'});
   pdfSignature(doc,A,y+16);
+}
+function relMatData(aid,mid){
+  const u=byId(db.users,aid),m=byId(db.modules,mid);if(!u||!m)return null;
+  const es=evs().filter(e=>e.apprenantId===aid&&e.moduleId===mid).sort((p,q)=>String(p.date||'').localeCompare(String(q.date||'')));
+  const avg=es.length?es.reduce((t,e)=>t+e.note20,0)/es.length:null;
+  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),titre:titreOf(u.groupe),mode:u.mode||'',module:m.nom,coef:m.coef,avg,appr:appOf(aid,mid),
+    ev:es.map(e=>({nom:e.nom,date:e.date||'',note:e.note,max:e.max,n20:e.note20}))};
+}
+function drawRelMat(doc,A,d){
+  let y=pdfHeader(doc,A,'Relevé par matière','Intermédiaire - année scolaire '+d.ay+' - au '+(doc.dateStr||new Date().toLocaleDateString('fr-FR')));
+  const L=(a,b)=>{doc.text(a,15,y,{size:10,color:'#667085'});doc.text(b,48,y,{size:11,bold:true});y+=6.5};
+  L('Apprenant :',d.nom);L('Formation :',d.groupe||'-');if(d.annee)L('Année d\'études :',d.annee);L('Matière :',d.module);L('Coefficient :',num2(d.coef));
+  y+=3;
+  y=pdfTable(doc,15,y,[{w:78},{w:30},{w:36},{w:36,align:'r'}],['Évaluation','Date','Note','Note /20'],[
+    ...d.ev.map(e=>[e.nom||'Évaluation',{t:e.date?fmtDate(e.date):''},{t:fmtN(e.note)+' sur '+fmtN(e.max)},{t:num2(e.n20),bold:true,color:noteCol(e.n20)}]),
+    ...(d.ev.length?[]:[['Aucune note publiée','','','']]),
+    {cells:['Moyenne de la matière ('+d.ev.length+' note'+(d.ev.length>1?'s':'')+')','','',d.avg==null?'-':num2(d.avg)],bold:true,bg:'#e2f3f2'}]);
+  y+=6;
+  if(d.appr){doc.text('Appréciation de l\'enseignant :',15,y+4,{size:9,color:'#667085'});y+=8;doc.wrap(d.appr,doc.W-30,9.5,false).forEach(l=>{doc.text(l,15,y+2,{size:9.5,color:'#344054'});y+=5});y+=3}
+  y+=2;
+  doc.wrap('Document intermédiaire, établi à titre d\'information. Il ne constitue ni un résultat définitif ni un relevé officiel : seul le relevé de notes de fin d\'année, émis par l\'établissement, fait foi.',doc.W-30,9,false).forEach(l=>{doc.text(l,15,y+4,{size:9,color:'#8a5a00'});y+=5});
+  pdfSignature(doc,A,y+12);
 }
 const assidMention=t=>t>=95?'Assiduité exemplaire':t>=85?'Assiduité très satisfaisante':t>=70?'Assiduité satisfaisante':'';
 function drawCertif(doc,A,c){
@@ -1971,7 +1992,7 @@ const docBlob=d=>{const b=atob(d.data.split(',')[1]),a=new Uint8Array(b.length);
 
 function relData(aid){
   const u=byId(db.users,aid),ms=moduleAvgs(aid).filter(x=>x.avg!=null);
-  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),ms:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg,appr:appOf(aid,x.m.id),ev:evs().filter(e=>e.apprenantId===aid&&e.moduleId===x.m.id).sort((p,q)=>String(p.date||'').localeCompare(String(q.date||''))).map(e=>({nom:e.nom,date:e.date||'',note:e.note,max:e.max,n20:e.note20}))})),g:general(aid),valide:u.valide,mode:u.mode||'',titre:titreOf(u.groupe),profAvis:appOf(aid,'_general'),assid:assidOf(aid)};
+  return {nom:u.nom,groupe:u.groupe,annee:u.annee,ay:curAy(),ms:ms.map(x=>({nom:x.m.nom,coef:x.m.coef,avg:x.avg,appr:appOf(aid,x.m.id)})),g:general(aid),valide:u.valide,mode:u.mode||'',titre:titreOf(u.groupe),profAvis:appOf(aid,'_general'),assid:assidOf(aid)};
 }
 function releve(aid,printBtn){return relHtml(relData(aid),printBtn)}
 const sig=(lab)=>`<div class="sigrow"><div>Fait à ${esc(ville()||'…')}, le ${new Date().toLocaleDateString('fr-FR')}</div><div class="sigbox"><span>${esc(lab||S().signataire||'La Direction')}</span>${S().signature?`<img src="${S().signature}" alt="Cachet et signature">`:'<div class="sigph">Cachet et signature</div>'}</div></div>`;
@@ -3571,6 +3592,10 @@ function evalForm(e,lockMods){
 
 /* ========== Actions ========== */
 const A={
+  async relMat(t){const u=me();if(!u)return;const aid=t.dataset.aid||u.id;
+    if(aid!==u.id&&!canManage(u,'apprenant')&&u.role!=='formateur')return;
+    const d=relMatData(aid,t.dataset.mid);if(!d)return;toast('Génération du PDF…');
+    try{await savePdf(await makePdf('Relevé par matière',(doc,A)=>drawRelMat(doc,A,d),{date:new Date().toLocaleDateString('fr-FR')}),'Releve_'+fslug(d.module)+'_'+fslug(d.nom)+'.pdf')}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
   async emisDl(t){const d=(db.docsEmis||[]).find(x=>x.id===t.dataset.id);if(!d)return;toast('Génération du PDF…');const j=emisJob(d);
     try{await savePdf(await makePdf(j.title,j.draw,j.opt),j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
   emisAll(){ui.eAll=true;render()},
