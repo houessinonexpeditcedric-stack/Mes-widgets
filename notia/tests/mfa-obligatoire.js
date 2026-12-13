@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const U='https://mock.supabase.test';
+const U='https://mock.supabase.test';global.NOLOCK=process.env.NOLOCK==='1';
 const T={profiles:[],settings:[],modules:[],evals:[],apps:[],codes:[],archive_rows:[],docs:[],cours:[],seances:[],log:[]};
 const auth=[];let MF=[],fn=0; // {id,email,pw} (test : 2FA obligatoire pour le personnel)
 let n=0;const nid=()=>'00000000-0000-0000-0000-'+String(++n).padStart(12,'0');
@@ -24,7 +24,7 @@ const sess=a=>({access_token:jwt(a.id),refresh_token:'r_'+a.id,expires_in:3600,u
   mm=path.match(/^\/auth\/v1\/factors\/(\w+)$/);
   if(mm&&m==='DELETE'){MF=MF.filter(f=>f.id!==mm[1]);return J({})}
   if(path==='/auth/v1/logout')return J({});
-  const lock=!MF.some(f=>f.status==='verified')&&(T.profiles[0]||{}).role!=='apprenant';
+  const lock=(global.NOLOCK?false:true)&&!MF.some(f=>f.status==='verified')&&(T.profiles[0]||{}).role!=='apprenant';
   if(path==='/rest/v1/rpc/needs_setup')return J(!T.profiles.length);
   if(path==='/rest/v1/rpc/mfa_required')return J(lock);
   const t=path.replace('/rest/v1/','');

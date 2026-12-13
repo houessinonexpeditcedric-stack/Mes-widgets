@@ -886,7 +886,7 @@ async function sbRecovery(){
 async function init(){
   if(SB){
     db=await seed();normalize();await sbRecovery();await sbLoadPublic();
-    if(tok&&!ui.recovery){try{const r=await pull();if(r.blocked==='mfa_requise'){setS(null);ui.mfaForce=1;setTimeout(()=>A.mfaOn(true),300)}else if(r.blocked){setTok(null);setS(null)}else setS(tok.uid)}catch(e){if(e.status===401||e.status===403){setTok(null);setS(null)}else ui.err=e.msg||''}}
+    if(tok&&!ui.recovery){try{const r=await pull();if(r.blocked==='mfa_requise'){setS(null);ui.mfaForce=1;setTimeout(()=>A.mfaOn(true),300)}else if(r.blocked){setTok(null);setS(null)}else if(await mfaMust()){setS(null);ui.mfaForce=1;setTimeout(()=>A.mfaOn(true),300)}else setS(tok.uid)}catch(e){if(e.status===401||e.status===403){setTok(null);setS(null)}else ui.err=e.msg||''}}
     else if(!tok)setS(null);
     return;
   }
@@ -4096,12 +4096,18 @@ function mfaAsk(){
   <form data-form="mfa"><label for="mfc">Code à 6 chiffres</label><input id="mfc" name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="8" required style="font-size:1.4rem;letter-spacing:.3em;text-align:center"><p class="actions"><button class="btn" type="submit">Valider</button><button type="button" class="btn sec" data-act="mfaCancel">Annuler</button></p></form>`);
   setTimeout(()=>{const i=$('#mfc');if(i)i.focus()},60);
 }
+/* Personnel (tout sauf étudiant) sans double authentification : activation obligatoire, même avant le verrou serveur */
+async function mfaMust(){
+  const u0=SB&&tok&&db&&db.users.find(x=>x.id===tok.uid);if(!u0||u0.role==='apprenant')return false;
+  try{const u=await sbRaw('/auth/v1/user');return !mfaIs(u).length}catch(e){return false}
+}
 async function loginTail(){
   try{
     app.innerHTML=SKEL;
     const r=await pull();
         if(r.blocked==='mfa_requise'){ui.err='';A.mfaOn(true);return}
         if(r.blocked){setTok(null);ui.err=r.blocked==='en_attente'?"Votre compte est en attente d'activation par l'administrateur.":r.blocked==='refuse'?"Votre inscription n'a pas été acceptée.":"Ce compte n'a pas de profil dans l'école : contactez l'administration.";return render()}
+        if(await mfaMust()){ui.err='';A.mfaOn(true);return}
         ui.err='';setS(tok.uid);go(home(me().role));
   }catch(e){setTok(null);ui.err=e.msg;render()}
 }
