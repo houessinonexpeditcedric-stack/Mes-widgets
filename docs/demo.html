@@ -1498,7 +1498,7 @@ function drawRel(doc,A,d){
   const hasA=d.ms.some(x=>x.appr);
   y=pdfTable(doc,15,y,hasA?[{w:52},{w:24,align:'r'},{w:24,align:'r'},{w:80}]:[{w:112},{w:32,align:'r'},{w:36,align:'r'}],hasA?['Module','Coefficient','Note /20','Appréciation']:['Module','Coefficient','Note /20'],[
     ...d.ms.flatMap(x=>[[x.nom,{t:num2(x.coef)},{t:num2(x.avg),bold:true,color:noteCol(x.avg)},...(hasA?[x.appr||'']:[])],
-      ...((x.ev||[]).length>1||(x.ev||[]).length===1&&false?x.ev.map(e=>({cells:[{t:'     '+(e.nom||'Évaluation')+(e.date?' ('+fmtDate(e.date)+')':''),color:'#667085'},'',{t:fmtN(e.note)+' / '+fmtN(e.max),color:'#667085'},...(hasA?['']:[])]})):[])]),
+      ...((x.ev||[]).length>1||(x.ev||[]).length===1&&false?x.ev.map(e=>({cells:[{t:'     '+(e.nom||'Évaluation')+(e.date?' ('+fmtDate(e.date)+')':''),color:'#667085'},'',{t:fmtN(e.note)+' sur '+fmtN(e.max),color:'#667085'},...(hasA?['']:[])]})):[])]),
     ...(d.ms.length?[]:[['Aucune note','','',...(hasA?['']:[])]]),
     {cells:['Total des coefficients',num2(tc),'',...(hasA?['']:[])],bold:true,bg:'#e2f3f2'}]);
   y+=8;const g=d.g;
