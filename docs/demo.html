@@ -871,20 +871,27 @@ setInterval(refreshNow,300000);
 /* Barre de défilement toujours visible à droite (utile sur tablette et téléphone, où la barre du navigateur disparaît) : on la glisse ou on clique dessus pour défiler la page */
 (function(){
   const bar=document.createElement('div');bar.className='dsb';bar.setAttribute('aria-hidden','true');const th=document.createElement('i');bar.appendChild(th);document.body.appendChild(bar);
-  const de=document.documentElement,tall=()=>de.scrollHeight-de.clientHeight;
+  const de=document.documentElement;
   const native=()=>window.innerWidth-de.clientWidth>=8; /* barre classique déjà visible (ordinateur) : on n'ajoute rien */
-  function upd(){
-    const max=tall(),on=max>40&&!native()&&!document.body.classList.contains('mopen');bar.classList.toggle('on',on);if(!on)return;
-    const H=bar.clientHeight,h=Math.max(56,H*de.clientHeight/de.scrollHeight);th.style.height=h+'px';th.style.top=((H-h)*(window.scrollY/max))+'px';
+  let on=false,H=0,h=56,max=0,raf=0,drag=null;
+  /* mesures : seulement quand la taille change (jamais pendant le défilement ni le glissement) */
+  function measure(){
+    max=de.scrollHeight-de.clientHeight;const was=on;on=max>40&&!native()&&!document.body.classList.contains('mopen');
+    if(on!==was)bar.classList.toggle('on',on);
+    if(!on)return;H=bar.clientHeight;h=Math.max(56,H*de.clientHeight/de.scrollHeight);th.style.height=h+'px';place()
   }
-  let drag=null;
-  th.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();drag={y:e.clientY,s:window.scrollY};th.setPointerCapture(e.pointerId)});
-  th.addEventListener('pointermove',e=>{if(!drag)return;const H=bar.clientHeight,h=th.offsetHeight;window.scrollTo(0,drag.s+(e.clientY-drag.y)*tall()/Math.max(1,H-h))});
+  function place(){if(on)th.style.transform='translateY('+((H-h)*Math.min(1,Math.max(0,window.scrollY/Math.max(1,max))))+'px)'}
+  const tick=()=>{raf=0;place()};
+  const jump=y=>window.scrollTo({top:y,behavior:'instant'}); /* sans animation : sinon chaque mouvement relance une animation et la page répond en retard */
+  th.style.top='0';
+  th.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();measure();drag={y:e.clientY,s:window.scrollY};th.setPointerCapture(e.pointerId)});
+  th.addEventListener('pointermove',e=>{if(!drag)return;jump(drag.s+(e.clientY-drag.y)*max/Math.max(1,H-h))});
   const end=()=>{drag=null};th.addEventListener('pointerup',end);th.addEventListener('pointercancel',end);
-  bar.addEventListener('pointerdown',e=>{if(e.target!==bar)return;const r=bar.getBoundingClientRect(),H=bar.clientHeight,h=th.offsetHeight;window.scrollTo(0,Math.min(1,Math.max(0,(e.clientY-r.top-h/2)/(H-h)))*tall())});
-  window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
-  try{new ResizeObserver(upd).observe(document.body)}catch(e){}
-  setInterval(upd,1000);upd();
+  bar.addEventListener('pointerdown',e=>{if(e.target!==bar)return;measure();const r=bar.getBoundingClientRect();jump(Math.min(1,Math.max(0,(e.clientY-r.top-h/2)/Math.max(1,H-h)))*max)});
+  window.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(tick)},{passive:true});
+  window.addEventListener('resize',measure);
+  try{new ResizeObserver(measure).observe(document.body)}catch(e){}
+  setInterval(measure,3000);measure();
 })();
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPull>60000)refreshNow()});
