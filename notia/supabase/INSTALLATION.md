@@ -87,3 +87,8 @@ Tout compte qui n'est pas « apprenant » doit alors activer la double authentif
 - Retour en arrière : ré-exécuter `mfa-serveur.sql`.
 - Téléphone perdu : Supabase > Authentication > Users > la personne > « Remove MFA factors ».
 - Si `schema.sql` ou `droits-etendus.sql` sont relancés un jour, relancer ensuite `mfa-serveur.sql` puis `mfa-obligatoire.sql`.
+
+## « Préparer pour l'école » (preparer-ecole.sql)
+
+À exécuter une fois dans le SQL Editor, après `mfa-serveur.sql` et `mfa-obligatoire.sql`. Ajoute la fonction `reset_for_launch` utilisée par le bouton **Paramètres › Préparer pour l'école** (Direction principale, avec double authentification).
+Elle supprime définitivement les données de test (étudiants et leurs comptes, notes, présences, justificatifs, documents émis, dossiers, cours, messages, codes, historique) et conserve les réglages de l'école et les comptes « admin ». Options : garder les modules, supprimer le personnel de test, verrouiller l'outil après usage. Le site télécharge d'abord une sauvegarde complète et demande de taper PREPARER.
