@@ -15,8 +15,8 @@ const opts=await p.locator('select[data-k=groupe] option').allInnerTexts();ok('f
 await p.selectOption('select[data-k=groupe]',{index:1});await p.waitForTimeout(300);let r3=await rows();ok('filtre par classe réduit la liste',r3.length<r1.length&&r3.length>0);
 ok('bouton « Télécharger les relevés » (admin)',await p.locator('[data-act=ecRels]').count()===1);
 ok('le bouton annonce le nombre filtré',(await p.locator('[data-act=ecRels]').innerText()).includes(String(r3.length)));
-const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=ecRels]')]);ok('PDF des relevés téléchargé',/\.pdf$/.test(d.suggestedFilename()));
-const f='/tmp/ecole_rel.pdf';await d.saveAs(f);const pages=require('child_process').execSync('pdfinfo '+f+' | grep Pages').toString();ok('une page par étudiant ('+pages.trim()+')',+pages.trim().split(/\s+/).pop()>=r3.length);
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=ecRels]')]);ok('ZIP des relevés téléchargé',/\.zip$/.test(d.suggestedFilename()));
+const f='/tmp/ecole_rel.zip';await d.saveAs(f);const ex=require('child_process').execSync;ex('rm -rf /tmp/ecz && mkdir /tmp/ecz && cd /tmp/ecz && unzip -q '+f);const fl=ex('ls /tmp/ecz').toString().trim().split('\n');ok('un PDF par étudiant ('+fl.length+')',fl.length===r3.length&&fl.every(x=>/\.pdf$/.test(x)&&+ex('pdfinfo /tmp/ecz/'+x+' | grep Pages').toString().trim().split(/\s+/).pop()===1));
 const [d2]=await Promise.all([p.waitForEvent('download'),p.locator('[data-act=ecRel]').first().click()]);ok('relevé individuel',/\.pdf$/.test(d2.suggestedFilename()));
 await p.click('[data-act=ecTab][data-t=ens]');await p.waitForTimeout(300);let r4=await rows();ok('onglet enseignants ('+r4.length+')',r4.length>=1);
 ok('pas de bouton relevé dans l\'onglet enseignants',await p.locator('[data-act=ecRels]').count()===0);

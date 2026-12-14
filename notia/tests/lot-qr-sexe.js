@@ -9,10 +9,12 @@ await p.evaluate(()=>{const g=apprenants().filter(a=>a.statut==='actif')[0].grou
 ok('bouton « Émettre les … attestation(s) manquante(s) »',await p.locator('[data-act=attAll]').count()===1);
 const n=await p.evaluate(()=>window.__n);
 const [d]=await Promise.all([p.waitForEvent('download',{timeout:30000}),(async()=>{await p.click('[data-act=attAll]');await p.waitForSelector('#qy');await p.click('#qy')})()]);
-await d.saveAs('/tmp/lot.pdf');await p.waitForTimeout(800);
-const pages=+execSync("pdfinfo /tmp/lot.pdf | grep Pages | awk '{print $2}'").toString();
-ok('un seul PDF, une page par étudiant ('+pages+' pages)',pages>=n&&pages>0);
-const txt=execSync('pdftotext /tmp/lot.pdf -').toString();ok('numéros de document dans le PDF',(txt.match(/DOC-\d{4}-\d{5}/g)||[]).length>=n);
+await d.saveAs('/tmp/lot.zip');await p.waitForTimeout(800);
+execSync('rm -rf /tmp/lotz && mkdir /tmp/lotz && cd /tmp/lotz && unzip -q /tmp/lot.zip');
+const pdfs=execSync('ls /tmp/lotz').toString().trim().split('\n').filter(x=>/\.pdf$/.test(x));
+ok('un PDF par étudiant dans le ZIP ('+pdfs.length+')',pdfs.length===n);
+let un=true,nums=new Set();for(const f of pdfs){const pg=+execSync("pdfinfo /tmp/lotz/"+f+" | grep Pages | awk '{print $2}'").toString();const t=execSync('pdftotext /tmp/lotz/'+f+' -').toString();const m=t.match(/DOC-\d{4}-\d{5}/g)||[];m.forEach(x=>nums.add(x));if(pg!==1||new Set(m).size!==1)un=false}
+ok('chaque PDF : une page, un seul numéro (aucun autre étudiant)',un);ok('numéros tous différents',nums.size===n);
 ok('plus de bouton : toutes les attestations existent',await p.locator('[data-act=attAll]').count()===0);
 // 2. sans QR code
 await p.evaluate(()=>{S().verifOff=true;save()});
