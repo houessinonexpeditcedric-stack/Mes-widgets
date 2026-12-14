@@ -2050,7 +2050,7 @@ function attestHtml(u){
   <p style="font-size:1.05rem;line-height:1.8;margin:1.4rem 0"><b>${esc(u.nom)}</b>${u.naissance?', né(e) le <b>'+esc(fmtDate(u.naissance))+'</b>':''}, ${attBody(u,true)}</p>
   <p style="font-size:1.05rem;line-height:1.8">${esc(ATT_END)}</p>${sig('Signature et cachet de l\'organisme')}${s.mentions?`<p class="muted" style="text-align:center;font-size:.72rem;margin-top:1.5rem;border-top:1px solid var(--bd);padding-top:.6rem">${esc(s.mentions)}</p>`:''}</div>`;
 }
-const batchJob=(list,n)=>({title:'Relevés de notes',name:fslug(n)+'.pdf',draw:(doc,A)=>list.forEach((d,i)=>{if(i)doc.addPage();drawRel(doc,A,d)})});
+const batchJob=(list,n)=>({title:'Relevés de notes',name:fslug(n)+'.zip',items:list.map(d=>({name:'Releve_'+fslug(d.nom)+'_'+fslug(d.ay||'')+'.pdf',draw:(doc,A)=>drawRel(doc,A,d)})),draw:(doc,A)=>list.forEach((d,i)=>{if(i)doc.addPage();drawRel(doc,A,d)})});
 const relJob=d=>({title:'Relevé de notes',name:`Releve_${fslug(d.nom)}_${fslug(d.ay)}.pdf`,draw:(doc,A)=>drawRel(doc,A,d)});
 function relDl(d){
   const u=me(),doc=emisFor(u.id,'releve',x=>x.contenu&&x.contenu.ay===d.ay&&!!x.contenu.final===!!d.final);
@@ -3061,7 +3061,7 @@ function pgEcole(u){
   ${nf?`<p class="actions" style="margin-top:.6rem"><button class="btn sm sec" data-act="ecReset">Effacer les filtres (${nf})</button></p>`:''}
   <p class="muted" style="margin-top:.6rem">Cliquez sur le titre d'une colonne pour trier (une seconde fois pour inverser).</p></div>
   ${adm&&tab==='etu'?`<div class="card"><h2>Relevés de notes</h2><p class="muted">Réservé à l'administration. Vous obtenez un dossier ZIP avec le relevé de chacun des <b>${l.length} étudiant(s)</b> de la liste affichée, en un PDF par étudiant. Ce sont des relevés intermédiaires ; les relevés définitifs s'émettent depuis « Validation ».</p><p class="actions"><button class="btn" data-act="ecRels" ${l.length?'':'disabled'}>Télécharger les ${l.length} relevé(s) (ZIP)</button><button class="btn sec" data-act="ecCsv" ${l.length?'':'disabled'}>Exporter la liste (Excel)</button></p>
-  <h3 style="margin-top:1rem">Relevé d'une seule matière</h3><p class="muted">Un PDF avec une page par étudiant de la liste affichée qui a des notes dans la matière choisie.</p><div class="row"><div><label for="ecm">Matière</label><select id="ecm">${db.modules.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}${m.annee?' · '+esc(m.annee):''}</option>`).join('')}</select></div></div><p class="actions"><button class="btn sec" data-act="ecMats" ${l.length&&db.modules.length?'':'disabled'}>Télécharger les relevés de cette matière (PDF)</button></p></div>`:''}
+  <h3 style="margin-top:1rem">Relevé d'une seule matière</h3><p class="muted">Un dossier ZIP avec un PDF par étudiant de la liste affichée qui a des notes dans la matière choisie.</p><div class="row"><div><label for="ecm">Matière</label><select id="ecm">${db.modules.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}${m.annee?' · '+esc(m.annee):''}</option>`).join('')}</select></div></div><p class="actions"><button class="btn sec" data-act="ecMats" ${l.length&&db.modules.length?'':'disabled'}>Télécharger les relevés de cette matière (ZIP)</button></p></div>`:''}
   <div class="card"><h2>${l.length} ${tab==='etu'?'étudiant(s)':'enseignant(s)'} <small class="muted">sur ${all.length}</small></h2>
   <div class="tw"><table class="vt"><tr>${th}${adm&&tab==='etu'?'<th></th>':''}</tr>${body||`<tr><td colspan="${cols.length+1}" class="muted">Aucun résultat.</td></tr>`}</table></div></div>`;
 }
@@ -3710,7 +3710,7 @@ const A={
   async ecMats(){if(me().role!=='admin')return;const mid=($('#ecm')||{}).value,{l}=ecRows(),m=byId(db.modules,mid);if(!m)return;
     const ds=l.map(r=>relMatData(r.u.id,mid)).filter(d=>d&&d.ev.length);if(!ds.length)return toast('Aucun étudiant de la liste n\'a de note dans cette matière.');
     toast('Génération de '+ds.length+' relevé(s)…');
-    try{await savePdf(await makePdf('Relevés par matière',(doc,A)=>ds.forEach((d,i)=>{if(i)doc.addPage();drawRelMat(doc,A,d)}),{date:new Date().toLocaleDateString('fr-FR')}),'Releves_'+fslug(m.nom)+'_'+ds.length+'.pdf');logAct('Relevés par matière téléchargés (lot)',m.nom+' · '+ds.length+' étudiant(s)')}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
+    try{const files=[];for(const d of ds)files.push({name:'Releve_'+fslug(m.nom)+'_'+fslug(d.nom||'')+'.pdf',blob:await makePdf('Relevé par matière',(doc,A)=>drawRelMat(doc,A,d),{date:new Date().toLocaleDateString('fr-FR')})});await saveFile(files.length===1?files[0].blob:await zipFiles(files),files.length===1?files[0].name:'Releves_'+fslug(m.nom)+'_'+ds.length+'.zip');logAct('Relevés par matière téléchargés (lot)',m.nom+' · '+ds.length+' étudiant(s)')}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
   ecCsv(){if(me().role!=='admin')return;const {l}=ecRows();exportRows('Etudiants_'+fslug(curAy()),[['Nom','Prénom','Classe','Année','Mode','Sexe','E-mail','Relevé'],...l.map(r=>[r.nom,r.prenom,r.groupe,r.annee,r.mode,r.sexe,r.email,r.rel])])},
   modeleDl(t){return modeleDl(t.dataset.k,!!t.dataset.f)},
   emisVerif(t){window.open(verifUrl(t.dataset.id),'_blank','noopener')},
@@ -3848,6 +3848,7 @@ const A={
   bulkMode(){const v=$('#bulkmode').value;if(!v||!MANAGE[me().role].includes('apprenant'))return;let n=0;apprenants().forEach(a=>{if(!a.mode){a.mode=v;n++}});save();ui.msg=n+' étudiant(s) : '+v+'.';render()},
   jurySuggest(){if(me().role!=='admin')return;let n=0;apprenants().forEach(a=>{const g=general(a.id);if(!a.decision&&g!=null){a.decision=g>=10?'admis':'ajourne';n++}});save();toast(n?n+' décision(s) pré-remplie(s)':'Rien à pré-remplir');render()},
   pdf(){const j=ui.job;if(!j)return;toast('Génération du PDF…');
+    if(j.items){(async()=>{try{const files=[];for(const it of j.items)files.push({name:it.name,blob:await makePdf(j.title,it.draw,{date:new Date().toLocaleDateString('fr-FR')})});await saveFile(files.length===1?files[0].blob:await zipFiles(files),files.length===1?files[0].name:j.name)}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}})();return}
     (j.emit?emitDoc(j.emit).then(d=>{toast('Document n° '+d.numero+' émis');return emisJob(d)}):Promise.resolve(j))
       .then(jj=>makePdf(jj.title,jj.draw,jj.opt||{}).then(b=>savePdf(b,jj.name)))
       .catch(e=>{console.error(e);toast(e&&(e.msg||(e.message&&!/^Failed|undefined/.test(e.message)?e.message:''))||'Erreur lors de la génération du PDF')})},
