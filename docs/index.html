@@ -559,6 +559,11 @@ async function hash(p){
   catch(e){let h=5381;for(const c of 'ns20|'+p)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'x'+h}
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+/* Aperçu d'un lot : un relevé à la fois (précédent / suivant), jamais tous empilés */
+function batchView(names,htmls,job,i){
+  ui.bv={names,htmls,job};i=Math.max(0,Math.min(htmls.length-1,i||0));
+  openModal(`<p class="actions noprint" style="justify-content:space-between;align-items:center"><button class="btn sm sec" data-act="bvGo" data-d="-1" ${i?'':'disabled'}>← Précédent</button><b>${esc(names[i])} <small class="muted">(${i+1} sur ${htmls.length})</small></b><button class="btn sm sec" data-act="bvGo" data-d="1" ${i<htmls.length-1?'':'disabled'}>Suivant →</button></p><div class="batch" data-i="${i}">${htmls[i]}</div><p class="muted noprint" style="font-size:.85rem">Le bouton ci-dessous télécharge un dossier ZIP avec un PDF par étudiant (${htmls.length}).</p>`+modalBtns('',job));
+}
 function openModal(h){$('#mbox').style.maxWidth='';$('#mbox').innerHTML=h;$('#modal').classList.add('open');document.body.classList.add('mopen')}
 function ask(msg){return new Promise(r=>{openModal(`<h2>Confirmation</h2><p style="white-space:pre-line">${esc(msg)}</p><p class="actions"><button class="btn ko" id="qy">Confirmer</button><button class="btn sec" id="qn">Annuler</button></p>`);$('#qy').onclick=()=>{closeModal();r(true)};$('#qn').onclick=()=>{closeModal();r(false)}})}
 function closeModal(){$('#modal').classList.remove('open');document.body.classList.remove('mopen')}
@@ -3958,8 +3963,9 @@ const A={
   exportArchive(t){if(me().role!=='admin')return;const a=db.archives.find(x=>x.ay===t.dataset.ay),names=[...new Set(a.rows.flatMap(r=>r.modules.map(m=>m.nom)))];
     exportRows('archive-'+a.ay,[['Étudiant','Formation','Année',...names,'Moyenne générale','Décision du jury','Avis du jury','Validé'],...a.rows.map(r=>[r.nom,r.groupe||'',r.annee||'',...names.map(n=>num2(r.modules.find(m=>m.nom===n)?.avg)),num2(r.moyenne),decOf(r),r.avis||'',r.valide?'Oui':'Non'])])},
   batchRel(){if(me().role!=='admin')return;const l=apprenants().filter(a=>a.valide&&(!ui.vy||a.annee===ui.vy)&&modeOk(a,ui.vm));if(!l.length)return toast('Aucun relevé validé à afficher');
-    openModal('<div class="batch">'+l.map(a=>releve(a.id,false)).join('')+'</div>'+modalBtns('',batchJob(l.map(a=>relData(a.id)),'Releves_'+curAy())))},
-  batchArchive(t){if(me().role!=='admin')return;const a=db.archives.find(x=>x.ay===t.dataset.ay);openModal('<div class="batch">'+a.rows.map(r=>relHtml(snapData(a,r),false)).join('')+'</div>'+modalBtns('',batchJob(a.rows.map(r=>snapData(a,r)),'Releves_archive_'+a.ay)))},
+    batchView(l.map(a=>a.nom),l.map(a=>releve(a.id,false)),batchJob(l.map(a=>relData(a.id)),'Releves_'+curAy()),0)},
+  bvGo(t){const v=ui.bv;if(!v)return;const c=+($('#mbox .batch')||{dataset:{i:0}}).dataset.i;batchView(v.names,v.htmls,v.job,c+(+t.dataset.d))},
+  batchArchive(t){if(me().role!=='admin')return;const a=db.archives.find(x=>x.ay===t.dataset.ay);batchView(a.rows.map(r=>r.nom),a.rows.map(r=>relHtml(snapData(a,r),false)),batchJob(a.rows.map(r=>snapData(a,r)),'Releves_archive_'+a.ay),0)},
   bulletin(){
     if(me().role!=='admin')return;const f=$('#bf').value,an=$('#ba').value,mo=$('#bm').value,s=S();
     const aps=apprenants().filter(a=>(!f||a.groupe===f)&&(!an||a.annee===an)&&(!mo||a.mode===mo));if(!aps.length)return toast('Aucun étudiant pour cette sélection');
