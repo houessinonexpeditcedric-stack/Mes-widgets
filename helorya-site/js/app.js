@@ -165,7 +165,7 @@
         if (r.error) return msg(m, r.error.message.indexOf("not confirmed") >= 0 ? "Confirmez d'abord votre e-mail (lien reçu par e-mail)." : "E-mail ou mot de passe incorrect.");
         await loadSession(); if (then) then(); else accountView();
       } else {
-        var s = await H.sb.auth.signUp({ email: d.email.trim(), password: d.password, options: { data: { full_name: d.full_name.trim() }, emailRedirectTo: location.origin + "/index.html" } });
+        var s = await H.sb.auth.signUp({ email: d.email.trim(), password: d.password, options: { data: { full_name: d.full_name.replace(/\s+/g, " ").trim() }, emailRedirectTo: location.origin + "/index.html" } });
         if (s.error) return msg(m, "Création impossible : " + s.error.message);
         mb.innerHTML = '<h3>Compte créé.</h3><p>Ouvrez l\'e-mail de confirmation, cliquez sur le lien, puis connectez-vous.</p><button class="btn" type="button" id="to-login">Me connecter</button>';
         $("#to-login", mb).addEventListener("click", function () { authView("login", then); });
@@ -185,7 +185,7 @@
     });
   }
   async function accountView() {
-    var first = (H.profile && H.profile.full_name || "").split(" ")[0] || "";
+    var first = (H.profile && H.profile.full_name || "").replace(/\s+/g, " ").trim();
     openModal('<h3>Bonjour ' + H.esc(first) + '</h3><h4>Mes réservations</h4><p class="muted">Quand votre création est prête, elle apparaît ici, prête à télécharger.</p><div id="res">Chargement…</div><div id="refzone"></div><p><button class="dl" id="logout" type="button">Me déconnecter</button></p>');
     $("#logout", mb).addEventListener("click", async function () { await H.sb.auth.signOut(); await loadSession(); closeModal(); });
     var code = H.profile && H.profile.referral_code;
