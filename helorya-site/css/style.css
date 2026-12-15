@@ -178,3 +178,28 @@ footer p{color:var(--grey);font-size:14px;margin:8px 0 0}
 .brand-text strong{font:800 19px Sora,sans-serif;letter-spacing:.12em}
 .brand-text small{color:var(--gold);font:600 9px Inter,sans-serif;letter-spacing:.42em;margin-top:3px}
 .about-photo{background-position:center 15%}
+/* effet « portfolio » : titre plein + contour, photo en arche, pastilles flottantes */
+h1,.marquee,.stat strong{font-family:Syne,Sora,sans-serif}
+h1{font-weight:800;letter-spacing:-.01em;line-height:1.02}
+h1 .solid{display:block;color:#fff}
+h1 .outline{display:block;margin-top:6px;color:transparent;-webkit-text-stroke:1.6px var(--gold);filter:drop-shadow(4px 4px 0 rgba(233,180,76,.28))}
+.eyebrow.line::before{content:"";display:inline-block;width:34px;height:2px;background:var(--gold);vertical-align:middle;margin-right:12px}
+.marquee{font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.hero-grid{display:grid;gap:40px;align-items:center}
+.hero-photo{position:relative;width:min(100%,360px);margin:0 auto}
+.arch{border-radius:999px 999px 28px 28px;overflow:hidden;aspect-ratio:3/4;border:2px solid var(--gold);box-shadow:14px 14px 0 rgba(233,180,76,.18),0 30px 60px rgba(0,0,0,.45);transform:perspective(900px) rotateY(-6deg) rotateX(2deg);transition:transform .4s}
+.hero-photo:hover .arch{transform:perspective(900px) rotateY(0) rotateX(0)}
+.arch img{width:100%;height:100%;object-fit:cover;object-position:center 15%;display:block}
+.float{position:absolute;border-radius:16px;box-shadow:0 14px 30px rgba(0,0,0,.4);font-weight:700;font-size:13px}
+.float.f1{top:22%;right:-6%;background:var(--gold);color:var(--navy);padding:10px 16px;display:grid;line-height:1.2}
+.float.f1 strong{font:800 22px Syne,sans-serif}
+.float.f1 span{font-size:11px}
+.float.f2{bottom:9%;left:-6%;background:#fff;color:var(--navy);padding:10px 16px;display:flex;align-items:center;gap:8px}
+.float.f2 i{width:9px;height:9px;border-radius:50%;background:#1faa59;display:inline-block}
+.item,.plan,.stat,.tool,.steps li{box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.item{transition:transform .25s,box-shadow .25s}
+.item:hover{transform:translateY(-6px);box-shadow:0 22px 44px rgba(0,0,0,.4)}
+@media(min-width:960px){.hero-grid{grid-template-columns:1.2fr .8fr}.hero-photo{width:min(100%,400px);margin:0 0 0 auto}h1{font-size:clamp(40px,4.6vw,62px)}}
+@media(prefers-reduced-motion:reduce){.arch{transform:none}}
+.hero{overflow:hidden}.float.f1{right:-2%}.float.f2{left:-2%}@media(min-width:960px){.float.f1{right:-6%}.float.f2{left:-6%}}
+h1{margin-bottom:22px}@media(max-width:959px){h1{font-size:clamp(28px,7.6vw,44px)}h1 .outline{-webkit-text-stroke:1.2px var(--gold);filter:drop-shadow(3px 3px 0 rgba(233,180,76,.25))}}
