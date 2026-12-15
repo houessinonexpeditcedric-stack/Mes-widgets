@@ -24,7 +24,7 @@
   "desc": "Cours ou atelier, avec programme, dates et contacts.",
   "price": "10 $",
   "delay": "24 h",
-  "client": false
+  "client": true
  },
  {
   "n": "04",
@@ -33,7 +33,7 @@
   "desc": "Vos créations, vos tenues et votre atelier mis en valeur.",
   "price": "10 $",
   "delay": "24 h",
-  "client": false
+  "client": true
  },
  {
   "n": "05",
@@ -159,7 +159,7 @@
   "desc": "Visuel créé avec l'IA, retouché et mis en page à votre image.",
   "price": "10 $",
   "delay": "48 h",
-  "client": false
+  "client": true
  },
  {
   "n": "19",

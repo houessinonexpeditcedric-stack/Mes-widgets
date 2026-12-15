@@ -34,7 +34,7 @@
     (function next() {
       if (i >= exts.length) return;
       var im = new Image(), url = base + "." + exts[i++];
-      im.onload = function () { el.style.backgroundImage = "url(" + url + ")"; el.classList.add("has-img"); el.setAttribute("data-src", url); };
+      im.onload = function () { if (im.naturalWidth / im.naturalHeight > 0.9) el.style.backgroundSize = "contain"; el.style.backgroundImage = "url(" + url + ")"; el.classList.add("has-img"); el.setAttribute("data-src", url); };
       im.onerror = next; im.src = url;
     })();
   }

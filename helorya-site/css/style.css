@@ -233,3 +233,4 @@ h1 .outline{display:block;margin-top:6px;color:var(--gold)}
 .shot .badge{position:static;display:inline-block;margin-top:6px}
 @media(min-width:700px){.shots{columns:2}}
 @media(min-width:960px){.shots{columns:3}}
+.thumb{aspect-ratio:4/5}.ph{background-repeat:no-repeat}.ph.has-img{background-color:#0d1540}
