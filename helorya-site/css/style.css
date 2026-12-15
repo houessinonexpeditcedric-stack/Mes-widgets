@@ -356,3 +356,4 @@ h1{letter-spacing:-.02em;line-height:1.1}
 .bnote{margin-top:10px}.bempty h3,.bnote h3{margin:0 0 8px}.bempty p,.bnote p{margin:0 0 14px;color:#5b6480}
 .deliv-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 .rcard .status.terminee{background:#b9e8c4}
+.quote-box{margin:10px 0}.quote-form{padding:0 18px 16px;display:grid;gap:10px}

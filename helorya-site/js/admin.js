@@ -90,7 +90,13 @@
         '<label>Statut<select data-f="status">' + STATUS.map(function (s) { return "<option" + (s === b.status ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></label>" +
         thread(b) +
         '<label>Répondre au client<textarea data-f="msg" rows="2" placeholder="Votre message (devis, question, livraison…)"></textarea></label>' +
-        '<div class="row-actions"><button class="btn btn-small" data-act="save" type="button">Enregistrer</button><a class="btn btn-small btn-outline" target="_blank" rel="noopener" href="' + esc(quote) + '">Faire le devis</a></div>' +
+        '<div class="row-actions"><button class="btn btn-small" data-act="save" type="button">Enregistrer</button></div>' +
+        '<details class="quote-box"' + (b.status === "Reçue" ? " open" : "") + '><summary>Émettre le devis</summary><div class="quote-form">' +
+        '<label>Montant<input data-q="amount" placeholder="Ex. 25 $ ou 15 000 FCFA"></label>' +
+        '<label>Délai de livraison<input data-q="delay" placeholder="Ex. 48 h"></label>' +
+        '<label>Détail (facultatif)<textarea data-q="detail" rows="2" placeholder="Ce qui est inclus, nombre de retouches…"></textarea></label>' +
+        (b.discount_percent ? '<p class="muted">Réduction à appliquer : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
+        '<button class="btn btn-small" type="button" data-act="quote">Envoyer le devis au client</button></div></details>' +
         (dl.length ? "<div>Livrés : " + dl.map(function (f) { return esc(f.file_name); }).join(", ") + "</div>" : "") +
         '<label>Déposer les fichiers finaux (statut → Livrée)<input type="file" multiple data-f="deliver"></label></div>';
     }).join("");
@@ -101,6 +107,14 @@
         var txt = q("[data-f=msg]", card).value.trim();
         var r = await sb.from("bookings").update({ status: q("[data-f=status]", card).value }).eq("id", id);
         if (!r.error && txt) r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: txt });
+        if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
+      });
+      q("[data-act=quote]", card).addEventListener("click", async function () {
+        var amount = q("[data-q=amount]", card).value.trim(), delay = q("[data-q=delay]", card).value.trim(), detail = q("[data-q=detail]", card).value.trim();
+        if (!amount) { alert("Indiquez le montant du devis."); return; }
+        var body = "DEVIS\nMontant : " + amount + (delay ? "\nDélai : " + delay : "") + (detail ? "\n" + detail : "") + "\n\nSi cela vous convient, cliquez sur « J'approuve le devis » : je commence aussitôt.";
+        var r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: body });
+        if (!r.error) r = await sb.from("bookings").update({ status: "Devis envoyé" }).eq("id", id);
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
       });
       q("[data-f=deliver]", card).addEventListener("change", async function (e) {
