@@ -323,3 +323,9 @@ h1{letter-spacing:-.02em;line-height:1.1}
 .rcard details p{color:var(--navy);padding:0 14px 12px}
 .pstep li{display:block;background:none;border:0;border-radius:0;padding:0;gap:0}
 .acc-stats .stat:last-child strong{color:#8a6210}.acc-stats strong{color:var(--navy)}.acc-stats .stat:nth-child(-n+3) strong{color:var(--navy)}.pcard .pw-wrap input{margin-top:6px}
+
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--navy);font:800 12px Sora,sans-serif;letter-spacing:.02em;flex:none}
+#account-btn.has-avatar{display:inline-flex;align-items:center;gap:8px;padding-left:6px}
+.avatar-lg{width:64px;height:64px;font-size:22px;box-shadow:0 0 0 4px rgba(233,180,76,.3)}
+.acc-id{display:flex;gap:16px;align-items:center}
+@media(max-width:520px){#account-btn.has-avatar .acc-label{display:none}#account-btn.has-avatar{padding:4px}.avatar-lg{width:52px;height:52px;font-size:18px}}

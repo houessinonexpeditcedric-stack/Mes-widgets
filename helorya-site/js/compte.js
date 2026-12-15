@@ -93,7 +93,7 @@
     var name = (H.profile && H.profile.full_name || "").replace(/\s+/g, " ").trim();
     var tabs = [["resa", "Mes réservations"], ["files", "Mes créations"], ["ref", "Parrainage"], ["profile", "Mon profil"]];
     var body = state.tab === "resa" ? tabResa() : state.tab === "files" ? tabFiles() : state.tab === "ref" ? tabRef() : tabProfile();
-    root.innerHTML = '<div class="acc-hero"><div><p class="eyebrow">Espace client</p><h1>Bonjour' + (name ? " " + esc(name) : "") + '</h1><p class="muted">Suivez vos commandes et échangez avec Gaëlle, sans quitter le site.</p></div><button class="btn" type="button" data-new>Nouvelle réservation</button></div>' +
+    root.innerHTML = '<div class="acc-hero"><div class="acc-id"><span class="avatar avatar-lg" aria-hidden="true">' + esc(H.initials(name || H.user.email)) + '</span><div><p class="eyebrow">Espace client</p><h1>Bonjour' + (name ? " " + esc(name) : "") + '</h1><p class="muted">Suivez vos commandes et échangez avec Gaëlle, sans quitter le site.</p></div></div><button class="btn" type="button" data-new>Nouvelle réservation</button></div>' +
       '<div class="acc-stats">' + stats().map(function (s) { return '<div class="stat"><small>' + s[0] + "</small><strong>" + esc(s[1]) + "</strong><span>" + s[2] + "</span></div>"; }).join("") + "</div>" +
       '<div class="acc-layout"><nav class="acc-tabs" aria-label="Espace client">' + tabs.map(function (t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (t[0] === state.tab ? "active" : "") + '">' + t[1] + "</button>"; }).join("") + '</nav><div class="acc-main">' + body + "</div></div>";
     bind();

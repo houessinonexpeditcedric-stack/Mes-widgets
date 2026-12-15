@@ -120,7 +120,13 @@
     } else { H.profile = null; setBtn("Mon compte", false); }
     document.dispatchEvent(new CustomEvent("helorya:session"));
   }
-  function setBtn(t, ready) { var b = $("#account-btn"); if (!b) return; b.textContent = t; b.classList.toggle("btn-outline", !ready); }
+  H.initials = function (n) { var w = String(n || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean); if (!w.length) return "?"; return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };
+  function setBtn(t, ready) {
+    var b = $("#account-btn"); if (!b) return;
+    b.classList.toggle("btn-outline", !ready);
+    if (H.user) { b.innerHTML = '<span class="avatar" aria-hidden="true">' + H.esc(H.initials(H.profile && H.profile.full_name || H.user.email)) + '</span><span class="acc-label">' + H.esc(t === "Mon compte" ? "Mon compte" : t) + "</span>"; b.classList.add("has-avatar"); b.setAttribute("aria-label", t); }
+    else { b.textContent = t; b.classList.remove("has-avatar"); }
+  }
   if (H.sb) {
     H.sb.auth.onAuthStateChange(function (ev) {
       if (ev === "PASSWORD_RECOVERY") showNewPassword();
