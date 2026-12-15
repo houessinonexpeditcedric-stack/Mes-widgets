@@ -234,3 +234,4 @@ h1 .outline{display:block;margin-top:6px;color:var(--gold)}
 @media(min-width:700px){.shots{columns:2}}
 @media(min-width:960px){.shots{columns:3}}
 .thumb{aspect-ratio:4/5}.ph{background-repeat:no-repeat}.ph.has-img{background-color:#0d1540}
+.res .mine{background:rgba(174,180,191,.14);border-radius:10px;padding:8px 12px;font-size:14px;margin:6px 0}.light .res .mine{background:#eef1f7}.res p{margin:6px 0}.reply{display:grid;gap:8px;margin-top:10px}

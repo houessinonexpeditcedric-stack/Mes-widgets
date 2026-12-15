@@ -36,13 +36,27 @@ create table if not exists public.bookings (
   contact_name text not null, contact_email text, contact_whatsapp text,
   service text not null, price text,
   description text not null, wanted_date date,
-  delivery_mode text check (delivery_mode in ('whatsapp','email')) default 'whatsapp',
+  delivery_mode text default 'site',
   referral_code text,
   status text not null default 'Reçue' check (status in ('Reçue','Devis envoyé','En cours','Livrée','Annulée')),
   admin_message text,
   created_at timestamptz default now()
 );
 create index if not exists bookings_user_idx on public.bookings(user_id);
+-- mise à jour d'un projet existant : tout se passe sur le site, plus de WhatsApp
+alter table public.bookings drop constraint if exists bookings_delivery_mode_check;
+alter table public.bookings alter column delivery_mode set default 'site';
+update public.bookings set delivery_mode = 'site' where delivery_mode in ('whatsapp','email');
+
+-- Échanges client <-> Gaëlle, sous chaque réservation
+create table if not exists public.booking_messages (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  author text not null check (author in ('client','admin')),
+  body text not null check (char_length(body) between 1 and 3000),
+  created_at timestamptz default now()
+);
+create index if not exists bmsg_booking_idx on public.booking_messages(booking_id);
 
 create table if not exists public.booking_files (
   id uuid primary key default gen_random_uuid(),
@@ -60,16 +74,16 @@ create table if not exists public.discount_codes (
 
 create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
-  name text not null, email text, whatsapp text, body text not null,
+  name text not null, email text, body text not null,
   created_at timestamptz default now()
 );
 
--- Un visiteur peut joindre des fichiers seulement à une réservation créée il y a moins d'une heure.
+-- Un client peut joindre des fichiers seulement à sa réservation créée il y a moins d'une heure.
 create or replace function public.can_upload(bid uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.bookings b where b.id = bid
     and b.created_at > now() - interval '1 hour'
-    and ((b.user_id is null and auth.uid() is null) or b.user_id = auth.uid()))
+    and b.user_id = auth.uid())
 $$;
 
 -- ===== Sécurité (RLS) =====
@@ -78,6 +92,7 @@ alter table public.bookings enable row level security;
 alter table public.booking_files enable row level security;
 alter table public.discount_codes enable row level security;
 alter table public.messages enable row level security;
+alter table public.booking_messages enable row level security;
 
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles for select using (id = auth.uid() or public.is_admin());
@@ -87,8 +102,8 @@ create policy profiles_update on public.profiles for update using (id = auth.uid
 drop policy if exists bookings_select on public.bookings;
 create policy bookings_select on public.bookings for select using (user_id = auth.uid() or public.is_admin());
 drop policy if exists bookings_insert on public.bookings;
-create policy bookings_insert on public.bookings for insert to anon, authenticated
-  with check ((user_id is null and auth.uid() is null) or user_id = auth.uid());
+create policy bookings_insert on public.bookings for insert to authenticated
+  with check (user_id = auth.uid());
 drop policy if exists bookings_update_admin on public.bookings;
 create policy bookings_update_admin on public.bookings for update using (public.is_admin()) with check (public.is_admin());
 
@@ -96,8 +111,16 @@ drop policy if exists bfiles_select on public.booking_files;
 create policy bfiles_select on public.booking_files for select using (
   public.is_admin() or exists (select 1 from public.bookings b where b.id = booking_id and b.user_id = auth.uid()));
 drop policy if exists bfiles_insert on public.booking_files;
-create policy bfiles_insert on public.booking_files for insert to anon, authenticated with check (
+create policy bfiles_insert on public.booking_files for insert to authenticated with check (
   public.is_admin() or (kind = 'upload' and public.can_upload(booking_id)));
+
+drop policy if exists bmsg_select on public.booking_messages;
+create policy bmsg_select on public.booking_messages for select using (
+  public.is_admin() or exists (select 1 from public.bookings b where b.id = booking_id and b.user_id = auth.uid()));
+drop policy if exists bmsg_insert on public.booking_messages;
+create policy bmsg_insert on public.booking_messages for insert to authenticated with check (
+  (author = 'admin' and public.is_admin()) or
+  (author = 'client' and exists (select 1 from public.bookings b where b.id = booking_id and b.user_id = auth.uid())));
 
 drop policy if exists codes_admin on public.discount_codes;
 create policy codes_admin on public.discount_codes for all using (public.is_admin()) with check (public.is_admin());
@@ -112,7 +135,7 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('files','files', false, 10485760) on conflict (id) do update set public = false;
 
 drop policy if exists files_insert on storage.objects;
-create policy files_insert on storage.objects for insert to anon, authenticated with check (
+create policy files_insert on storage.objects for insert to authenticated with check (
   bucket_id = 'files' and (public.is_admin() or
     ((storage.foldername(name))[2] = 'upload' and public.can_upload(((storage.foldername(name))[1])::uuid))));
 drop policy if exists files_select on storage.objects;

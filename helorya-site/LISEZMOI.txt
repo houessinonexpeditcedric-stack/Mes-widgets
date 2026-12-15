@@ -5,7 +5,7 @@ CE QUE CONTIENT LE DOSSIER
 - index.html, catalogue.html, tarifs.html, comment-ca-marche.html, a-propos.html, outils.html, contact.html
 - mentions-legales.html, confidentialite.html (modèles à faire relire avant la mise en ligne)
 - admin.html : l'espace de Gaëlle
-- js/config.js : TOUS les réglages (Supabase, WhatsApp, e-mail admin)
+- js/config.js : TOUS les réglages (Supabase, e-mail admin)
 - supabase-setup.sql : à lancer une fois dans Supabase
 - catalogue/ : les images des réalisations
 - sitemap.xml, robots.txt, assets/ (logo, favicon, image de partage)
@@ -19,7 +19,7 @@ CE QUE CONTIENT LE DOSSIER
    et ajoutez-la aussi dans « Redirect URLs ».
 5. Menu « Project Settings » > « API » : copiez « Project URL » et la clé « anon public ».
    NE COPIEZ JAMAIS la clé « service_role » dans le site.
-6. Ouvrez js/config.js et remplacez SUPABASE_URL et SUPABASE_ANON_KEY. Vérifiez WhatsApp et l'e-mail admin.
+6. Ouvrez js/config.js et remplacez SUPABASE_URL et SUPABASE_ANON_KEY. Vérifiez l'e-mail admin.
 7. Créez le compte de Gaëlle : ouvrez le site, « Mon compte » > « Créer un compte » avec l'e-mail administrateur,
    confirmez l'e-mail. Ensuite, admin.html s'ouvre avec ce compte.
 
@@ -48,7 +48,14 @@ SÉCURITÉ
 - TEST À FAIRE APRÈS LA MISE EN LIGNE : créez 2 faux comptes clients (A et B), faites une réservation avec A,
   puis connectez-vous avec B : la liste de B doit rester vide et les fichiers de A inaccessibles.
 
+TOUT SE PASSE SUR LE SITE (pas de WhatsApp)
+- Pour réserver, le client doit avoir un compte. Les échanges (devis, questions, « Lu et approuvé »)
+  se font sous chaque réservation, dans « Mon compte » ; Gaëlle répond depuis admin.html.
+- Le site n'envoie pas de notification : le client doit ouvrir son compte pour voir une réponse ou sa création.
+  (Une notification par e-mail est possible plus tard avec une fonction Supabase.)
+- Si le script SQL avait déjà été lancé : relancez-le en entier, il est fait pour pouvoir être relancé.
+
 LIMITES CONNUES
 - Les modèles de réduction se gèrent dans admin.html mais ne sont pas calculés automatiquement :
   Gaëlle applique la réduction dans le devis.
-- Les réservations sans compte peuvent joindre des fichiers seulement dans l'heure qui suit l'envoi.
+- Les fichiers d'une réservation s'ajoutent seulement dans l'heure qui suit son envoi.

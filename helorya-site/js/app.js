@@ -7,7 +7,6 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   H.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   H.statusClass = function (s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s.*$/, function (m) { return m; }).toLowerCase().replace(/\s/g, "").replace("devisenvoye", "devis"); };
-  H.waLink = function (number, text) { return "https://wa.me/" + String(number || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text); };
   H.configured = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && C.SUPABASE_URL.indexOf("VOTRE") < 0 && window.supabase);
   H.sb = H.configured ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY) : null;
   H.user = null; H.profile = null;
@@ -19,8 +18,6 @@
     tg.addEventListener("click", function () { var o = nav.classList.toggle("open"); tg.setAttribute("aria-expanded", o); });
     $$("a", nav).forEach(function (a) { a.addEventListener("click", function () { nav.classList.remove("open"); }); });
   }
-  /* liens WhatsApp / e-mail issus de la config */
-  var wa = $("#wa-link"); if (wa) wa.href = "https://wa.me/" + C.WHATSAPP_NUMBER;
 
   /* apparition au défilement */
   if ("IntersectionObserver" in window) {
@@ -85,7 +82,7 @@
   modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
   H.openModal = openModal; H.closeModal = closeModal;
   var msg = function (el, t, ok) { el.textContent = t; el.className = "form-msg " + (ok ? "ok" : "err"); };
-  var needSb = function () { return '<h3>Service en cours de réglage</h3><p class="muted">La réservation en ligne sera bientôt disponible. En attendant, écrivez-moi sur WhatsApp.</p><a class="btn" href="https://wa.me/' + C.WHATSAPP_NUMBER + '">Écrire sur WhatsApp</a>'; };
+  var needSb = function () { return '<h3>Service en cours de réglage</h3><p class="muted">La réservation en ligne sera bientôt disponible. En attendant, écrivez-moi par e-mail.</p><a class="btn" href="mailto:' + C.ADMIN_EMAIL + '">Écrire par e-mail</a>'; };
 
   /* ---------- session ---------- */
   async function loadSession() {
@@ -111,18 +108,18 @@
   }
 
   /* ---------- compte ---------- */
-  function authView(tab) {
+  function authView(tab, then) {
     var login = tab !== "signup";
-    openModal('<h3>Mon compte</h3><p class="muted">Créez votre compte pour réserver plus vite et suivre vos commandes.</p>' +
+    openModal('<h3>Mon compte</h3><p class="muted">' + (then ? "Pour réserver, connectez-vous ou créez un compte : vous suivrez votre projet, échangerez avec Gaëlle et téléchargerez votre création ici." : "Créez votre compte pour réserver et suivre vos commandes.") + '</p>' +
       '<div class="tabs"><button type="button" data-t="login" class="' + (login ? "active" : "") + '">Connexion</button><button type="button" data-t="signup" class="' + (login ? "" : "active") + '">Créer un compte</button></div>' +
       '<form id="auth-form" novalidate>' +
-      (login ? "" : '<label>Nom et prénom<input name="full_name" required autocomplete="name"></label><label>WhatsApp<input name="whatsapp" type="tel" required autocomplete="tel" placeholder="+229 ..."></label>') +
+      (login ? "" : '<label>Nom et prénom<input name="full_name" required autocomplete="name"></label>') +
       '<label>E-mail<input name="email" type="email" required autocomplete="email"></label>' +
       '<label>Mot de passe' + (login ? "" : " (6 caractères minimum)") + '<input name="password" type="password" minlength="6" required autocomplete="' + (login ? "current-password" : "new-password") + '"></label>' +
       '<button class="btn" type="submit">' + (login ? "Me connecter" : "Créer mon compte") + '</button>' +
       (login ? '<button class="dl" type="button" id="forgot">Mot de passe oublié ?</button>' : "") +
       '<p class="form-msg" role="status"></p></form>');
-    $$(".tabs button", mb).forEach(function (b) { b.addEventListener("click", function () { authView(b.getAttribute("data-t")); }); });
+    $$(".tabs button", mb).forEach(function (b) { b.addEventListener("click", function () { authView(b.getAttribute("data-t"), then); }); });
     var f = $("#auth-form", mb), m = $(".form-msg", mb);
     if (login) $("#forgot", mb).addEventListener("click", async function () {
       var em = f.email.value.trim(); if (!em) return msg(m, "Entrez d'abord votre e-mail.");
@@ -136,12 +133,12 @@
       if (login) {
         var r = await H.sb.auth.signInWithPassword({ email: d.email.trim(), password: d.password });
         if (r.error) return msg(m, r.error.message.indexOf("not confirmed") >= 0 ? "Confirmez d'abord votre e-mail (lien reçu par e-mail)." : "E-mail ou mot de passe incorrect.");
-        await loadSession(); accountView();
+        await loadSession(); if (then) then(); else accountView();
       } else {
-        var s = await H.sb.auth.signUp({ email: d.email.trim(), password: d.password, options: { data: { full_name: d.full_name.trim(), whatsapp: d.whatsapp.trim() }, emailRedirectTo: location.origin + "/index.html" } });
+        var s = await H.sb.auth.signUp({ email: d.email.trim(), password: d.password, options: { data: { full_name: d.full_name.trim() }, emailRedirectTo: location.origin + "/index.html" } });
         if (s.error) return msg(m, "Création impossible : " + s.error.message);
         mb.innerHTML = '<h3>Compte créé.</h3><p>Ouvrez l\'e-mail de confirmation, cliquez sur le lien, puis connectez-vous.</p><button class="btn" type="button" id="to-login">Me connecter</button>';
-        $("#to-login", mb).addEventListener("click", function () { authView("login"); });
+        $("#to-login", mb).addEventListener("click", function () { authView("login", then); });
       }
     });
   }
@@ -160,19 +157,34 @@
     var code = H.profile && H.profile.referral_code;
     if (code) {
       var link = C.SITE_URL + "/?ref=" + code;
-      $("#refzone", mb).innerHTML = '<div class="refbox"><p>Votre code : <strong>' + H.esc(code) + '</strong></p><p class="muted">Partagez-le : votre filleul et vous bénéficiez d\'une réduction sur votre prochaine commande.</p><a class="btn btn-small" target="_blank" rel="noopener" href="' + H.esc(H.waLink("", "Réserve ta création chez HELORYA SERVICES avec mon code " + code + " : " + link).replace("wa.me/?", "api.whatsapp.com/send?")) + '">Partager sur WhatsApp</a></div>';
+      $("#refzone", mb).innerHTML = '<div class="refbox"><p>Votre code : <strong>' + H.esc(code) + '</strong></p><p class="muted">Partagez-le : votre filleul et vous bénéficiez d\'une réduction sur votre prochaine commande.</p><button class="btn btn-small" type="button" id="share">Copier mon lien de parrainage</button> <small id="shared" class="ok"></small></div>';
+      $("#share", mb).addEventListener("click", async function () {
+        try { if (navigator.share) await navigator.share({ title: "HELORYA SERVICES", url: link }); else { await navigator.clipboard.writeText(link); $("#shared", mb).textContent = "Lien copié !"; } } catch (e) { $("#shared", mb).textContent = link; }
+      });
     }
-    var r = await H.sb.from("bookings").select("*, booking_files(*)").order("created_at", { ascending: false });
+    var r = await H.sb.from("bookings").select("*, booking_files(*), booking_messages(*)").order("created_at", { ascending: false });
     var box = $("#res", mb); if (!box) return;
     if (r.error) { box.textContent = "Impossible de charger vos réservations."; return; }
     if (!r.data.length) { box.innerHTML = '<p class="muted">Aucune réservation pour le moment.</p>'; return; }
     box.innerHTML = r.data.map(function (b) {
       var files = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
-      return '<div class="res"><h4>' + H.esc(b.service) + '</h4><span class="status ' + H.statusClass(b.status) + '">' + H.esc(b.status) + '</span> <small class="muted">' + new Date(b.created_at).toLocaleDateString("fr-FR") + '</small>' +
+      var th = (b.booking_messages || []).sort(function (x, y) { return new Date(x.created_at) - new Date(y.created_at); });
+      return '<div class="res" data-id="' + b.id + '"><h4>' + H.esc(b.service) + '</h4><span class="status ' + H.statusClass(b.status) + '">' + H.esc(b.status) + '</span> <small class="muted">' + new Date(b.created_at).toLocaleDateString("fr-FR") + '</small>' +
         (b.admin_message ? '<p class="adm">Message de Gaëlle : ' + H.esc(b.admin_message) + '</p>' : "") +
-        files.map(function (f) { return '<div><button type="button" class="dl" data-path="' + H.esc(f.path) + '" data-name="' + H.esc(f.file_name) + '">⬇ ' + H.esc(f.file_name) + '</button></div>'; }).join("") + '</div>';
+        th.map(function (m) { return '<p class="' + (m.author === "admin" ? "adm" : "mine") + '"><strong>' + (m.author === "admin" ? "Gaëlle" : "Moi") + ' :</strong> ' + H.esc(m.body) + '</p>'; }).join("") +
+        files.map(function (f) { return '<div><button type="button" class="dl" data-path="' + H.esc(f.path) + '" data-name="' + H.esc(f.file_name) + '">⬇ ' + H.esc(f.file_name) + '</button></div>'; }).join("") +
+        (b.status === "Devis envoyé" ? '<button type="button" class="btn btn-small" data-ok>Lu et approuvé</button> ' : "") +
+        (b.status !== "Annulée" ? '<form class="reply"><label>Écrire à Gaëlle<textarea rows="2" required></textarea></label><button class="btn btn-small btn-outline" type="submit">Envoyer</button></form>' : "") + '</div>';
     }).join("");
     $$("[data-path]", box).forEach(function (b) { b.addEventListener("click", function () { H.download(b.getAttribute("data-path"), b.getAttribute("data-name")); }); });
+    async function post(card, body) {
+      var r = await H.sb.from("booking_messages").insert({ booking_id: card.getAttribute("data-id"), author: "client", body: body });
+      if (r.error) alert("Envoi impossible. Réessayez."); else accountView();
+    }
+    $$(".res", box).forEach(function (card) {
+      var ok = $("[data-ok]", card); if (ok) ok.addEventListener("click", function () { post(card, "Lu et approuvé"); });
+      var f = $(".reply", card); if (f) f.addEventListener("submit", function (e) { e.preventDefault(); post(card, $("textarea", f).value.trim()); });
+    });
   }
   H.download = async function (path, name) {
     var r = await H.sb.storage.from("files").createSignedUrl(path, 3600, { download: name });
@@ -192,10 +204,9 @@
       (price ? '<p class="muted" style="margin:-6px 0 0">Prix de départ : ' + H.esc(price) + '</p>' : "") +
       '<label>Nom et prénom<input name="name" required autocomplete="name" value="' + H.esc(p.full_name || "") + '"></label>' +
       '<label>E-mail<input name="email" type="email" required autocomplete="email" value="' + H.esc(u.email || "") + '"></label>' +
-      '<label>WhatsApp<input name="whatsapp" type="tel" required autocomplete="tel" value="' + H.esc(p.whatsapp || "") + '"></label>' +
       '<label>Votre projet<textarea name="description" rows="4" required placeholder="Texte à mettre, couleurs, public visé…"></textarea></label>' +
       '<label>Pour quand ?<input name="wanted" type="date" min="' + today + '"></label>' +
-      '<div><span style="font-size:14px;font-weight:600">Recevoir le résultat par :</span><div class="radios" style="margin-top:6px"><label><input type="radio" name="mode" value="whatsapp" checked> WhatsApp</label><label><input type="radio" name="mode" value="email"> E-mail</label></div></div>' +
+      '<p class="muted" style="margin:0">Vous recevrez votre création dans votre espace client, et vous échangerez avec Gaëlle sous votre réservation.</p>' +
       '<label>Ajouter des fichiers (logo, photos) — ' + C.MAX_FILES + ' max, ' + C.MAX_FILE_MB + ' Mo chacun<input name="files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"></label>' +
       '<label>Code de parrainage (facultatif)<input name="ref" value="' + H.esc(getRef()) + '" maxlength="20"></label>' +
       '<button class="btn" type="submit">Envoyer ma réservation</button><p class="form-msg" role="status"></p></form>');
@@ -208,8 +219,8 @@
       if (files.some(function (x) { return x.size > C.MAX_FILE_MB * 1048576; })) return msg(m, "Chaque fichier doit faire " + C.MAX_FILE_MB + " Mo au maximum.");
       btn.disabled = true; msg(m, "Envoi en cours…", true);
       var id = crypto.randomUUID(), uid = H.user ? H.user.id : null;
-      var ins = await H.sb.from("bookings").insert({ id: id, user_id: uid, contact_name: f.name.value.trim(), contact_email: f.email.value.trim(), contact_whatsapp: f.whatsapp.value.trim(), service: f.service.value.trim(), price: price || null, description: f.description.value.trim(), wanted_date: f.wanted.value || null, delivery_mode: f.mode.value, referral_code: f.ref.value.trim().toUpperCase() || null });
-      if (ins.error) { btn.disabled = false; return msg(m, "Envoi impossible. Réessayez ou écrivez-moi sur WhatsApp."); }
+      var ins = await H.sb.from("bookings").insert({ id: id, user_id: uid, contact_name: f.name.value.trim(), contact_email: f.email.value.trim(), service: f.service.value.trim(), price: price || null, description: f.description.value.trim(), wanted_date: f.wanted.value || null, delivery_mode: "site", referral_code: f.ref.value.trim().toUpperCase() || null });
+      if (ins.error) { btn.disabled = false; return msg(m, "Envoi impossible. Réessayez dans un instant."); }
       var failed = 0;
       for (var i = 0; i < files.length; i++) {
         var safe = files[i].name.replace(/[^\w.\-]+/g, "_"), path = id + "/upload/" + Date.now() + "_" + safe;
@@ -217,24 +228,26 @@
         if (up.error) { failed++; continue; }
         await H.sb.from("booking_files").insert({ booking_id: id, kind: "upload", path: path, file_name: files[i].name });
       }
-      var text = "Bonjour Gaëlle, je viens de réserver « " + f.service.value.trim() + " » sur votre site. Mon nom : " + f.name.value.trim() + ".";
-      mb.innerHTML = '<h3>Réservation envoyée !</h3><p>Gaëlle vous répond sous 24 h.</p>' + (failed ? '<p class="err">' + failed + " fichier(s) n'ont pas pu être envoyés : envoyez-les par WhatsApp.</p>" : "") +
-        '<p><a class="btn" target="_blank" rel="noopener" href="' + H.esc(H.waLink(C.WHATSAPP_NUMBER, text)) + '">Prévenir aussi sur WhatsApp</a></p>' +
-        (H.user ? "" : '<p class="muted">Créez un compte pour suivre votre commande et télécharger votre création.</p><button class="btn btn-outline" type="button" id="mk">Créer un compte</button>');
-      var mk = $("#mk", mb); if (mk) mk.addEventListener("click", function () { authView("signup"); });
+      mb.innerHTML = '<h3>Réservation envoyée !</h3><p>Gaëlle vous répond sous 24 h avec votre devis. Suivez votre projet et écrivez-lui dans « Mon compte ».</p>' + (failed ? '<p class="err">' + failed + " fichier(s) n'ont pas pu être envoyés : écrivez-moi pour les ajouter à votre réservation.</p>" : "") +
+        '<button class="btn" type="button" id="mk">Voir mes réservations</button>';
+      var mk = $("#mk", mb); if (mk) mk.addEventListener("click", function () { accountView(); });
     });
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-book]"); if (!b) return;
-    e.preventDefault(); bookView(b.getAttribute("data-service"), b.getAttribute("data-price"));
+    e.preventDefault();
+    var svc = b.getAttribute("data-service"), pr = b.getAttribute("data-price");
+    if (!H.sb) return openModal(needSb());
+    if (!H.user) return authView("signup", function () { bookView(svc, pr); });
+    bookView(svc, pr);
   });
 
   /* ---------- formulaire de contact ---------- */
   var cf = $("#contact-form");
   if (cf) cf.addEventListener("submit", async function (e) {
     e.preventDefault(); var m = $(".form-msg", cf);
-    if (!H.sb) return msg(m, "Formulaire bientôt disponible : écrivez-moi sur WhatsApp.");
-    var r = await H.sb.from("messages").insert({ name: cf.name.value.trim(), email: cf.email.value.trim() || null, whatsapp: cf.whatsapp.value.trim() || null, body: cf.body.value.trim() });
-    if (r.error) msg(m, "Envoi impossible. Écrivez-moi sur WhatsApp."); else { msg(m, "Message envoyé. Je vous réponds vite !", true); cf.reset(); }
+    if (!H.sb) return msg(m, "Formulaire bientôt disponible : écrivez-moi par e-mail.");
+    var r = await H.sb.from("messages").insert({ name: cf.name.value.trim(), email: cf.email.value.trim(), body: cf.body.value.trim() });
+    if (r.error) msg(m, "Envoi impossible. Réessayez dans un instant."); else { msg(m, "Message envoyé. Je vous réponds vite !", true); cf.reset(); }
   });
 })();
