@@ -172,3 +172,9 @@ footer p{color:var(--grey);font-size:14px;margin:8px 0 0}
  .contact{grid-template-columns:1fr 1fr}
  .hero{padding:96px 0 64px}
 }
+.brand{display:inline-flex;align-items:center;gap:10px}
+.brand img{height:44px;width:44px}
+.brand-text{display:flex;flex-direction:column;line-height:1.05}
+.brand-text strong{font:800 19px Sora,sans-serif;letter-spacing:.12em}
+.brand-text small{color:var(--gold);font:600 9px Inter,sans-serif;letter-spacing:.42em;margin-top:3px}
+.about-photo{background-position:center 15%}
