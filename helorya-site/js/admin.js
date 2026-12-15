@@ -98,6 +98,7 @@
         '<label>Conditions de paiement<select data-q="terms"><option value="avant"' + (b.payment_terms !== "apres" ? " selected" : "") + '>Paiement avant le démarrage (particuliers)</option><option value="apres"' + (b.payment_terms === "apres" ? " selected" : "") + '>Sur facture, après la livraison (entreprises)</option></select></label>' +
         '<label>Délai de règlement de la facture<select data-q="days"><option value="7">7 jours</option><option value="15" selected>15 jours</option><option value="30">30 jours</option></select></label>' +
         '<label>Détail (facultatif)<textarea data-q="detail" rows="2" placeholder="Ce qui est inclus, nombre de retouches…"></textarea></label>' +
+        '<label>Devis fait sur un autre logiciel ? Joignez-le ici (PDF)<input type="file" data-q="file" accept=".pdf,.doc,.docx,image/*"></label>' +
         (b.discount_percent ? '<p class="muted">Réduction à appliquer : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
         '<button class="btn btn-small" type="button" data-act="quote">Envoyer le devis au client</button></div></details>' +
         (dl.length ? "<div>Livrés : " + dl.map(function (f) { return esc(f.file_name); }).join(", ") + "</div>" : "") +
@@ -124,6 +125,16 @@
         var terms = q("[data-q=terms]", card).value, days = parseInt(q("[data-q=days]", card).value, 10) || 15;
         var condTxt = terms === "apres" ? "Règlement sur facture, par virement bancaire, sous " + days + " jours après la livraison." : "Règlement après votre accord, avant le démarrage du travail.";
         var body = "DEVIS\nMontant : " + amount + (delay ? "\nDélai : " + delay : "") + "\nConditions : " + condTxt + (detail ? "\n" + detail : "") + "\n\nSi cela vous convient, cliquez sur « J'approuve le devis » : je commence" + (terms === "apres" ? " tout de suite." : " dès réception du paiement.");
+        var qf = q("[data-q=file]", card).files[0];
+        if (qf) {
+          if (qf.size > 10 * 1048576) { alert("Le fichier du devis dépasse 10 Mo."); return; }
+          var qpath = id + "/quote/" + Date.now() + "_" + qf.name.replace(/[^\w.\-]+/g, "_");
+          var qu = await sb.storage.from("files").upload(qpath, qf);
+          if (qu.error) { alert("Envoi du fichier du devis impossible : " + qu.error.message); return; }
+          var qi = await sb.from("booking_files").insert({ booking_id: id, kind: "quote", path: qpath, file_name: qf.name });
+          if (qi.error) { alert("Erreur : " + qi.error.message); return; }
+          body += "\n\nLe devis détaillé est joint : téléchargez-le depuis votre espace client.";
+        }
         var r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: body });
         if (!r.error) r = await sb.from("bookings").update({ status: "Devis envoyé", quote_amount: amount, quote_delay: delay || null, payment_terms: terms, pay_days: days }).eq("id", id);
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }

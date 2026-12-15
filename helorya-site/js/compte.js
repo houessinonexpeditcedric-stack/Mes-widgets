@@ -101,11 +101,13 @@
     var th = (b.booking_messages || []).slice().sort(function (x, y) { return new Date(x.created_at) - new Date(y.created_at); });
     var up = (b.booking_files || []).filter(function (f) { return f.kind === "upload"; });
     var dl = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
+    var qf = (b.booking_files || []).filter(function (f) { return f.kind === "quote"; });
     return '<article class="rcard" data-id="' + b.id + '"><header><div><h3>' + esc(b.service) + '</h3><p class="muted">Demandée le ' + fmt(b.created_at) + (b.company ? " · " + esc(b.company) : "") + (b.quote_amount ? " · devis " + esc(b.quote_amount) : b.price ? " · " + esc(b.price) : "") + '</p></div>' +
       '<span class="status ' + cls(b.status) + '">' + esc(b.status) + "</span></header>" + stepper(b) +
       '<p class="rhelp">' + esc(HELP[b.status] || "") + "</p>" +
       (b.discount_percent ? '<p class="rdisc">Réduction appliquée : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
       '<details><summary>Voir ma demande</summary><p>' + esc(b.description) + "</p>" + (b.wanted_date ? '<p class="muted">Pour le ' + fmt(b.wanted_date) + "</p>" : "") + "</details>" + filesBox(b, up) +
+      (qf.length ? '<div class="rfiles"><strong>Votre devis</strong>' + qf.map(function (f) { return '<button type="button" class="dlbtn" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">📄 ' + esc(f.file_name) + "</button>"; }).join("") + "</div>" : "") +
       (b.status === "À payer" ? payBox(b) : "") +
       (dl.length ? '<div class="rfiles"><strong>Votre création</strong>' + dl.map(function (f) { return '<button type="button" class="dlbtn" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">⬇ ' + esc(f.file_name) + "</button>"; }).join("") + "</div>" : "") +
       '<div class="thread">' + (b.admin_message ? '<div class="bub adm"><b>Gaëlle</b><p>' + esc(b.admin_message) + "</p></div>" : "") +

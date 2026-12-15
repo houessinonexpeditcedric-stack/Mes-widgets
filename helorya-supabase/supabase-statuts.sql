@@ -78,3 +78,7 @@ language sql stable security definer set search_path = public as $$
     and b.status not in ('Terminée','Annulée'))
   and (select count(*) from public.booking_files f where f.booking_id = bid and f.kind = 'upload') < 30
 $$;
+
+-- Devis fait sur un autre logiciel : Gaëlle peut joindre le PDF au devis.
+alter table public.booking_files drop constraint if exists booking_files_kind_check;
+alter table public.booking_files add constraint booking_files_kind_check check (kind in ('upload','delivery','quote'));
