@@ -68,6 +68,7 @@
     else if (b.quote_amount) due = '<p><strong>Montant à payer : ' + esc(b.quote_amount) + "</strong></p>";
     return '<div class="paybox"><h4>Comment payer</h4>' + due + (rows ? "<ul>" + rows + "</ul>" : '<p>Gaëlle vous donne ses coordonnées de paiement dans la discussion ci-dessous.</p>') +
       (b.payment_terms === "apres" || (b.payment_terms === "acompte" && b.deposit_paid) ? '<p>Règlement sur facture sous ' + (b.pay_days || 15) + ' jours, par virement ou Mobile Money.</p>' : "") + (b.payment_terms !== "avant" || true ? '<button type="button" class="btn btn-small btn-outline" data-invoice>' + (b.payment_terms === "acompte" && !b.deposit_paid ? "Facture d\'acompte" : "Voir la facture") + '</button> ' : "") + '<p class="muted">Indiquez la référence <strong>' + ref + '</strong> avec votre paiement. Depuis l\'étranger, une application de transfert (WorldRemit, Remitly, Sendwave…) vers le numéro Mobile Money est le plus simple. <a href="paiement.html">En savoir plus</a></p>' +
+      (b.pay_link && /^https:\/\//i.test(b.pay_link) ? '<a class="btn btn-small" href="' + esc(b.pay_link) + '" target="_blank" rel="noopener noreferrer">Payer en ligne par carte</a> ' : "") +
       '<button type="button" class="btn btn-small" data-paid>J\'ai payé</button></div>';
   }
 

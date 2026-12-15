@@ -88,6 +88,7 @@
         "<div>" + esc(b.contact_name) + (b.company ? " (" + esc(b.company) + ")" : "") + " · " + esc(b.contact_email || "") + "<br><small class=\"muted\">" + (b.wanted_date ? "pour le " + esc(b.wanted_date) : "") + (b.referral_code ? " · code saisi : " + esc(b.referral_code) : "") + (b.discount_percent ? " · <strong>réduction −" + b.discount_percent + " % (" + esc(b.discount_code) + ")</strong>" : "") + "</small></div>" +
         '<p style="white-space:pre-wrap">' + esc(b.description) + "</p>" +
         (up.length ? "<div>" + up.map(function (f) { return '<button class="dl" type="button" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">⬇ ' + esc(f.file_name) + "</button> "; }).join("") + "</div>" : "") +
+        '<label>Lien de paiement en ligne par carte (facultatif)<input data-f="paylink" type="url" placeholder="https://… (lien créé chez FedaPay, Kkiapay, etc.)" value="' + esc(b.pay_link || "") + '"></label>' +
         '<label>Statut<select data-f="status">' + STATUS.map(function (s) { return "<option" + (s === b.status ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></label>" +
         thread(b) +
         '<label>Répondre au client<textarea data-f="msg" rows="2" placeholder="Votre message (devis, question, livraison…)"></textarea></label>' +
@@ -110,7 +111,9 @@
       qa("[data-path]", card).forEach(function (b) { b.addEventListener("click", function () { H.download(b.getAttribute("data-path"), b.getAttribute("data-name")); }); });
       q("[data-act=save]", card).addEventListener("click", async function () {
         var txt = q("[data-f=msg]", card).value.trim();
-        var r = await sb.from("bookings").update({ status: q("[data-f=status]", card).value }).eq("id", id);
+        var pl = q("[data-f=paylink]", card).value.trim();
+        if (pl && !/^https:\/\//i.test(pl)) { alert("Le lien de paiement doit commencer par https://"); return; }
+        var r = await sb.from("bookings").update({ status: q("[data-f=status]", card).value, pay_link: pl || null }).eq("id", id);
         if (!r.error && txt) r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: txt });
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
       });
