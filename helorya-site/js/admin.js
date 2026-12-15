@@ -1,0 +1,108 @@
+/* HELORYA SERVICES — espace Gaëlle (accès réservé à l'e-mail administrateur) */
+(function () {
+  "use strict";
+  var C = window.HELORYA_CONFIG, H = window.HELORYA, sb = H.sb, esc = H.esc;
+  var root = document.getElementById("admin-root"), STATUS = ["Reçue", "Devis envoyé", "En cours", "Livrée", "Annulée"];
+  var data = [], codes = [], msgs = [];
+  var q = function (s, r) { return (r || document).querySelector(s); };
+  var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  if (!sb) { root.innerHTML = "<p>Renseignez d'abord js/config.js (Supabase).</p>"; return; }
+  q("#logout").addEventListener("click", async function () { await sb.auth.signOut(); location.reload(); });
+
+  function loginForm(err) {
+    root.innerHTML = '<div class="panel" style="max-width:420px"><h2>Espace Gaëlle</h2><form id="lf"><label>E-mail<input name="e" type="email" required autocomplete="email"></label><label>Mot de passe<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">Me connecter</button><p class="form-msg err">' + esc(err || "") + '</p></form></div>';
+    q("#lf").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var r = await sb.auth.signInWithPassword({ email: e.target.e.value.trim(), password: e.target.p.value });
+      if (r.error) return loginForm("E-mail ou mot de passe incorrect."); start();
+    });
+  }
+  async function start() {
+    var s = (await sb.auth.getSession()).data.session;
+    if (!s) return loginForm();
+    q("#logout").hidden = false;
+    if ((s.user.email || "").toLowerCase() !== C.ADMIN_EMAIL.toLowerCase()) { root.innerHTML = '<p class="err">Accès réservé à l\'administratrice.</p>'; return; }
+    await reload(); render();
+  }
+  async function reload() {
+    var b = await sb.from("bookings").select("*, booking_files(*)").order("created_at", { ascending: false });
+    data = b.data || [];
+    codes = (await sb.from("discount_codes").select("*").order("code")).data || [];
+    msgs = (await sb.from("messages").select("*").order("created_at", { ascending: false }).limit(30)).data || [];
+  }
+  function msgFor(b, kind) {
+    var first = (b.contact_name || "").split(" ")[0];
+    if (kind === "devis") return "Bonjour " + first + ", voici votre devis pour « " + b.service + " ». Répondez « Lu et approuvé » pour que je commence. Gaëlle — HELORYA SERVICES";
+    if (b.status === "Livrée") return "Bonjour " + first + ", votre création « " + b.service + " » est prête ! Téléchargez-la dans votre espace client : heloryaservices.com, bouton « Mon compte ». Gaëlle — HELORYA SERVICES";
+    if (b.status === "Devis envoyé") return msgFor(b, "devis");
+    return "Bonjour " + first + ", merci pour votre réservation « " + b.service + " » ! Je vous envoie votre devis sous 24 h. Gaëlle — HELORYA SERVICES";
+  }
+  function render() {
+    var count = function (s) { return data.filter(function (b) { return b.status === s; }).length; };
+    var refs = {}; data.forEach(function (b) { if (b.referral_code) refs[b.referral_code] = (refs[b.referral_code] || 0) + 1; });
+    root.innerHTML =
+      '<h2>Espace Gaëlle</h2><div class="counters">' + [["Reçue", "Nouvelles"], ["Devis envoyé", "Devis envoyés"], ["En cours", "En cours"], ["Livrée", "Livrées"]].map(function (x) { return '<div class="counter"><strong>' + count(x[0]) + "</strong>" + x[1] + "</div>"; }).join("") + "</div>" +
+      '<div class="panel"><h3>Parrainages</h3>' + (Object.keys(refs).length ? Object.keys(refs).map(function (k) { return "<span class=\"status\" style=\"margin:2px\">" + esc(k) + " : " + refs[k] + "</span>"; }).join(" ") : '<p class="muted">Aucun parrainage pour le moment.</p>') + "</div>" +
+      '<div class="toolbar"><input id="search" type="search" placeholder="Rechercher un client, un service, un code"><select id="fstatus"><option value="">Tous les statuts</option>' + STATUS.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></div>" +
+      '<div id="list"></div>' +
+      '<div class="panel"><h3>Codes de réduction</h3><div id="codes"></div><form id="cf" class="toolbar" style="grid-template-columns:1fr"><input name="code" placeholder="Nom du code" required><input name="percent" type="number" min="1" max="100" placeholder="Pourcentage" required><input name="applies" placeholder="S\'applique à (ex. Tous les services)"><label>Date de fin<input name="ends" type="date"></label><button class="btn" type="submit">Ajouter le code</button></form></div>' +
+      '<div class="panel"><h3>Messages reçus</h3>' + (msgs.length ? msgs.map(function (m) { return '<div class="res"><strong>' + esc(m.name) + "</strong> " + esc(m.email || "") + " " + esc(m.whatsapp || "") + "<p>" + esc(m.body) + "</p></div>"; }).join("") : '<p class="muted">Aucun message.</p>') + "</div>";
+    q("#search").addEventListener("input", list); q("#fstatus").addEventListener("change", list);
+    q("#cf").addEventListener("submit", addCode); renderCodes(); list();
+  }
+  function renderCodes() {
+    var box = q("#codes");
+    box.innerHTML = codes.length ? codes.map(function (c) { return '<div class="res"><strong>' + esc(c.code) + "</strong> — " + c.percent + " % — " + esc(c.applies_to || "") + (c.ends_on ? " — jusqu'au " + esc(c.ends_on) : "") + ' <button class="dl" data-del="' + c.id + '" type="button">Supprimer</button></div>'; }).join("") : '<p class="muted">Aucun code.</p>';
+    qa("[data-del]", box).forEach(function (b) { b.addEventListener("click", async function () { if (!confirm("Supprimer ce code ?")) return; await sb.from("discount_codes").delete().eq("id", b.getAttribute("data-del")); await reload(); renderCodes(); }); });
+  }
+  async function addCode(e) {
+    e.preventDefault(); var f = e.target;
+    var r = await sb.from("discount_codes").insert({ code: f.code.value.trim().toUpperCase(), percent: +f.percent.value, applies_to: f.applies.value.trim() || "Tous les services", ends_on: f.ends.value || null });
+    if (r.error) return alert("Erreur : " + r.error.message);
+    f.reset(); await reload(); renderCodes();
+  }
+  function list() {
+    var t = q("#search").value.toLowerCase(), st = q("#fstatus").value;
+    var rows = data.filter(function (b) {
+      return (!st || b.status === st) && (!t || [b.contact_name, b.contact_email, b.service, b.referral_code].join(" ").toLowerCase().indexOf(t) >= 0);
+    });
+    var box = q("#list");
+    if (!rows.length) { box.innerHTML = '<p class="muted">Aucune réservation.</p>'; return; }
+    box.innerHTML = rows.map(function (b) {
+      var up = (b.booking_files || []).filter(function (f) { return f.kind === "upload"; }), dl = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
+      var quote = C.QUOTE_URL + (C.QUOTE_URL.indexOf("?") < 0 ? "?" : "&") + "client=" + encodeURIComponent(b.contact_name || "") + "&service=" + encodeURIComponent(b.service) + "&email=" + encodeURIComponent(b.contact_email || "") + "&whatsapp=" + encodeURIComponent(b.contact_whatsapp || "");
+      return '<div class="admin-card" data-id="' + b.id + '"><div><h3>' + esc(b.service) + (b.price ? " <small class=\"muted\">(" + esc(b.price) + ")</small>" : "") + '</h3><span class="status ' + H.statusClass(b.status) + '">' + esc(b.status) + '</span> <small class="muted">' + new Date(b.created_at).toLocaleString("fr-FR") + "</small></div>" +
+        "<div>" + esc(b.contact_name) + " · " + esc(b.contact_whatsapp || "") + " · " + esc(b.contact_email || "") + "<br><small class=\"muted\">Livraison : " + esc(b.delivery_mode) + (b.wanted_date ? " · pour le " + esc(b.wanted_date) : "") + (b.referral_code ? " · code " + esc(b.referral_code) : "") + "</small></div>" +
+        '<p style="white-space:pre-wrap">' + esc(b.description) + "</p>" +
+        (up.length ? "<div>" + up.map(function (f) { return '<button class="dl" type="button" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">⬇ ' + esc(f.file_name) + "</button> "; }).join("") + "</div>" : "") +
+        '<label>Statut<select data-f="status">' + STATUS.map(function (s) { return "<option" + (s === b.status ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></label>" +
+        '<label>Message pour le client<textarea data-f="msg" rows="2">' + esc(b.admin_message || "") + "</textarea></label>" +
+        '<div class="row-actions"><button class="btn btn-small" data-act="save" type="button">Enregistrer</button><a class="btn btn-small btn-outline" target="_blank" rel="noopener" href="' + esc(quote) + '">Faire le devis</a>' +
+        '<a class="btn btn-small btn-outline" target="_blank" rel="noopener" href="' + esc(H.waLink(b.contact_whatsapp, msgFor(b))) + '">Prévenir sur WhatsApp</a>' +
+        '<a class="btn btn-small btn-outline" href="mailto:' + esc(b.contact_email || "") + "?subject=" + encodeURIComponent("HELORYA SERVICES — " + b.service) + "&body=" + encodeURIComponent(msgFor(b)) + '">Prévenir par e-mail</a></div>' +
+        (dl.length ? "<div>Livrés : " + dl.map(function (f) { return esc(f.file_name); }).join(", ") + "</div>" : "") +
+        '<label>Déposer les fichiers finaux (statut → Livrée)<input type="file" multiple data-f="deliver"></label></div>';
+    }).join("");
+    qa(".admin-card", box).forEach(function (card) {
+      var id = card.getAttribute("data-id");
+      qa("[data-path]", card).forEach(function (b) { b.addEventListener("click", function () { H.download(b.getAttribute("data-path"), b.getAttribute("data-name")); }); });
+      q("[data-act=save]", card).addEventListener("click", async function () {
+        var r = await sb.from("bookings").update({ status: q("[data-f=status]", card).value, admin_message: q("[data-f=msg]", card).value.trim() || null }).eq("id", id);
+        if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
+      });
+      q("[data-f=deliver]", card).addEventListener("change", async function (e) {
+        var files = Array.prototype.slice.call(e.target.files); if (!files.length) return;
+        for (var i = 0; i < files.length; i++) {
+          var path = id + "/delivery/" + Date.now() + "_" + files[i].name.replace(/[^\w.\-]+/g, "_");
+          var up = await sb.storage.from("files").upload(path, files[i]);
+          if (up.error) { alert("Échec : " + files[i].name); continue; }
+          await sb.from("booking_files").insert({ booking_id: id, kind: "delivery", path: path, file_name: files[i].name });
+        }
+        await sb.from("bookings").update({ status: "Livrée" }).eq("id", id);
+        await reload(); render();
+      });
+    });
+  }
+  start();
+})();

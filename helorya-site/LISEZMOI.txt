@@ -1,0 +1,54 @@
+HELORYA SERVICES — SITE WEB
+===========================
+
+CE QUE CONTIENT LE DOSSIER
+- index.html, catalogue.html, tarifs.html, comment-ca-marche.html, a-propos.html, outils.html, contact.html
+- mentions-legales.html, confidentialite.html (modèles à faire relire avant la mise en ligne)
+- admin.html : l'espace de Gaëlle
+- js/config.js : TOUS les réglages (Supabase, WhatsApp, e-mail admin)
+- supabase-setup.sql : à lancer une fois dans Supabase
+- catalogue/ : les images des réalisations
+- sitemap.xml, robots.txt, assets/ (logo, favicon, image de partage)
+
+ÉTAPE 1 — CONFIGURER SUPABASE (gratuit)
+1. Créez un compte sur supabase.com puis un projet (choisissez une région Europe).
+2. Menu « SQL Editor » > New query. Ouvrez supabase-setup.sql, vérifiez que l'e-mail de Gaëlle est le bon
+   (ligne « select coalesce(auth.jwt() ->> 'email' ... »), collez tout, cliquez « Run ».
+3. Menu « Authentication » > « Providers » > Email : laissez « Confirm email » activé.
+4. Menu « Authentication » > « URL Configuration » : mettez https://heloryaservices.com comme « Site URL »
+   et ajoutez-la aussi dans « Redirect URLs ».
+5. Menu « Project Settings » > « API » : copiez « Project URL » et la clé « anon public ».
+   NE COPIEZ JAMAIS la clé « service_role » dans le site.
+6. Ouvrez js/config.js et remplacez SUPABASE_URL et SUPABASE_ANON_KEY. Vérifiez WhatsApp et l'e-mail admin.
+7. Créez le compte de Gaëlle : ouvrez le site, « Mon compte » > « Créer un compte » avec l'e-mail administrateur,
+   confirmez l'e-mail. Ensuite, admin.html s'ouvre avec ce compte.
+
+ÉTAPE 2 — METTRE EN LIGNE SUR CLOUDFLARE PAGES
+1. Créez un compte sur cloudflare.com. Menu « Workers & Pages » > « Create » > « Pages » > « Upload assets ».
+2. Nommez le projet, glissez-y le contenu du dossier (pas le dossier lui-même), puis « Deploy ».
+3. Dans le projet : « Custom domains » > ajoutez heloryaservices.com.
+4. Pour helorya.com : ajoutez-le dans Cloudflare puis créez une « Redirect Rule » (301) vers https://heloryaservices.com.
+5. À chaque modification, renvoyez les fichiers (« Create deployment »).
+
+ÉTAPE 3 — AJOUTER LES IMAGES
+- Catalogue : déposez 01.jpg à 23.jpg dans catalogue/ (voir catalogue/LISEZMOI.txt). Format conseillé : 1200 x 900 px, moins de 300 Ko.
+- Photo de Gaëlle : assets/gaelle.jpg
+- Avis clients : dans index.html, section « Ils m'ont fait confiance », remplacez le texte par un bloc
+  <blockquote class="review"><p>« avis »</p><cite>Prénom, activité</cite></blockquote> (avec l'accord du client).
+
+À COMPLÉTER
+- RCCM et IFU dans mentions-legales.html ; durée de conservation dans confidentialite.html.
+- Lien Freelancer (contact.html, « freelancer-link »).
+- QUOTE_URL dans js/config.js : adresse de la page de devis HELORYA, utilisée par le bouton « Faire le devis ».
+- L'e-mail de contact est jasminelawson489@gmail.com : vérifiez que c'est bien le bon.
+
+SÉCURITÉ
+- Chaque client ne voit que ses réservations et ses fichiers (règles RLS dans le script SQL).
+- Les fichiers sont privés ; le téléchargement se fait par lien signé valable 1 heure.
+- TEST À FAIRE APRÈS LA MISE EN LIGNE : créez 2 faux comptes clients (A et B), faites une réservation avec A,
+  puis connectez-vous avec B : la liste de B doit rester vide et les fichiers de A inaccessibles.
+
+LIMITES CONNUES
+- Les modèles de réduction se gèrent dans admin.html mais ne sont pas calculés automatiquement :
+  Gaëlle applique la réduction dans le devis.
+- Les réservations sans compte peuvent joindre des fichiers seulement dans l'heure qui suit l'envoi.

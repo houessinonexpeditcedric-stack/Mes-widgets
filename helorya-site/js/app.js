@@ -1,0 +1,233 @@
+/* HELORYA SERVICES — script commun à toutes les pages */
+(function () {
+  "use strict";
+  var C = window.HELORYA_CONFIG || {};
+  var H = (window.HELORYA = {});
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  H.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  H.statusClass = function (s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s.*$/, function (m) { return m; }).toLowerCase().replace(/\s/g, "").replace("devisenvoye", "devis"); };
+  H.waLink = function (number, text) { return "https://wa.me/" + String(number || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text); };
+  H.configured = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && C.SUPABASE_URL.indexOf("VOTRE") < 0 && window.supabase);
+  H.sb = H.configured ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY) : null;
+  H.user = null; H.profile = null;
+
+  /* année, menu */
+  var y = $("#year"); if (y) y.textContent = new Date().getFullYear();
+  var tg = $(".menu-toggle"), nav = $("#menu");
+  if (tg && nav) {
+    tg.addEventListener("click", function () { var o = nav.classList.toggle("open"); tg.setAttribute("aria-expanded", o); });
+    $$("a", nav).forEach(function (a) { a.addEventListener("click", function () { nav.classList.remove("open"); }); });
+  }
+  /* liens WhatsApp / e-mail issus de la config */
+  var wa = $("#wa-link"); if (wa) wa.href = "https://wa.me/" + C.WHATSAPP_NUMBER;
+
+  /* apparition au défilement */
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { threshold: 0.08 });
+    $$(".reveal").forEach(function (el) { io.observe(el); });
+  } else $$(".reveal").forEach(function (el) { el.classList.add("in"); });
+
+  /* images facultatives : catalogue/NN.(webp|jpg|jpeg|png) */
+  function tryImg(el) {
+    var base = el.getAttribute("data-img"), exts = ["webp", "jpg", "jpeg", "png"], i = 0;
+    (function next() {
+      if (i >= exts.length) return;
+      var im = new Image(), url = base + "." + exts[i++];
+      im.onload = function () { el.style.backgroundImage = "url(" + url + ")"; el.classList.add("has-img"); el.setAttribute("data-src", url); };
+      im.onerror = next; im.src = url;
+    })();
+  }
+  $$("[data-img]").forEach(tryImg);
+
+  /* parrainage : ?ref=CODE gardé dans le navigateur */
+  try {
+    var ref = new URLSearchParams(location.search).get("ref");
+    if (ref && /^[A-Za-z0-9_-]{3,20}$/.test(ref)) localStorage.setItem("helorya_ref", ref.toUpperCase());
+  } catch (e) {}
+  var getRef = function () { try { return localStorage.getItem("helorya_ref") || ""; } catch (e) { return ""; } };
+
+  /* filtres + agrandissement du catalogue */
+  $$(".chip").forEach(function (c) {
+    c.addEventListener("click", function () {
+      $$(".chip").forEach(function (x) { x.classList.toggle("active", x === c); });
+      var f = c.getAttribute("data-filter");
+      $$("#catalogue .item").forEach(function (it) { it.hidden = !(f === "all" || it.getAttribute("data-cat") === f); });
+    });
+  });
+  var lb = document.createElement("div"); lb.className = "lightbox"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true");
+  document.body.appendChild(lb);
+  lb.addEventListener("click", function () { lb.classList.remove("open"); });
+  $$(".thumb").forEach(function (t) {
+    t.addEventListener("click", function () {
+      var ph = $(".ph", t), src = ph && ph.getAttribute("data-src"), title = $("h3", t.parentNode).textContent;
+      lb.innerHTML = (src ? '<img src="' + H.esc(src) + '" alt="' + H.esc(title) + '">' : '<div class="lb-ph">Exemple à venir</div>') + "<p>" + H.esc(title) + " — toucher pour fermer</p>";
+      lb.classList.add("open");
+    });
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { lb.classList.remove("open"); closeModal(); } });
+
+  /* ---------- fenêtres ---------- */
+  var modal = document.createElement("div"); modal.className = "modal"; modal.setAttribute("role", "dialog"); modal.setAttribute("aria-modal", "true");
+  modal.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" aria-label="Fermer">×</button><div id="modal-body"></div></div>';
+  document.body.appendChild(modal);
+  var mb = $("#modal-body", modal);
+  function openModal(html) { mb.innerHTML = html; modal.classList.add("open"); document.body.style.overflow = "hidden"; var f = $("input,select,textarea,button:not(.modal-close)", mb); }
+  function closeModal() { modal.classList.remove("open"); document.body.style.overflow = ""; }
+  $(".modal-close", modal).addEventListener("click", closeModal);
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+  H.openModal = openModal; H.closeModal = closeModal;
+  var msg = function (el, t, ok) { el.textContent = t; el.className = "form-msg " + (ok ? "ok" : "err"); };
+  var needSb = function () { return '<h3>Service en cours de réglage</h3><p class="muted">La réservation en ligne sera bientôt disponible. En attendant, écrivez-moi sur WhatsApp.</p><a class="btn" href="https://wa.me/' + C.WHATSAPP_NUMBER + '">Écrire sur WhatsApp</a>'; };
+
+  /* ---------- session ---------- */
+  async function loadSession() {
+    if (!H.sb) return;
+    var r = await H.sb.auth.getSession();
+    H.user = r.data.session ? r.data.session.user : null;
+    if (H.user) {
+      var p = await H.sb.from("profiles").select("*").eq("id", H.user.id).maybeSingle();
+      H.profile = p.data;
+      var d = await H.sb.from("bookings").select("id", { count: "exact", head: true }).eq("status", "Livrée");
+      if (d.count > 0) setBtn("Ma création est prête", true);
+      else setBtn("Mon compte", false);
+    } else { H.profile = null; setBtn("Mon compte", false); }
+    document.dispatchEvent(new CustomEvent("helorya:session"));
+  }
+  function setBtn(t, ready) { var b = $("#account-btn"); if (!b) return; b.textContent = t; b.classList.toggle("btn-outline", !ready); }
+  if (H.sb) {
+    H.sb.auth.onAuthStateChange(function (ev) {
+      if (ev === "PASSWORD_RECOVERY") showNewPassword();
+      else setTimeout(loadSession, 0);
+    });
+    loadSession();
+  }
+
+  /* ---------- compte ---------- */
+  function authView(tab) {
+    var login = tab !== "signup";
+    openModal('<h3>Mon compte</h3><p class="muted">Créez votre compte pour réserver plus vite et suivre vos commandes.</p>' +
+      '<div class="tabs"><button type="button" data-t="login" class="' + (login ? "active" : "") + '">Connexion</button><button type="button" data-t="signup" class="' + (login ? "" : "active") + '">Créer un compte</button></div>' +
+      '<form id="auth-form" novalidate>' +
+      (login ? "" : '<label>Nom et prénom<input name="full_name" required autocomplete="name"></label><label>WhatsApp<input name="whatsapp" type="tel" required autocomplete="tel" placeholder="+229 ..."></label>') +
+      '<label>E-mail<input name="email" type="email" required autocomplete="email"></label>' +
+      '<label>Mot de passe' + (login ? "" : " (6 caractères minimum)") + '<input name="password" type="password" minlength="6" required autocomplete="' + (login ? "current-password" : "new-password") + '"></label>' +
+      '<button class="btn" type="submit">' + (login ? "Me connecter" : "Créer mon compte") + '</button>' +
+      (login ? '<button class="dl" type="button" id="forgot">Mot de passe oublié ?</button>' : "") +
+      '<p class="form-msg" role="status"></p></form>');
+    $$(".tabs button", mb).forEach(function (b) { b.addEventListener("click", function () { authView(b.getAttribute("data-t")); }); });
+    var f = $("#auth-form", mb), m = $(".form-msg", mb);
+    if (login) $("#forgot", mb).addEventListener("click", async function () {
+      var em = f.email.value.trim(); if (!em) return msg(m, "Entrez d'abord votre e-mail.");
+      var r = await H.sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + "/index.html" });
+      msg(m, r.error ? "Impossible d'envoyer l'e-mail. Réessayez." : "E-mail envoyé : ouvrez-le pour choisir un nouveau mot de passe.", !r.error);
+    });
+    f.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!f.checkValidity()) { f.reportValidity(); return; }
+      var d = Object.fromEntries(new FormData(f)); msg(m, "Un instant…", true);
+      if (login) {
+        var r = await H.sb.auth.signInWithPassword({ email: d.email.trim(), password: d.password });
+        if (r.error) return msg(m, r.error.message.indexOf("not confirmed") >= 0 ? "Confirmez d'abord votre e-mail (lien reçu par e-mail)." : "E-mail ou mot de passe incorrect.");
+        await loadSession(); accountView();
+      } else {
+        var s = await H.sb.auth.signUp({ email: d.email.trim(), password: d.password, options: { data: { full_name: d.full_name.trim(), whatsapp: d.whatsapp.trim() }, emailRedirectTo: location.origin + "/index.html" } });
+        if (s.error) return msg(m, "Création impossible : " + s.error.message);
+        mb.innerHTML = '<h3>Compte créé.</h3><p>Ouvrez l\'e-mail de confirmation, cliquez sur le lien, puis connectez-vous.</p><button class="btn" type="button" id="to-login">Me connecter</button>';
+        $("#to-login", mb).addEventListener("click", function () { authView("login"); });
+      }
+    });
+  }
+  function showNewPassword() {
+    openModal('<h3>Nouveau mot de passe</h3><form id="np"><label>Mot de passe (6 caractères minimum)<input name="p" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn" type="submit">Enregistrer</button><p class="form-msg"></p></form>');
+    $("#np", mb).addEventListener("submit", async function (e) {
+      e.preventDefault(); var m = $(".form-msg", mb);
+      var r = await H.sb.auth.updateUser({ password: e.target.p.value });
+      if (r.error) msg(m, r.error.message); else { msg(m, "Mot de passe changé.", true); setTimeout(accountView, 800); }
+    });
+  }
+  async function accountView() {
+    var first = (H.profile && H.profile.full_name || "").split(" ")[0] || "";
+    openModal('<h3>Bonjour ' + H.esc(first) + '</h3><h4>Mes réservations</h4><p class="muted">Quand votre création est prête, elle apparaît ici, prête à télécharger.</p><div id="res">Chargement…</div><div id="refzone"></div><p><button class="dl" id="logout" type="button">Me déconnecter</button></p>');
+    $("#logout", mb).addEventListener("click", async function () { await H.sb.auth.signOut(); await loadSession(); closeModal(); });
+    var code = H.profile && H.profile.referral_code;
+    if (code) {
+      var link = C.SITE_URL + "/?ref=" + code;
+      $("#refzone", mb).innerHTML = '<div class="refbox"><p>Votre code : <strong>' + H.esc(code) + '</strong></p><p class="muted">Partagez-le : votre filleul et vous bénéficiez d\'une réduction sur votre prochaine commande.</p><a class="btn btn-small" target="_blank" rel="noopener" href="' + H.esc(H.waLink("", "Réserve ta création chez HELORYA SERVICES avec mon code " + code + " : " + link).replace("wa.me/?", "api.whatsapp.com/send?")) + '">Partager sur WhatsApp</a></div>';
+    }
+    var r = await H.sb.from("bookings").select("*, booking_files(*)").order("created_at", { ascending: false });
+    var box = $("#res", mb); if (!box) return;
+    if (r.error) { box.textContent = "Impossible de charger vos réservations."; return; }
+    if (!r.data.length) { box.innerHTML = '<p class="muted">Aucune réservation pour le moment.</p>'; return; }
+    box.innerHTML = r.data.map(function (b) {
+      var files = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
+      return '<div class="res"><h4>' + H.esc(b.service) + '</h4><span class="status ' + H.statusClass(b.status) + '">' + H.esc(b.status) + '</span> <small class="muted">' + new Date(b.created_at).toLocaleDateString("fr-FR") + '</small>' +
+        (b.admin_message ? '<p class="adm">Message de Gaëlle : ' + H.esc(b.admin_message) + '</p>' : "") +
+        files.map(function (f) { return '<div><button type="button" class="dl" data-path="' + H.esc(f.path) + '" data-name="' + H.esc(f.file_name) + '">⬇ ' + H.esc(f.file_name) + '</button></div>'; }).join("") + '</div>';
+    }).join("");
+    $$("[data-path]", box).forEach(function (b) { b.addEventListener("click", function () { H.download(b.getAttribute("data-path"), b.getAttribute("data-name")); }); });
+  }
+  H.download = async function (path, name) {
+    var r = await H.sb.storage.from("files").createSignedUrl(path, 3600, { download: name });
+    if (r.error) return alert("Téléchargement impossible. Réessayez.");
+    window.open(r.data.signedUrl, "_blank", "noopener");
+  };
+  var ab = $("#account-btn");
+  if (ab) ab.addEventListener("click", function () { if (!H.sb) return openModal(needSb()); if (H.user) accountView(); else authView("login"); });
+
+  /* ---------- réservation ---------- */
+  function bookView(service, price) {
+    if (!H.sb) return openModal(needSb());
+    var p = H.profile || {}, u = H.user || {};
+    var today = new Date().toISOString().slice(0, 10);
+    openModal('<h3>Réserver</h3><p class="muted">Décrivez votre projet. Gaëlle vous répond avec un devis gratuit sous 24 h.</p>' +
+      '<form id="bk"><label>Service<input name="service" required value="' + H.esc(service || "") + '" placeholder="Ex. Affiche d\'événement, ou projet sur mesure"></label>' +
+      (price ? '<p class="muted" style="margin:-6px 0 0">Prix de départ : ' + H.esc(price) + '</p>' : "") +
+      '<label>Nom et prénom<input name="name" required autocomplete="name" value="' + H.esc(p.full_name || "") + '"></label>' +
+      '<label>E-mail<input name="email" type="email" required autocomplete="email" value="' + H.esc(u.email || "") + '"></label>' +
+      '<label>WhatsApp<input name="whatsapp" type="tel" required autocomplete="tel" value="' + H.esc(p.whatsapp || "") + '"></label>' +
+      '<label>Votre projet<textarea name="description" rows="4" required placeholder="Texte à mettre, couleurs, public visé…"></textarea></label>' +
+      '<label>Pour quand ?<input name="wanted" type="date" min="' + today + '"></label>' +
+      '<div><span style="font-size:14px;font-weight:600">Recevoir le résultat par :</span><div class="radios" style="margin-top:6px"><label><input type="radio" name="mode" value="whatsapp" checked> WhatsApp</label><label><input type="radio" name="mode" value="email"> E-mail</label></div></div>' +
+      '<label>Ajouter des fichiers (logo, photos) — ' + C.MAX_FILES + ' max, ' + C.MAX_FILE_MB + ' Mo chacun<input name="files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"></label>' +
+      '<label>Code de parrainage (facultatif)<input name="ref" value="' + H.esc(getRef()) + '" maxlength="20"></label>' +
+      '<button class="btn" type="submit">Envoyer ma réservation</button><p class="form-msg" role="status"></p></form>');
+    var f = $("#bk", mb), m = $(".form-msg", mb), btn = $("button[type=submit]", f);
+    f.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!f.checkValidity()) { f.reportValidity(); return; }
+      var files = Array.prototype.slice.call(f.files.files);
+      if (files.length > C.MAX_FILES) return msg(m, "Maximum " + C.MAX_FILES + " fichiers.");
+      if (files.some(function (x) { return x.size > C.MAX_FILE_MB * 1048576; })) return msg(m, "Chaque fichier doit faire " + C.MAX_FILE_MB + " Mo au maximum.");
+      btn.disabled = true; msg(m, "Envoi en cours…", true);
+      var id = crypto.randomUUID(), uid = H.user ? H.user.id : null;
+      var ins = await H.sb.from("bookings").insert({ id: id, user_id: uid, contact_name: f.name.value.trim(), contact_email: f.email.value.trim(), contact_whatsapp: f.whatsapp.value.trim(), service: f.service.value.trim(), price: price || null, description: f.description.value.trim(), wanted_date: f.wanted.value || null, delivery_mode: f.mode.value, referral_code: f.ref.value.trim().toUpperCase() || null });
+      if (ins.error) { btn.disabled = false; return msg(m, "Envoi impossible. Réessayez ou écrivez-moi sur WhatsApp."); }
+      var failed = 0;
+      for (var i = 0; i < files.length; i++) {
+        var safe = files[i].name.replace(/[^\w.\-]+/g, "_"), path = id + "/upload/" + Date.now() + "_" + safe;
+        var up = await H.sb.storage.from("files").upload(path, files[i]);
+        if (up.error) { failed++; continue; }
+        await H.sb.from("booking_files").insert({ booking_id: id, kind: "upload", path: path, file_name: files[i].name });
+      }
+      var text = "Bonjour Gaëlle, je viens de réserver « " + f.service.value.trim() + " » sur votre site. Mon nom : " + f.name.value.trim() + ".";
+      mb.innerHTML = '<h3>Réservation envoyée !</h3><p>Gaëlle vous répond sous 24 h.</p>' + (failed ? '<p class="err">' + failed + " fichier(s) n'ont pas pu être envoyés : envoyez-les par WhatsApp.</p>" : "") +
+        '<p><a class="btn" target="_blank" rel="noopener" href="' + H.esc(H.waLink(C.WHATSAPP_NUMBER, text)) + '">Prévenir aussi sur WhatsApp</a></p>' +
+        (H.user ? "" : '<p class="muted">Créez un compte pour suivre votre commande et télécharger votre création.</p><button class="btn btn-outline" type="button" id="mk">Créer un compte</button>');
+      var mk = $("#mk", mb); if (mk) mk.addEventListener("click", function () { authView("signup"); });
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-book]"); if (!b) return;
+    e.preventDefault(); bookView(b.getAttribute("data-service"), b.getAttribute("data-price"));
+  });
+
+  /* ---------- formulaire de contact ---------- */
+  var cf = $("#contact-form");
+  if (cf) cf.addEventListener("submit", async function (e) {
+    e.preventDefault(); var m = $(".form-msg", cf);
+    if (!H.sb) return msg(m, "Formulaire bientôt disponible : écrivez-moi sur WhatsApp.");
+    var r = await H.sb.from("messages").insert({ name: cf.name.value.trim(), email: cf.email.value.trim() || null, whatsapp: cf.whatsapp.value.trim() || null, body: cf.body.value.trim() });
+    if (r.error) msg(m, "Envoi impossible. Écrivez-moi sur WhatsApp."); else { msg(m, "Message envoyé. Je vous réponds vite !", true); cf.reset(); }
+  });
+})();
