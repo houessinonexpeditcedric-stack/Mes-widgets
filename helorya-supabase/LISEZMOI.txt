@@ -1,3 +1,6 @@
+Dossier Supabase (jamais publié sur Cloudflare). Le site est dans le dossier helorya-site.
+MISE EN LIGNE AUTOMATIQUE : voir la section « Cloudflare relié à GitHub » plus bas.
+
 HELORYA SERVICES — SITE WEB
 ===========================
 
@@ -6,13 +9,13 @@ CE QUE CONTIENT LE DOSSIER
 - mentions-legales.html, confidentialite.html (modèles à faire relire avant la mise en ligne)
 - admin.html : l'espace de Gaëlle
 - js/config.js : TOUS les réglages (Supabase, e-mail admin)
-- supabase-setup.sql : à lancer une fois dans Supabase
+- helorya-supabase/supabase-setup.sql : à lancer une fois dans Supabase
 - catalogue/ : les images des réalisations
 - sitemap.xml, robots.txt, assets/ (logo, favicon, image de partage)
 
 ÉTAPE 1 — CONFIGURER SUPABASE (gratuit)
 1. Créez un compte sur supabase.com puis un projet (choisissez une région Europe).
-2. Menu « SQL Editor » > New query. Ouvrez supabase-setup.sql, vérifiez que l'e-mail de Gaëlle est le bon
+2. Menu « SQL Editor » > New query. Ouvrez helorya-supabase/supabase-setup.sql, vérifiez que l'e-mail de Gaëlle est le bon
    (ligne « select coalesce(auth.jwt() ->> 'email' ... »), collez tout, cliquez « Run ».
 3. Menu « Authentication » > « Providers » > Email : laissez « Confirm email » activé.
 4. Menu « Authentication » > « URL Configuration » : mettez https://heloryaservices.com comme « Site URL »
@@ -64,7 +67,7 @@ et chaque nouveau message de Gaëlle.
    l'adresse de votre propre compte : les clients ne recevraient rien.
 2. Resend > « API Keys » > créez une clé (permission « Sending access ») et gardez-la.
 3. Supabase > « Edge Functions » > « Deploy a new function » > « Via Editor » : nom exact « notify ». Collez le
-   contenu de supabase/functions/notify/index.ts, puis « Deploy ». Dans les réglages de la fonction, DÉSACTIVEZ « Verify JWT ».
+   contenu de helorya-supabase/functions/notify/index.ts, puis « Deploy ». Dans les réglages de la fonction, DÉSACTIVEZ « Verify JWT ».
 4. Supabase > « Edge Functions » > « Secrets » : ajoutez
    RESEND_API_KEY = la clé Resend
    NOTIFY_SECRET = un long mot de passe de votre choix
@@ -90,3 +93,10 @@ LIMITES CONNUES
 - Les modèles de réduction se gèrent dans admin.html mais ne sont pas calculés automatiquement :
   Gaëlle applique la réduction dans le devis.
 - Les fichiers d'une réservation s'ajoutent seulement dans l'heure qui suit son envoi.
+
+CLOUDFLARE RELIÉ À GITHUB (recommandé : plus besoin de redéposer des fichiers)
+1. Cloudflare > Workers & Pages > Create > Pages > « Connect to Git » > choisissez le dépôt « Mes-widgets ».
+2. Réglages de build : « Framework preset » = None ; « Build command » = (vide) ; « Build output directory » = helorya-site.
+3. « Production branch » = la branche où je travaille (claude/practical-goodall-b4n9i8), ou « main » après fusion.
+4. Chaque modification poussée sur cette branche crée une nouvelle version du site, en ligne en 1 minute.
+   Cloudflare garde l'historique : onglet « Deployments » > « Rollback » pour revenir à une version précédente.
