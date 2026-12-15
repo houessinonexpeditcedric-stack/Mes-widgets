@@ -100,3 +100,8 @@ CLOUDFLARE RELIÉ À GITHUB (recommandé : plus besoin de redéposer des fichier
 3. « Production branch » = la branche où je travaille (claude/practical-goodall-b4n9i8), ou « main » après fusion.
 4. Chaque modification poussée sur cette branche crée une nouvelle version du site, en ligne en 1 minute.
    Cloudflare garde l'historique : onglet « Deployments » > « Rollback » pour revenir à une version précédente.
+
+AVIS DES CLIENTS
+- Sur l'accueil, le bouton « Laisser un avis » ouvre un formulaire (nom, note de 1 à 5, commentaire). Il faut un compte, et un seul avis par compte.
+- Un avis n'est PAS visible tout de suite : Gaëlle le valide dans admin.html, section « Avis des clients » (Publier, Masquer ou Supprimer).
+- Après avoir mis à jour le script SQL (supabase-setup.sql), relancez aussi supabase-notifications.sql et republiez la fonction « notify » pour recevoir un e-mail à chaque nouvel avis.

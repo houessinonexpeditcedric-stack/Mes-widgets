@@ -199,3 +199,23 @@ create trigger bookings_apply_code before insert on public.bookings
 -- Un premier code à donner à vos clients (modifiable ou supprimable dans admin.html)
 insert into public.discount_codes (code, percent, applies_to) values ('BIENVENUE10', 10, 'Tous les services')
 on conflict (code) do nothing;
+
+-- ===== Avis des clients (publiés après validation par Gaëlle) =====
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid unique references auth.users(id) on delete set null,
+  author text not null check (char_length(author) between 2 and 60),
+  rating int not null check (rating between 1 and 5),
+  body text not null check (char_length(body) between 5 and 800),
+  approved boolean not null default false,
+  created_at timestamptz default now()
+);
+alter table public.reviews enable row level security;
+drop policy if exists reviews_select on public.reviews;
+create policy reviews_select on public.reviews for select using (approved or user_id = auth.uid() or public.is_admin());
+drop policy if exists reviews_insert on public.reviews;
+create policy reviews_insert on public.reviews for insert to authenticated with check (user_id = auth.uid() and approved = false);
+drop policy if exists reviews_admin_update on public.reviews;
+create policy reviews_admin_update on public.reviews for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists reviews_admin_delete on public.reviews;
+create policy reviews_admin_delete on public.reviews for delete using (public.is_admin());

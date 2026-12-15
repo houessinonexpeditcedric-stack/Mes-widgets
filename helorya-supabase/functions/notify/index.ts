@@ -73,6 +73,9 @@ Deno.serve(async (req) => {
             `<p style="white-space:pre-wrap;background:#f4f6fb;padding:12px;border-radius:10px">${esc(r.body)}</p><p style="color:#6b7390">Réservation : ${esc(b.service)}</p>`, adminLink));
         }
       }
+    } else if (table === "reviews" && type === "INSERT") {
+      await send(ADMIN, `Nouvel avis à valider : ${r.author}`, layout("Nouvel avis à valider",
+        `<p><strong>${esc(r.author)}</strong> — ${esc(r.rating)}/5</p><p style="white-space:pre-wrap">${esc(r.body)}</p><p>Il sera visible sur le site après votre validation.</p>`, adminLink));
     } else if (table === "messages" && type === "INSERT") {
       await send(ADMIN, `Message du site : ${r.name}`, layout("Message depuis le formulaire de contact",
         `<p><strong>${esc(r.name)}</strong> — ${esc(r.email)}</p><p style="white-space:pre-wrap">${esc(r.body)}</p><p>Répondez directement à cet e-mail du client : <a href="mailto:${esc(r.email)}">${esc(r.email)}</a></p>`, adminLink));

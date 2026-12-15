@@ -110,7 +110,7 @@
   /* ---------- compte ---------- */
   function authView(tab, then) {
     var login = tab !== "signup";
-    openModal('<h3>Mon compte</h3><p class="muted">' + (then ? "Pour réserver, connectez-vous ou créez un compte : vous suivrez votre projet, échangerez avec Gaëlle et téléchargerez votre création ici." : "Créez votre compte pour réserver et suivre vos commandes.") + '</p>' +
+    openModal('<h3>Mon compte</h3><p class="muted">' + (then ? "Pour continuer, connectez-vous ou créez un compte : vous suivrez votre projet, échangerez avec Gaëlle et téléchargerez votre création ici." : "Créez votre compte pour réserver et suivre vos commandes.") + '</p>' +
       '<div class="tabs"><button type="button" data-t="login" class="' + (login ? "active" : "") + '">Connexion</button><button type="button" data-t="signup" class="' + (login ? "" : "active") + '">Créer un compte</button></div>' +
       '<form id="auth-form" novalidate>' +
       (login ? "" : '<label>Nom et prénom<input name="full_name" required autocomplete="name"></label>') +
@@ -253,6 +253,40 @@
     if (!H.sb) return openModal(needSb());
     if (!H.user) return authView("signup", function () { bookView(svc, pr); });
     bookView(svc, pr);
+  });
+
+  /* ---------- avis des clients ---------- */
+  var stars = function (n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); };
+  async function loadReviews() {
+    var box = $("#reviews"); if (!box || !H.sb) return;
+    var r = await H.sb.from("reviews").select("author, rating, body, created_at").eq("approved", true).order("created_at", { ascending: false }).limit(9);
+    if (r.error || !r.data.length) return;
+    box.innerHTML = '<div class="grid">' + r.data.map(function (v) {
+      return '<blockquote class="review"><div class="stars" aria-label="' + v.rating + ' sur 5">' + stars(v.rating) + '</div><p>« ' + H.esc(v.body) + ' »</p><cite>' + H.esc(v.author) + '</cite></blockquote>';
+    }).join("") + "</div>";
+  }
+  loadReviews();
+  function reviewView() {
+    var p = H.profile || {};
+    openModal('<h3>Laisser un avis</h3><p class="muted">Votre avis sera publié après validation par Gaëlle.</p>' +
+      '<form id="rv"><label>Nom affiché<input name="author" required minlength="2" maxlength="60" value="' + H.esc(p.full_name || "") + '"></label>' +
+      '<label>Note<select name="rating"><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Très bien</option><option value="3">★★★☆☆ — Bien</option><option value="2">★★☆☆☆ — Moyen</option><option value="1">★☆☆☆☆ — Décevant</option></select></label>' +
+      '<label>Votre commentaire<textarea name="body" rows="4" required minlength="5" maxlength="800" placeholder="Votre expérience avec HELORYA SERVICES…"></textarea></label>' +
+      '<button class="btn" type="submit">Envoyer mon avis</button><p class="form-msg" role="status"></p></form>');
+    var f = $("#rv", mb), m = $(".form-msg", f);
+    f.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!f.checkValidity()) { f.reportValidity(); return; }
+      var r = await H.sb.from("reviews").insert({ user_id: H.user.id, author: f.author.value.trim(), rating: +f.rating.value, body: f.body.value.trim() });
+      if (r.error) return msg(m, r.error.code === "23505" ? "Vous avez déjà laissé un avis. Merci !" : "Envoi impossible. Réessayez.", false);
+      mb.innerHTML = "<h3>Merci !</h3><p>Votre avis sera publié après validation par Gaëlle.</p>";
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-review]"); if (!b) return;
+    if (!H.sb) return openModal(needSb());
+    if (!H.user) return authView("signup", reviewView);
+    reviewView();
   });
 
   /* ---------- formulaire de contact ---------- */

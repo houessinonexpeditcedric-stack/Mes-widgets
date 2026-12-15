@@ -3,7 +3,7 @@
   "use strict";
   var C = window.HELORYA_CONFIG, H = window.HELORYA, sb = H.sb, esc = H.esc;
   var root = document.getElementById("admin-root"), STATUS = ["Reçue", "Devis envoyé", "En cours", "Livrée", "Annulée"];
-  var data = [], codes = [], msgs = [];
+  var data = [], codes = [], msgs = [], revs = [];
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -29,6 +29,7 @@
     var b = await sb.from("bookings").select("*, booking_files(*), booking_messages(*)").order("created_at", { ascending: false });
     data = b.data || [];
     codes = (await sb.from("discount_codes").select("*").order("code")).data || [];
+    revs = (await sb.from("reviews").select("*").order("created_at", { ascending: false })).data || [];
     msgs = (await sb.from("messages").select("*").order("created_at", { ascending: false }).limit(30)).data || [];
   }
   function thread(b) {
@@ -45,14 +46,26 @@
       '<div class="toolbar"><input id="search" type="search" placeholder="Rechercher un client, un service, un code"><select id="fstatus"><option value="">Tous les statuts</option>' + STATUS.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></div>" +
       '<div id="list"></div>' +
       '<div class="panel"><h3>Codes de réduction</h3><div id="codes"></div><form id="cf" class="toolbar" style="grid-template-columns:1fr"><input name="code" placeholder="Nom du code" required><input name="percent" type="number" min="1" max="100" placeholder="Pourcentage" required><input name="applies" placeholder="S\'applique à (ex. Tous les services)"><label>Date de fin<input name="ends" type="date"></label><button class="btn" type="submit">Ajouter le code</button></form></div>' +
+      '<div class="panel"><h3>Avis des clients</h3><div id="revs"></div></div>' +
       '<div class="panel"><h3>Messages reçus</h3>' + (msgs.length ? msgs.map(function (m) { return '<div class="res"><strong>' + esc(m.name) + "</strong> " + esc(m.email || "") + "<p>" + esc(m.body) + "</p></div>"; }).join("") : '<p class="muted">Aucun message.</p>') + "</div>";
     q("#search").addEventListener("input", list); q("#fstatus").addEventListener("change", list);
-    q("#cf").addEventListener("submit", addCode); renderCodes(); list();
+    q("#cf").addEventListener("submit", addCode); renderCodes(); renderRevs(); list();
   }
   function renderCodes() {
     var box = q("#codes");
     box.innerHTML = codes.length ? codes.map(function (c) { return '<div class="res"><strong>' + esc(c.code) + "</strong> — " + c.percent + " % — " + esc(c.applies_to || "") + (c.ends_on ? " — jusqu'au " + esc(c.ends_on) : "") + ' <button class="dl" data-del="' + c.id + '" type="button">Supprimer</button></div>'; }).join("") : '<p class="muted">Aucun code.</p>';
     qa("[data-del]", box).forEach(function (b) { b.addEventListener("click", async function () { if (!confirm("Supprimer ce code ?")) return; await sb.from("discount_codes").delete().eq("id", b.getAttribute("data-del")); await reload(); renderCodes(); }); });
+  }
+  function renderRevs() {
+    var box = q("#revs");
+    box.innerHTML = revs.length ? revs.map(function (v) {
+      return '<div class="res"><strong>' + esc(v.author) + "</strong> — " + v.rating + "/5 — " + (v.approved ? "<span class=\"status livree\">Publié</span>" : "<span class=\"status\">À valider</span>") +
+        '<p style="white-space:pre-wrap">' + esc(v.body) + '</p><div class="row-actions">' +
+        '<button class="btn btn-small' + (v.approved ? " btn-outline" : "") + '" data-rv="' + v.id + '" data-ok="' + (v.approved ? "0" : "1") + '" type="button">' + (v.approved ? "Masquer" : "Publier") + '</button>' +
+        '<button class="btn btn-small btn-outline" data-rvdel="' + v.id + '" type="button">Supprimer</button></div></div>';
+    }).join("") : '<p class="muted">Aucun avis pour le moment.</p>';
+    qa("[data-rv]", box).forEach(function (b) { b.addEventListener("click", async function () { await sb.from("reviews").update({ approved: b.getAttribute("data-ok") === "1" }).eq("id", b.getAttribute("data-rv")); await reload(); renderRevs(); }); });
+    qa("[data-rvdel]", box).forEach(function (b) { b.addEventListener("click", async function () { if (!confirm("Supprimer cet avis ?")) return; await sb.from("reviews").delete().eq("id", b.getAttribute("data-rvdel")); await reload(); renderRevs(); }); });
   }
   async function addCode(e) {
     e.preventDefault(); var f = e.target;

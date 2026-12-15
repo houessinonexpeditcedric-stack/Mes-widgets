@@ -32,3 +32,7 @@ create trigger notify_booking_message after insert on public.booking_messages
 drop trigger if exists notify_contact_message on public.messages;
 create trigger notify_contact_message after insert on public.messages
   for each row execute function public.notify_edge();
+
+drop trigger if exists notify_review on public.reviews;
+create trigger notify_review after insert on public.reviews
+  for each row execute function public.notify_edge();
