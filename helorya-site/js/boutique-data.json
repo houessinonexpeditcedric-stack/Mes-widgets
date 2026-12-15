@@ -1,0 +1,4 @@
+{
+  "_aide": "Pour ajouter un article : copiez un bloc dans \"produits\", mettez la photo dans le dossier boutique/ (ex. boutique/sandale-rouge.jpg). categorie = Chaussures, Sacs ou Autres. Prix en texte libre (ex. \"15 000 FCFA\" ou \"25 $\").",
+  "produits": []
+}

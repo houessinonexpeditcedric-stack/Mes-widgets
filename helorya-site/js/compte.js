@@ -89,14 +89,33 @@
       '<p><button class="btn btn-small btn-outline" type="button" id="out">Me déconnecter</button></p>';
   }
 
+  var IMGS = ["01", "02", "03", "04", "06", "09", "11", "13", "14", "18"], catalog = null;
+  var shop = [];
+  fetch("js/boutique-data.json").then(function (r) { return r.json(); }).then(function (j) { shop = j.produits || []; var z = $("#promo", root); if (z && catalog) { z.innerHTML = promoHtml(); bindPromo(); } }).catch(function () {});
+  fetch("js/catalogue-data.json").then(function (r) { return r.json(); }).then(function (j) { catalog = j; var z = $("#promo", root); if (z) z.innerHTML = promoHtml(); bindPromo(); }).catch(function () {});
+  function promoHtml() {
+    if (!catalog) return "";
+    var items = catalog.filter(function (x) { return IMGS.indexOf(x.n) >= 0; }).slice(0, 6);
+    var shopHtml = shop.length ? '<div class="acc-bar"><h2>Boutique : chaussures, sacs et plus</h2><a class="link" href="boutique.html">Toute la boutique →</a></div><div class="pgrid">' +
+      shop.slice(0, 3).map(function (p) { return '<article class="pitem"><img src="boutique/' + esc(p.photo) + '" alt="' + esc(p.nom) + '" loading="lazy"><div class="pbody"><small>' + esc(p.categorie) + "</small><h3>" + esc(p.nom) + '</h3><div class="pfoot"><span>' + esc(p.prix || "Prix sur demande") + '</span><button class="btn btn-small" type="button" data-book="Boutique : ' + esc(p.nom) + '" data-price="' + esc(p.prix || "") + '">Commander</button></div></div></article>'; }).join("") + "</div>" :
+      '<div class="promo-banner shopb"><div><strong>Boutique</strong><span>Chaussures, sacs et accessoires : découvrez les articles de Gaëlle.</span></div><a class="btn btn-small" href="boutique.html">Voir la boutique</a></div>';
+    return '<section class="promo"><div class="promo-banner"><div><strong>Offre parrainage</strong><span>Parlez de HELORYA SERVICES à un proche : il bénéficie de 10 % sur sa première commande.</span></div><button class="btn btn-small" type="button" data-tab-go="ref">Mon code</button></div>' +
+      '' + shopHtml + '<div class="acc-bar"><h2>Nos services à découvrir</h2><a class="link" href="catalogue.html">Tout le catalogue →</a></div><div class="pgrid">' +
+      items.map(function (x) { return '<article class="pitem"><img src="catalogue/' + x.n + '.jpg" alt="' + esc(x.title) + '" loading="lazy"><div class="pbody"><small>' + esc(x.cat) + "</small><h3>" + esc(x.title) + '</h3><p>' + esc(x.desc) + '</p><div class="pfoot"><span>Dès ' + esc(x.price) + '</span><button class="btn btn-small" type="button" data-book="' + esc(x.title) + '" data-price="' + esc(x.price) + '">Réserver</button></div></div></article>'; }).join("") + "</div></section>";
+  }
+  function bindPromo() {
+    $$("[data-book]", root).forEach(function (b) { b.onclick = function () { H.bookView(b.getAttribute("data-book"), b.getAttribute("data-price")); }; });
+    $$("[data-tab-go]", root).forEach(function (b) { b.onclick = function () { state.tab = b.getAttribute("data-tab-go"); draw(); window.scrollTo({ top: 0 }); }; });
+  }
+
   function draw() {
     var name = (H.profile && H.profile.full_name || "").replace(/\s+/g, " ").trim();
     var tabs = [["resa", "Mes réservations"], ["files", "Mes créations"], ["ref", "Parrainage"], ["profile", "Mon profil"]];
     var body = state.tab === "resa" ? tabResa() : state.tab === "files" ? tabFiles() : state.tab === "ref" ? tabRef() : tabProfile();
     root.innerHTML = '<div class="acc-hero"><div class="acc-id"><span class="avatar avatar-lg" aria-hidden="true">' + esc(H.initials(name || H.user.email)) + '</span><div><p class="eyebrow">Espace client</p><h1>Bonjour' + (name ? " " + esc(name) : "") + '</h1><p class="muted">Suivez vos commandes et échangez avec Gaëlle, sans quitter le site.</p></div></div><button class="btn" type="button" data-new>Nouvelle réservation</button></div>' +
       '<div class="acc-stats">' + stats().map(function (s) { return '<div class="stat"><small>' + s[0] + "</small><strong>" + esc(s[1]) + "</strong><span>" + s[2] + "</span></div>"; }).join("") + "</div>" +
-      '<div class="acc-layout"><nav class="acc-tabs" aria-label="Espace client">' + tabs.map(function (t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (t[0] === state.tab ? "active" : "") + '">' + t[1] + "</button>"; }).join("") + '</nav><div class="acc-main">' + body + "</div></div>";
-    bind();
+      '<div class="acc-layout"><nav class="acc-tabs" aria-label="Espace client">' + tabs.map(function (t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (t[0] === state.tab ? "active" : "") + '">' + t[1] + "</button>"; }).join("") + '</nav><div class="acc-main">' + body + "</div></div><div id=\"promo\">" + promoHtml() + "</div>";
+    bind(); bindPromo();
   }
 
   function bind() {
