@@ -245,3 +245,4 @@ h1{letter-spacing:-.02em;line-height:1.1}
 .stars{color:var(--gold);letter-spacing:2px;font-size:18px;margin-bottom:6px}.review cite{display:block;margin-top:8px;font-style:normal;font-weight:700;color:var(--gold)}.review p{margin:0}.alt .review{background:var(--navy)}
 
 .pw-wrap{position:relative;display:block}.pw-wrap input{width:100%;padding-right:84px}.pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:inherit;opacity:.75;font-size:13px;font-weight:600;cursor:pointer;padding:6px}.pw-eye:hover{opacity:1}
+.pw-rules{list-style:none;margin:-4px 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;opacity:.85}.pw-rules li.ok{color:#6fd08c;opacity:1}.light .pw-rules li.ok{color:#1b7a3a}

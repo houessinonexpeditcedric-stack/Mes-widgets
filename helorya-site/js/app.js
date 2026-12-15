@@ -89,6 +89,20 @@
   $(".modal-close", modal).addEventListener("click", closeModal);
   modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
   H.openModal = openModal; H.closeModal = closeModal;
+  var pwProblems = function (p) {
+    var e = [];
+    if (p.length < 8) e.push("8 caractères minimum");
+    if (!/[a-z]/.test(p)) e.push("une minuscule");
+    if (!/[A-Z]/.test(p)) e.push("une majuscule");
+    if (!/[0-9]/.test(p)) e.push("un chiffre");
+    return e;
+  };
+  var PW_HINT = '<ul class="pw-rules" aria-live="polite"></ul>';
+  function pwLive(inp, ul) {
+    var rules = [["8 caractères minimum", function (p) { return p.length >= 8; }], ["une minuscule", function (p) { return /[a-z]/.test(p); }], ["une majuscule", function (p) { return /[A-Z]/.test(p); }], ["un chiffre", function (p) { return /[0-9]/.test(p); }]];
+    function draw() { ul.innerHTML = rules.map(function (r) { var ok = r[1](inp.value); return '<li class="' + (ok ? "ok" : "") + '">' + (ok ? "✓ " : "○ ") + r[0] + "</li>"; }).join(""); }
+    inp.addEventListener("input", draw); draw();
+  }
   var msg = function (el, t, ok) { el.textContent = t; el.className = "form-msg " + (ok ? "ok" : "err"); };
   var needSb = function () { return '<h3>Service en cours de réglage</h3><p class="muted">La réservation en ligne sera bientôt disponible. En attendant, écrivez-moi par e-mail.</p><a class="btn" href="mailto:' + C.ADMIN_EMAIL + '">Écrire par e-mail</a>'; };
 
@@ -123,12 +137,14 @@
       '<form id="auth-form" novalidate>' +
       (login ? "" : '<label>Nom et prénom<input name="full_name" required autocomplete="name"></label>') +
       '<label>E-mail<input name="email" type="email" required autocomplete="email"></label>' +
-      '<label>Mot de passe' + (login ? "" : " (6 caractères minimum)") + '<input name="password" type="password" minlength="6" required autocomplete="' + (login ? "current-password" : "new-password") + '"></label>' +
+      '<label>Mot de passe' + (login ? "" : "") + '<input name="password" type="password" ' + (login ? "" : 'minlength="8" ') + 'required autocomplete="' + (login ? "current-password" : "new-password") + '"></label>' +
+      (login ? "" : PW_HINT + '<label>Confirmez le mot de passe<input name="password2" type="password" required autocomplete="new-password"></label>') +
       '<button class="btn" type="submit">' + (login ? "Me connecter" : "Créer mon compte") + '</button>' +
       (login ? '<button class="dl" type="button" id="forgot">Mot de passe oublié ?</button>' : "") +
       '<p class="form-msg" role="status"></p></form>');
     $$(".tabs button", mb).forEach(function (b) { b.addEventListener("click", function () { authView(b.getAttribute("data-t"), then); }); });
     var f = $("#auth-form", mb), m = $(".form-msg", mb);
+    if (!login) pwLive(f.password, $(".pw-rules", mb));
     if (login) $("#forgot", mb).addEventListener("click", async function () {
       var em = f.email.value.trim(); if (!em) return msg(m, "Entrez d'abord votre e-mail.");
       var r = await H.sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + "/index.html" });
@@ -137,7 +153,13 @@
     f.addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!f.checkValidity()) { f.reportValidity(); return; }
-      var d = Object.fromEntries(new FormData(f)); msg(m, "Un instant…", true);
+      var d = Object.fromEntries(new FormData(f));
+      if (!login) {
+        var pe = pwProblems(d.password);
+        if (pe.length) return msg(m, "Mot de passe trop faible : il faut " + pe.join(", ") + ".");
+        if (d.password !== d.password2) return msg(m, "Les deux mots de passe ne sont pas identiques.");
+      }
+      msg(m, "Un instant…", true);
       if (login) {
         var r = await H.sb.auth.signInWithPassword({ email: d.email.trim(), password: d.password });
         if (r.error) return msg(m, r.error.message.indexOf("not confirmed") >= 0 ? "Confirmez d'abord votre e-mail (lien reçu par e-mail)." : "E-mail ou mot de passe incorrect.");
@@ -151,9 +173,13 @@
     });
   }
   function showNewPassword() {
-    openModal('<h3>Nouveau mot de passe</h3><form id="np"><label>Mot de passe (6 caractères minimum)<input name="p" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn" type="submit">Enregistrer</button><p class="form-msg"></p></form>');
+    openModal('<h3>Nouveau mot de passe</h3><form id="np"><label>Nouveau mot de passe<input name="p" type="password" required autocomplete="new-password"></label>' + PW_HINT + '<label>Confirmez le mot de passe<input name="p2" type="password" required autocomplete="new-password"></label><button class="btn" type="submit">Enregistrer</button><p class="form-msg"></p></form>');
+    pwLive($("#np", mb).p, $(".pw-rules", mb));
     $("#np", mb).addEventListener("submit", async function (e) {
       e.preventDefault(); var m = $(".form-msg", mb);
+      var pe = pwProblems(e.target.p.value);
+      if (pe.length) return msg(m, "Mot de passe trop faible : il faut " + pe.join(", ") + ".");
+      if (e.target.p.value !== e.target.p2.value) return msg(m, "Les deux mots de passe ne sont pas identiques.");
       var r = await H.sb.auth.updateUser({ password: e.target.p.value });
       if (r.error) msg(m, r.error.message); else { msg(m, "Mot de passe changé.", true); setTimeout(accountView, 800); }
     });
