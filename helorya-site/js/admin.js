@@ -43,6 +43,7 @@
     root.innerHTML =
       '<h2>Espace Gaëlle</h2><div class="counters">' + [["Reçue", "Nouvelles"], ["Devis envoyé", "Devis envoyés"], ["À payer", "À payer"], ["En cours", "En cours"], ["Livrée", "Livrées"], ["Terminée", "Terminées"]].map(function (x) { return '<div class="counter"><strong>' + count(x[0]) + "</strong>" + x[1] + "</div>"; }).join("") + "</div>" +
       '<div class="panel"><h3>Parrainages</h3>' + (Object.keys(refs).length ? Object.keys(refs).map(function (k) { return "<span class=\"status\" style=\"margin:2px\">" + esc(k) + " : " + refs[k] + "</span>"; }).join(" ") : '<p class="muted">Aucun parrainage pour le moment.</p>') + "</div>" +
+      '<div class="panel"><h3>Mes codes QR (à mettre sur vos devis et documents)</h3><p class="muted">Faites un clic droit ou un appui long sur l\'image pour l\'enregistrer, ou ouvrez le fichier.</p><div style="display:flex;gap:24px;flex-wrap:wrap"><figure style="margin:0;text-align:center"><img src="assets/qr-site.png" alt="QR du site" width="120" height="120"><figcaption><a href="assets/qr-site.png" target="_blank" rel="noopener">QR du site (pour les devis)</a></figcaption></figure><figure style="margin:0;text-align:center"><img src="assets/qr-avis.png" alt="QR des avis" width="120" height="120"><figcaption><a href="assets/qr-avis.png" target="_blank" rel="noopener">QR des avis (pour les factures)</a></figcaption></figure></div></div>' +
       '<div class="toolbar"><input id="search" type="search" placeholder="Rechercher un client, un service, un code"><select id="fstatus"><option value="">Tous les statuts</option>' + STATUS.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></div>" +
       '<div id="list"></div>' +
       '<div class="panel"><h3>Codes de réduction</h3><div id="codes"></div><form id="cf" class="toolbar" style="grid-template-columns:1fr"><input name="code" placeholder="Nom du code" required><input name="percent" type="number" min="1" max="100" placeholder="Pourcentage" required><input name="applies" placeholder="S\'applique à (ex. Tous les services)"><label>Date de fin<input name="ends" type="date"></label><button class="btn" type="submit">Ajouter le code</button></form></div>' +
@@ -90,7 +91,7 @@
         '<label>Statut<select data-f="status">' + STATUS.map(function (s) { return "<option" + (s === b.status ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></label>" +
         thread(b) +
         '<label>Répondre au client<textarea data-f="msg" rows="2" placeholder="Votre message (devis, question, livraison…)"></textarea></label>' +
-        '<div class="row-actions"><button class="btn btn-small" data-act="save" type="button">Enregistrer</button></div>' +
+        '<div class="row-actions"><button class="btn btn-small" data-act="save" type="button">Enregistrer</button> <button class="btn btn-small btn-outline" data-doc="proforma" type="button">Proforma</button> <button class="btn btn-small btn-outline" data-doc="contract" type="button">Contrat</button> <button class="btn btn-small btn-outline" data-doc="invoice" type="button">Facture</button></div>' +
         (b.status === "À payer" ? '<div class="pay-alert"><strong>En attente de paiement.</strong> Quand l\'argent est bien arrivé (Mobile Money ou compte bancaire) — conditions choisies : ' + (b.payment_terms === "apres" ? "facture après livraison" : "paiement avant démarrage") + ' :<br><button class="btn btn-small" type="button" data-act="paid">Paiement reçu</button></div>' : "") +
         '<details class="quote-box"' + (b.status === "Reçue" ? " open" : "") + '><summary>Émettre le devis</summary><div class="quote-form">' +
         '<label>Montant<input data-q="amount" placeholder="Ex. 25 $ ou 15 000 FCFA"></label>' +
@@ -112,6 +113,12 @@
         var r = await sb.from("bookings").update({ status: q("[data-f=status]", card).value }).eq("id", id);
         if (!r.error && txt) r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: txt });
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
+      });
+      qa("[data-doc]", card).forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var bk = data.filter(function (x) { return x.id === id; })[0], k = btn.getAttribute("data-doc");
+          if (k === "contract") H.docs.contract(bk); else H.docs.invoice(bk, k === "proforma");
+        });
       });
       var pd = q("[data-act=paid]", card); if (pd) pd.addEventListener("click", async function () {
         var after = (data.filter(function (x) { return x.id === id; })[0] || {}).payment_terms === "apres";
