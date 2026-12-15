@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var C = window.HELORYA_CONFIG, H = window.HELORYA, sb = H.sb, esc = H.esc;
-  var root = document.getElementById("admin-root"), STATUS = ["Reçue", "Devis envoyé", "En cours", "Livrée", "Annulée"];
+  var root = document.getElementById("admin-root"), STATUS = ["Reçue", "Devis envoyé", "En cours", "Livrée", "Terminée", "Annulée"];
   var data = [], codes = [], msgs = [], revs = [];
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -41,7 +41,7 @@
     var count = function (s) { return data.filter(function (b) { return b.status === s; }).length; };
     var refs = {}; data.forEach(function (b) { if (b.referral_code) refs[b.referral_code] = (refs[b.referral_code] || 0) + 1; });
     root.innerHTML =
-      '<h2>Espace Gaëlle</h2><div class="counters">' + [["Reçue", "Nouvelles"], ["Devis envoyé", "Devis envoyés"], ["En cours", "En cours"], ["Livrée", "Livrées"]].map(function (x) { return '<div class="counter"><strong>' + count(x[0]) + "</strong>" + x[1] + "</div>"; }).join("") + "</div>" +
+      '<h2>Espace Gaëlle</h2><div class="counters">' + [["Reçue", "Nouvelles"], ["Devis envoyé", "Devis envoyés"], ["En cours", "En cours"], ["Livrée", "Livrées"], ["Terminée", "Terminées"]].map(function (x) { return '<div class="counter"><strong>' + count(x[0]) + "</strong>" + x[1] + "</div>"; }).join("") + "</div>" +
       '<div class="panel"><h3>Parrainages</h3>' + (Object.keys(refs).length ? Object.keys(refs).map(function (k) { return "<span class=\"status\" style=\"margin:2px\">" + esc(k) + " : " + refs[k] + "</span>"; }).join(" ") : '<p class="muted">Aucun parrainage pour le moment.</p>') + "</div>" +
       '<div class="toolbar"><input id="search" type="search" placeholder="Rechercher un client, un service, un code"><select id="fstatus"><option value="">Tous les statuts</option>' + STATUS.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></div>" +
       '<div id="list"></div>' +

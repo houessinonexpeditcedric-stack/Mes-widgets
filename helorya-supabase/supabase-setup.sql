@@ -38,7 +38,7 @@ create table if not exists public.bookings (
   description text not null, wanted_date date,
   delivery_mode text default 'site',
   referral_code text,
-  status text not null default 'Reçue' check (status in ('Reçue','Devis envoyé','En cours','Livrée','Annulée')),
+  status text not null default 'Reçue' check (status in ('Reçue','Devis envoyé','En cours','Livrée','Terminée','Annulée')),
   admin_message text,
   created_at timestamptz default now()
 );

@@ -11,7 +11,7 @@
   }
   function draw() {
     var l = items.filter(function (p) { return f === "all" || p.categorie === f; });
-    if (!items.length) { grid.innerHTML = '<div class="bempty"><h3>La boutique arrive bientôt</h3><p>Chaussures, sacs et autres articles seront présentés ici avec leurs photos et leurs prix. En attendant, faites-moi une demande : je vous réponds depuis votre espace client.</p></div>'; return; }
+    if (!items.length) { grid.innerHTML = '<div class="bempty"><h3>La boutique arrive bientôt</h3><p>Chaussures, sacs et autres articles seront présentés ici avec leurs photos et leurs prix. Livraison en Europe et en Afrique. En attendant, faites-moi une demande : je vous réponds depuis votre espace client.</p></div>'; return; }
     grid.innerHTML = l.length ? l.map(card).join("") : '<p class="muted">Aucun article dans cette catégorie pour le moment.</p>';
     $$("[data-prod]", grid).forEach(function (b) { b.onclick = function () { H.bookView("Boutique : " + b.getAttribute("data-prod"), b.getAttribute("data-price")); }; });
   }

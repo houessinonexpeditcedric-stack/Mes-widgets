@@ -354,3 +354,5 @@ h1{letter-spacing:-.02em;line-height:1.1}
 .light .pfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}.light .pfoot span{font-weight:700}
 .bempty,.bnote{background:#f3f5fa;border:1px dashed #c9cfe3;border-radius:18px;padding:28px;text-align:center;color:var(--navy);grid-column:1/-1}
 .bnote{margin-top:10px}.bempty h3,.bnote h3{margin:0 0 8px}.bempty p,.bnote p{margin:0 0 14px;color:#5b6480}
+.deliv-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.rcard .status.terminee{background:#b9e8c4}

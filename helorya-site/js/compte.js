@@ -5,8 +5,8 @@
   var root = document.getElementById("acc"); if (!root || !H) return;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var STEPS = ["Reçue", "Devis envoyé", "En cours", "Livrée"];
-  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « Lu et approuvé » pour lancer la création.", "En cours": "Votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la dans l'onglet « Mes créations ».", "Annulée": "Cette réservation a été annulée." };
+  var STEPS = ["Reçue", "Devis envoyé", "En cours", "Livrée", "Terminée"];
+  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « J'approuve le devis » : la création démarre aussitôt.", "En cours": "Votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
   var state = { tab: "resa", data: [], loading: false };
   var fmt = function (d) { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
   var fmtT = function (d) { return new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
@@ -32,7 +32,7 @@
 
   function stats() {
     var d = state.data || [];
-    var open = d.filter(function (b) { return b.status !== "Livrée" && b.status !== "Annulée"; }).length;
+    var open = d.filter(function (b) { return b.status !== "Livrée" && b.status !== "Terminée" && b.status !== "Annulée"; }).length;
     var ready = 0; d.forEach(function (b) { ready += (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; }).length; });
     var todo = d.filter(function (b) { return b.status === "Devis envoyé"; }).length;
     return [["En cours", open, "réservation" + (open > 1 ? "s" : "")], ["Créations prêtes", ready, "à télécharger"], ["À valider", todo, "devis en attente"], ["Mon code", (H.profile && H.profile.referral_code) || "—", "parrainage"]];
@@ -57,8 +57,9 @@
       '<div class="thread">' + (b.admin_message ? '<div class="bub adm"><b>Gaëlle</b><p>' + esc(b.admin_message) + "</p></div>" : "") +
       th.map(function (m) { return '<div class="bub ' + (m.author === "admin" ? "adm" : "me") + '"><b>' + (m.author === "admin" ? "Gaëlle" : "Moi") + " <small>" + fmtT(m.created_at) + "</small></b><p>" + esc(m.body) + "</p></div>"; }).join("") +
       (!th.length && !b.admin_message ? '<p class="muted">Aucun message pour le moment. Écrivez à Gaëlle ci-dessous si besoin.</p>' : "") + "</div>" +
-      (b.status === "Devis envoyé" ? '<button type="button" class="btn btn-small" data-ok>Lu et approuvé</button>' : "") +
-      (b.status !== "Annulée" ? '<form class="reply"><textarea rows="2" required placeholder="Écrire à Gaëlle…" aria-label="Écrire à Gaëlle"></textarea><button class="btn btn-small" type="submit">Envoyer</button></form>' : "") + "</article>";
+      (b.status === "Devis envoyé" ? '<button type="button" class="btn btn-small" data-ok>J\'approuve le devis</button>' : "") +
+      (b.status === "Livrée" ? '<div class="deliv-actions"><button type="button" class="btn btn-small" data-validate>Je valide la livraison</button><button type="button" class="btn btn-small btn-outline" data-rev>Demander une retouche</button></div>' : "") +
+      (b.status !== "Annulée" && b.status !== "Terminée" ? '<form class="reply"><textarea rows="2" required placeholder="Écrire à Gaëlle…" aria-label="Écrire à Gaëlle"></textarea><button class="btn btn-small" type="submit">Envoyer</button></form>' : "") + "</article>";
   }
 
   function tabResa() {
@@ -127,7 +128,13 @@
       if (r.error) alert("Envoi impossible. Réessayez."); else load();
     }
     $$(".rcard", root).forEach(function (card) {
-      var ok = $("[data-ok]", card); if (ok) ok.onclick = function () { post(card, "Lu et approuvé"); };
+      async function act(a, note) {
+        var r = await H.sb.rpc("client_action", { p_booking: card.getAttribute("data-id"), p_action: a, p_note: note || null });
+        if (r.error) alert("Action impossible : " + (r.error.message || "réessayez.")); else load();
+      }
+      var ok = $("[data-ok]", card); if (ok) ok.onclick = function () { act("approve"); };
+      var va = $("[data-validate]", card); if (va) va.onclick = function () { act("validate"); };
+      var rv = $("[data-rev]", card); if (rv) rv.onclick = function () { var n = prompt("Que faut-il modifier ?"); if (n && n.trim().length > 2) act("revision", n.trim()); };
       var f = $(".reply", card); if (f) f.onsubmit = function (e) { e.preventDefault(); var v = $("textarea", f).value.trim(); if (v) post(card, v); };
     });
     var cp = $("#cp", root); if (cp) cp.onclick = async function () {
