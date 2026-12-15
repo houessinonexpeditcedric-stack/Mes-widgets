@@ -22,7 +22,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles(id, full_name, whatsapp, email, referral_code)
   values (new.id, new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'whatsapp', new.email,
-          upper(substr(encode(gen_random_bytes(6),'hex'),1,6)));
+          upper(substr(replace(gen_random_uuid()::text,'-',''),1,6)));
   return new;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
