@@ -6,7 +6,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var STEPS = ["Reçue", "Devis envoyé", "À payer", "En cours", "Livrée", "Terminée"], LABEL = { "À payer": "Paiement" };
-  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « J'approuve le devis » pour accepter.", "À payer": "Réglez le montant avec les moyens ci-dessous, puis cliquez sur « J'ai payé ». Gaëlle confirme le paiement.", "En cours": "Paiement confirmé : votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
+  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « J'approuve le devis » pour accepter.", "À payer": "Réglez le montant indiqué avec les moyens ci-dessous (acompte ou solde selon votre devis), puis cliquez sur « J'ai payé ». Gaëlle confirme le paiement.", "En cours": "Paiement confirmé : votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
   var state = { tab: "resa", data: [], loading: false };
   var wantReview = /[?&]avis=1/.test(location.search);
   var fmt = function (d) { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
@@ -40,12 +40,22 @@
     return [["En cours", open, "réservation" + (open > 1 ? "s" : "")], ["Créations prêtes", ready, "à télécharger"], ["À valider", todo, "devis en attente"], ["Mon code", (H.profile && H.profile.referral_code) || "—", "parrainage"]];
   }
 
-  function stepsFor(b) { return b.payment_terms === "apres" ? ["Reçue", "Devis envoyé", "En cours", "Livrée", "À payer", "Terminée"] : STEPS; }
+  function stepsFor(b) {
+    if (b.payment_terms === "apres") return [["Reçue"], ["Devis envoyé"], ["En cours"], ["Livrée"], ["À payer", "Paiement"], ["Terminée"]];
+    if (b.payment_terms === "acompte") return [["Reçue"], ["Devis envoyé"], ["À payer", "Acompte"], ["En cours"], ["Livrée"], ["À payer", "Solde"], ["Terminée"]];
+    return [["Reçue"], ["Devis envoyé"], ["À payer", "Paiement"], ["En cours"], ["Livrée"], ["Terminée"]];
+  }
+  function curIndex(b, seq) {
+    var cand = seq.map(function (x, i) { return x[0] === b.status ? i : -1; }).filter(function (i) { return i >= 0; });
+    if (!cand.length) return -1;
+    if (cand.length === 1) return cand[0];
+    return b.deposit_paid ? cand[cand.length - 1] : cand[0];
+  }
   function invoice(b, pf) { H.docs.invoice(b, pf); }
   function stepper(b) {
     if (b.status === "Annulée") return '<p class="acc-cancel">Réservation annulée</p>';
-    var seq = stepsFor(b), cur = seq.indexOf(b.status);
-    return '<ol class="pstep">' + seq.map(function (s, i) { return '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"><span>' + (i < cur ? "✓" : i + 1) + "</span><em>" + (LABEL[s] || s) + "</em></li>"; }).join("") + "</ol>";
+    var seq = stepsFor(b), cur = curIndex(b, seq);
+    return '<ol class="pstep">' + seq.map(function (s, i) { return '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"><span>' + (i < cur ? "✓" : i + 1) + "</span><em>" + (s[1] || s[0]) + "</em></li>"; }).join("") + "</ol>";
   }
 
   function payBox(b) {
@@ -53,8 +63,11 @@
     (P.momo || []).forEach(function (m) { if (m.number) rows += '<li><strong>' + esc(m.op) + "</strong> : " + esc(m.number) + (m.name ? " (" + esc(m.name) + ")" : "") + "</li>"; });
     var bk = P.bank || {};
     if (bk.iban) rows += "<li><strong>Virement bancaire</strong> : " + esc(bk.bank || "") + " · titulaire " + esc(bk.holder || "") + " · IBAN " + esc(bk.iban) + (bk.bic ? " · BIC " + esc(bk.bic) : "") + "</li>";
-    return '<div class="paybox"><h4>Comment payer</h4>' + (rows ? "<ul>" + rows + "</ul>" : '<p>Gaëlle vous donne ses coordonnées de paiement dans la discussion ci-dessous.</p>') +
-      (b.payment_terms === "apres" ? '<p>Règlement sur facture sous ' + (b.pay_days || 15) + ' jours, de préférence par virement bancaire.</p><button type="button" class="btn btn-small btn-outline" data-invoice>Voir la facture</button> ' : "") + '<p class="muted">Indiquez la référence <strong>' + ref + '</strong> avec votre paiement. Depuis l\'étranger, une application de transfert (WorldRemit, Remitly, Sendwave…) vers le numéro Mobile Money est le plus simple. <a href="paiement.html">En savoir plus</a></p>' +
+    var sp = H.docs && H.docs.split(b.quote_amount), due = "";
+    if (b.payment_terms === "acompte") due = '<p><strong>' + (b.deposit_paid ? "Solde à payer : " + (sp ? esc(sp.rest) : "50 % du devis") : "Acompte à payer : " + (sp ? esc(sp.half) : "50 % du devis")) + '</strong></p>';
+    else if (b.quote_amount) due = '<p><strong>Montant à payer : ' + esc(b.quote_amount) + "</strong></p>";
+    return '<div class="paybox"><h4>Comment payer</h4>' + due + (rows ? "<ul>" + rows + "</ul>" : '<p>Gaëlle vous donne ses coordonnées de paiement dans la discussion ci-dessous.</p>') +
+      (b.payment_terms === "apres" || (b.payment_terms === "acompte" && b.deposit_paid) ? '<p>Règlement sur facture sous ' + (b.pay_days || 15) + ' jours, de préférence par virement bancaire.</p>' : "") + (b.payment_terms !== "avant" || true ? '<button type="button" class="btn btn-small btn-outline" data-invoice>' + (b.payment_terms === "acompte" && !b.deposit_paid ? "Facture d\'acompte" : "Voir la facture") + '</button> ' : "") + '<p class="muted">Indiquez la référence <strong>' + ref + '</strong> avec votre paiement. Depuis l\'étranger, une application de transfert (WorldRemit, Remitly, Sendwave…) vers le numéro Mobile Money est le plus simple. <a href="paiement.html">En savoir plus</a></p>' +
       '<button type="button" class="btn btn-small" data-paid>J\'ai payé</button></div>';
   }
 

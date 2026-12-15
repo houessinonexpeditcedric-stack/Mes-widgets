@@ -92,11 +92,11 @@
         thread(b) +
         '<label>Répondre au client<textarea data-f="msg" rows="2" placeholder="Votre message (devis, question, livraison…)"></textarea></label>' +
         '<div class="row-actions"><button class="btn btn-small" data-act="save" type="button">Enregistrer</button> <button class="btn btn-small btn-outline" data-doc="proforma" type="button">Proforma</button> <button class="btn btn-small btn-outline" data-doc="contract" type="button">Contrat</button> <button class="btn btn-small btn-outline" data-doc="invoice" type="button">Facture</button></div>' +
-        (b.status === "À payer" ? '<div class="pay-alert"><strong>En attente de paiement.</strong> Quand l\'argent est bien arrivé (Mobile Money ou compte bancaire) — conditions choisies : ' + (b.payment_terms === "apres" ? "facture après livraison" : "paiement avant démarrage") + ' :<br><button class="btn btn-small" type="button" data-act="paid">Paiement reçu</button></div>' : "") +
+        (b.status === "À payer" ? '<div class="pay-alert"><strong>En attente de paiement.</strong> Quand l\'argent est bien arrivé (Mobile Money ou compte bancaire) — conditions choisies : ' + (b.payment_terms === "apres" ? "facture après livraison" : b.payment_terms === "acompte" ? (b.deposit_paid ? "solde de 50 % à la livraison" : "acompte de 50 %") : "paiement avant démarrage") + ' :<br><button class="btn btn-small" type="button" data-act="paid">Paiement reçu</button></div>' : "") +
         '<details class="quote-box"' + (b.status === "Reçue" ? " open" : "") + '><summary>Émettre le devis</summary><div class="quote-form">' +
         '<label>Montant<input data-q="amount" placeholder="Ex. 25 $ ou 15 000 FCFA"></label>' +
         '<label>Délai de livraison<input data-q="delay" placeholder="Ex. 48 h"></label>' +
-        '<label>Conditions de paiement<select data-q="terms"><option value="avant"' + (b.payment_terms !== "apres" ? " selected" : "") + '>Paiement avant le démarrage (particuliers)</option><option value="apres"' + (b.payment_terms === "apres" ? " selected" : "") + '>Sur facture, après la livraison (entreprises)</option></select></label>' +
+        '<label>Conditions de paiement<select data-q="terms"><option value="avant"' + (b.payment_terms !== "apres" ? " selected" : "") + '>Paiement avant le démarrage (particuliers)</option><option value="acompte"' + (b.payment_terms === "acompte" ? " selected" : "") + '>Acompte de 50 % avant, solde de 50 % à la livraison</option><option value="apres"' + (b.payment_terms === "apres" ? " selected" : "") + '>Sur facture, après la livraison (entreprises)</option></select></label>' +
         '<label>Délai de règlement de la facture<select data-q="days"><option value="7">7 jours</option><option value="15" selected>15 jours</option><option value="30">30 jours</option></select></label>' +
         '<label>Détail (facultatif)<textarea data-q="detail" rows="2" placeholder="Ce qui est inclus, nombre de retouches…"></textarea></label>' +
         '<label>Devis fait sur un autre logiciel ? Joignez-le ici (PDF)<input type="file" data-q="file" accept=".pdf,.doc,.docx,image/*"></label>' +
@@ -121,17 +121,19 @@
         });
       });
       var pd = q("[data-act=paid]", card); if (pd) pd.addEventListener("click", async function () {
-        var after = (data.filter(function (x) { return x.id === id; })[0] || {}).payment_terms === "apres";
-        var r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: after ? "Règlement bien reçu, merci ! Commande terminée." : "Paiement bien reçu, merci ! Je commence votre création." });
-        if (!r.error) r = await sb.from("bookings").update({ status: after ? "Terminée" : "En cours" }).eq("id", id);
+        var bk0 = data.filter(function (x) { return x.id === id; })[0] || {}, t0 = bk0.payment_terms;
+        var finalPay = t0 === "apres" || (t0 === "acompte" && bk0.deposit_paid);
+        var msgTxt = finalPay ? "Règlement bien reçu, merci ! Commande terminée." : t0 === "acompte" ? "Acompte bien reçu, merci ! Je commence votre création." : "Paiement bien reçu, merci ! Je commence votre création.";
+        var r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: msgTxt });
+        if (!r.error) r = await sb.from("bookings").update(finalPay ? { status: "Terminée" } : { status: "En cours", deposit_paid: t0 === "acompte" }).eq("id", id);
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
       });
       q("[data-act=quote]", card).addEventListener("click", async function () {
         var amount = q("[data-q=amount]", card).value.trim(), delay = q("[data-q=delay]", card).value.trim(), detail = q("[data-q=detail]", card).value.trim();
         if (!amount) { alert("Indiquez le montant du devis."); return; }
         var terms = q("[data-q=terms]", card).value, days = parseInt(q("[data-q=days]", card).value, 10) || 15;
-        var condTxt = terms === "apres" ? "Règlement sur facture, par virement bancaire, sous " + days + " jours après la livraison." : "Règlement après votre accord, avant le démarrage du travail.";
-        var body = "DEVIS\nMontant : " + amount + (delay ? "\nDélai : " + delay : "") + "\nConditions : " + condTxt + (detail ? "\n" + detail : "") + "\n\nSi cela vous convient, cliquez sur « J'approuve le devis » : je commence" + (terms === "apres" ? " tout de suite." : " dès réception du paiement.");
+        var condTxt = terms === "acompte" ? "Acompte de 50 % avant le démarrage, solde de 50 % à la livraison." : terms === "apres" ? "Règlement sur facture, par virement bancaire, sous " + days + " jours après la livraison." : "Règlement après votre accord, avant le démarrage du travail.";
+        var body = "DEVIS\nMontant : " + amount + (delay ? "\nDélai : " + delay : "") + "\nConditions : " + condTxt + (detail ? "\n" + detail : "") + "\n\nSi cela vous convient, cliquez sur « J'approuve le devis » : je commence" + (terms === "apres" ? " tout de suite." : terms === "acompte" ? " dès réception de l'acompte." : " dès réception du paiement.");
         var qf = q("[data-q=file]", card).files[0];
         if (qf) {
           if (qf.size > 10 * 1048576) { alert("Le fichier du devis dépasse 10 Mo."); return; }

@@ -8,8 +8,9 @@ alter table public.bookings add column if not exists quote_amount text;
 alter table public.bookings add column if not exists quote_delay text;
 alter table public.bookings add column if not exists payment_terms text not null default 'avant';
 alter table public.bookings add column if not exists pay_days int default 15;
+alter table public.bookings add column if not exists deposit_paid boolean not null default false;
 alter table public.bookings drop constraint if exists bookings_terms_check;
-alter table public.bookings add constraint bookings_terms_check check (payment_terms in ('avant','apres'));
+alter table public.bookings add constraint bookings_terms_check check (payment_terms in ('avant','apres','acompte'));
 
 -- Un client ne peut pas choisir lui-même le statut ni les conditions de paiement.
 create or replace function public.bookings_guard() returns trigger
@@ -17,7 +18,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then
     new.status := 'Reçue'; new.payment_terms := 'avant';
-    new.quote_amount := null; new.quote_delay := null; new.pay_days := 15;
+    new.quote_amount := null; new.quote_delay := null; new.pay_days := 15; new.deposit_paid := false;
   end if;
   return new;
 end $$;
@@ -50,9 +51,9 @@ begin
   elsif p_action = 'paid' and b.status = 'À payer' then
     txt := 'J''ai effectué le paiement.' || case when coalesce(length(trim(p_note)),0) > 0 then ' Référence : ' || left(trim(p_note), 200) else '' end;
   elsif p_action = 'validate' and b.status = 'Livrée' then
-    if b.payment_terms = 'apres' then
+    if b.payment_terms in ('apres','acompte') then
       update public.bookings set status = 'À payer' where id = b.id;
-      txt := 'Livraison validée. Merci ! Je procède au règlement de la facture.';
+      txt := case when b.payment_terms = 'acompte' then 'Livraison validée. Merci ! Je procède au règlement du solde.' else 'Livraison validée. Merci ! Je procède au règlement de la facture.' end;
     else
       update public.bookings set status = 'Terminée' where id = b.id;
       txt := 'Livraison validée. Merci !';
