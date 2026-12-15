@@ -55,6 +55,37 @@ TOUT SE PASSE SUR LE SITE (pas de WhatsApp)
   (Une notification par e-mail est possible plus tard avec une fonction Supabase.)
 - Si le script SQL avait déjà été lancé : relancez-le en entier, il est fait pour pouvoir être relancé.
 
+NOTIFICATIONS PAR E-MAIL (à faire une fois)
+Qui reçoit quoi : Gaëlle est prévenue d'une nouvelle réservation, d'un message client ou d'un message du formulaire
+de contact. Le client reçoit : réservation reçue, devis prêt, projet en cours, création prête, annulation,
+et chaque nouveau message de Gaëlle.
+1. Créez un compte sur resend.com (gratuit : 100 e-mails par jour). Menu « Domains » : ajoutez heloryaservices.com et
+   copiez les enregistrements DNS demandés dans Cloudflare (DNS). Sans domaine vérifié, Resend n'envoie qu'à
+   l'adresse de votre propre compte : les clients ne recevraient rien.
+2. Resend > « API Keys » > créez une clé (permission « Sending access ») et gardez-la.
+3. Supabase > « Edge Functions » > « Deploy a new function » > « Via Editor » : nom exact « notify ». Collez le
+   contenu de supabase/functions/notify/index.ts, puis « Deploy ». Dans les réglages de la fonction, DÉSACTIVEZ « Verify JWT ».
+4. Supabase > « Edge Functions » > « Secrets » : ajoutez
+   RESEND_API_KEY = la clé Resend
+   NOTIFY_SECRET = un long mot de passe de votre choix
+   ADMIN_EMAIL = l'e-mail de Gaëlle
+   FROM_EMAIL = HELORYA SERVICES <notifications@heloryaservices.com>   (adresse du domaine vérifié)
+   SITE_URL = https://heloryaservices.com
+5. Ouvrez supabase-notifications.sql, remplacez CHANGEZ-MOI par le même mot de passe que NOTIFY_SECRET, puis
+   lancez-le dans SQL Editor.
+6. Test : faites une réservation avec un faux compte ; Gaëlle et le faux compte doivent recevoir un e-mail.
+   En cas de souci : Supabase > Edge Functions > notify > « Logs ».
+Ne mettez ces fichiers .sql / .ts que dans Supabase : ils ne servent pas à publier le site (ne les déposez pas sur Cloudflare).
+
+CODES DE RÉDUCTION
+- Le code BIENVENUE10 (−10 %, tous les services) est créé par le script SQL. Modifiez-le ou ajoutez-en dans admin.html,
+  « Codes de réduction » : nom, pourcentage, service concerné (laisser « Tous les services » pour tout), date de fin.
+- Le client saisit le code à la réservation (bouton « Appliquer » : il voit tout de suite si le code est valable). Le serveur
+  enregistre le pourcentage ; Gaëlle le voit sur la réservation et le retrouve en lien « Faire le devis ».
+- Parrainage : un nouveau client qui saisit le code d'un autre client a −10 % sur sa première réservation.
+  (Pour changer ce 10 %, modifiez « 'percent',10 » dans la fonction resolve_code du script SQL.)
+- La réduction n'est pas déduite automatiquement du prix du devis : elle s'affiche, c'est Gaëlle qui l'applique.
+
 LIMITES CONNUES
 - Les modèles de réduction se gèrent dans admin.html mais ne sont pas calculés automatiquement :
   Gaëlle applique la réduction dans le devis.

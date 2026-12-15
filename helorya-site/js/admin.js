@@ -69,9 +69,9 @@
     if (!rows.length) { box.innerHTML = '<p class="muted">Aucune réservation.</p>'; return; }
     box.innerHTML = rows.map(function (b) {
       var up = (b.booking_files || []).filter(function (f) { return f.kind === "upload"; }), dl = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
-      var quote = C.QUOTE_URL + (C.QUOTE_URL.indexOf("?") < 0 ? "?" : "&") + "client=" + encodeURIComponent(b.contact_name || "") + "&service=" + encodeURIComponent(b.service) + "&email=" + encodeURIComponent(b.contact_email || "");
+      var quote = C.QUOTE_URL + (C.QUOTE_URL.indexOf("?") < 0 ? "?" : "&") + "client=" + encodeURIComponent(b.contact_name || "") + "&service=" + encodeURIComponent(b.service) + (b.discount_percent ? "&reduction=" + b.discount_percent : "") + "&email=" + encodeURIComponent(b.contact_email || "");
       return '<div class="admin-card" data-id="' + b.id + '"><div><h3>' + esc(b.service) + (b.price ? " <small class=\"muted\">(" + esc(b.price) + ")</small>" : "") + '</h3><span class="status ' + H.statusClass(b.status) + '">' + esc(b.status) + '</span> <small class="muted">' + new Date(b.created_at).toLocaleString("fr-FR") + "</small></div>" +
-        "<div>" + esc(b.contact_name) + " · " + esc(b.contact_email || "") + "<br><small class=\"muted\">" + (b.wanted_date ? "pour le " + esc(b.wanted_date) : "") + (b.referral_code ? " · code " + esc(b.referral_code) : "") + "</small></div>" +
+        "<div>" + esc(b.contact_name) + " · " + esc(b.contact_email || "") + "<br><small class=\"muted\">" + (b.wanted_date ? "pour le " + esc(b.wanted_date) : "") + (b.referral_code ? " · code saisi : " + esc(b.referral_code) : "") + (b.discount_percent ? " · <strong>réduction −" + b.discount_percent + " % (" + esc(b.discount_code) + ")</strong>" : "") + "</small></div>" +
         '<p style="white-space:pre-wrap">' + esc(b.description) + "</p>" +
         (up.length ? "<div>" + up.map(function (f) { return '<button class="dl" type="button" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">⬇ ' + esc(f.file_name) + "</button> "; }).join("") + "</div>" : "") +
         '<label>Statut<select data-f="status">' + STATUS.map(function (s) { return "<option" + (s === b.status ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></label>" +

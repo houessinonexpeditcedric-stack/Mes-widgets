@@ -147,3 +147,55 @@ create policy files_admin_write on storage.objects for all using (bucket_id='fil
 
 -- Chemin des fichiers : <id réservation>/upload/<fichier>  ou  <id réservation>/delivery/<fichier>
 -- Confirmation par e-mail : Authentication > Providers > Email > « Confirm email » activé.
+
+-- ===== Codes de réduction et parrainage =====
+alter table public.bookings add column if not exists discount_percent int;
+alter table public.bookings add column if not exists discount_code text;
+
+-- Renvoie {kind, percent, code} si le code est valable, sinon null.
+-- Code de réduction (créé dans admin.html) : actif, non expiré, valable pour le service.
+-- Code de parrainage d'un autre client : 10 % sur la PREMIÈRE réservation du nouveau client.
+create or replace function public.resolve_code(c text, uid uuid, svc text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare d record; p record; v_code text := upper(trim(coalesce(c,'')));
+begin
+  if v_code = '' then return null; end if;
+  select * into d from public.discount_codes dc
+   where upper(dc.code) = v_code and dc.active and (dc.ends_on is null or dc.ends_on >= current_date);
+  if found then
+    if d.applies_to is null or d.applies_to = 'Tous les services' or coalesce(svc,'') ilike '%' || d.applies_to || '%' then
+      return jsonb_build_object('kind','reduction','percent',d.percent,'code',d.code);
+    end if;
+    return null;
+  end if;
+  select * into p from public.profiles pr where upper(pr.referral_code) = v_code;
+  if found and p.id is distinct from uid and not exists (select 1 from public.bookings b where b.user_id = uid) then
+    return jsonb_build_object('kind','parrainage','percent',10,'code',v_code);
+  end if;
+  return null;
+end $$;
+
+create or replace function public.check_code(c text, svc text default '') returns jsonb
+language sql stable security definer set search_path = public as $$
+  select public.resolve_code(c, auth.uid(), svc)
+$$;
+revoke all on function public.check_code(text, text) from public, anon;
+grant execute on function public.check_code(text, text) to authenticated;
+
+-- La réduction est fixée par le serveur : le client ne peut pas la modifier.
+create or replace function public.bookings_apply_code() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r jsonb;
+begin
+  r := public.resolve_code(new.referral_code, new.user_id, new.service);
+  if r is null then new.discount_percent := null; new.discount_code := null;
+  else new.discount_percent := (r->>'percent')::int; new.discount_code := r->>'code'; end if;
+  return new;
+end $$;
+drop trigger if exists bookings_apply_code on public.bookings;
+create trigger bookings_apply_code before insert on public.bookings
+  for each row execute function public.bookings_apply_code();
+
+-- Un premier code à donner à vos clients (modifiable ou supprimable dans admin.html)
+insert into public.discount_codes (code, percent, applies_to) values ('BIENVENUE10', 10, 'Tous les services')
+on conflict (code) do nothing;

@@ -170,6 +170,7 @@
       var files = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
       var th = (b.booking_messages || []).sort(function (x, y) { return new Date(x.created_at) - new Date(y.created_at); });
       return '<div class="res" data-id="' + b.id + '"><h4>' + H.esc(b.service) + '</h4><span class="status ' + H.statusClass(b.status) + '">' + H.esc(b.status) + '</span> <small class="muted">' + new Date(b.created_at).toLocaleDateString("fr-FR") + '</small>' +
+        (b.discount_percent ? ' <span class="status" style="background:var(--gold)">−' + b.discount_percent + ' % (' + H.esc(b.discount_code) + ')</span>' : "") +
         (b.admin_message ? '<p class="adm">Message de Gaëlle : ' + H.esc(b.admin_message) + '</p>' : "") +
         th.map(function (m) { return '<p class="' + (m.author === "admin" ? "adm" : "mine") + '"><strong>' + (m.author === "admin" ? "Gaëlle" : "Moi") + ' :</strong> ' + H.esc(m.body) + '</p>'; }).join("") +
         files.map(function (f) { return '<div><button type="button" class="dl" data-path="' + H.esc(f.path) + '" data-name="' + H.esc(f.file_name) + '">⬇ ' + H.esc(f.file_name) + '</button></div>'; }).join("") +
@@ -208,9 +209,21 @@
       '<label>Pour quand ?<input name="wanted" type="date" min="' + today + '"></label>' +
       '<p class="muted" style="margin:0">Vous recevrez votre création dans votre espace client, et vous échangerez avec Gaëlle sous votre réservation.</p>' +
       '<label>Ajouter des fichiers (logo, photos) — ' + C.MAX_FILES + ' max, ' + C.MAX_FILE_MB + ' Mo chacun<input name="files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"></label>' +
-      '<label>Code de parrainage (facultatif)<input name="ref" value="' + H.esc(getRef()) + '" maxlength="20"></label>' +
-      '<button class="btn" type="submit">Envoyer ma réservation</button><p class="form-msg" role="status"></p></form>');
-    var f = $("#bk", mb), m = $(".form-msg", mb), btn = $("button[type=submit]", f);
+      '<label>Code de réduction ou de parrainage (facultatif)<span style="display:flex;gap:8px"><input name="ref" value="' + H.esc(getRef()) + '" maxlength="30" autocapitalize="characters" style="flex:1"><button class="btn btn-small btn-outline" type="button" id="apply" style="flex:none">Appliquer</button></span></label><p class="form-msg" id="code-msg" style="margin:-6px 0 0"></p>' +
+      '<button class="btn" type="submit">Envoyer ma réservation</button><p class="form-msg" id="bk-msg" role="status"></p></form>');
+    var f = $("#bk", mb), m = $("#bk-msg", mb), btn = $("button[type=submit]", f);
+    var cm = $("#code-msg", f);
+    async function checkCode() {
+      var v = f.ref.value.trim();
+      if (!v) { cm.textContent = ""; return; }
+      var r = await H.sb.rpc("check_code", { c: v, svc: f.service.value.trim() });
+      if (r.error || !r.data) { msg(cm, "Ce code n'est pas valable pour ce service.", false); return; }
+      var n = parseFloat(String(price || "").replace(",", "."));
+      var after = isNaN(n) ? "" : " Prix de départ après réduction : " + (Math.round(n * (100 - r.data.percent)) / 100) + " $.";
+      msg(cm, "Code valable : −" + r.data.percent + " %." + after + " Le devis en tiendra compte.", true);
+    }
+    $("#apply", f).addEventListener("click", checkCode);
+    if (f.ref.value) checkCode();
     f.addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!f.checkValidity()) { f.reportValidity(); return; }
