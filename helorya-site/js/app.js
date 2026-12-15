@@ -65,6 +65,13 @@
       lb.classList.add("open");
     });
   });
+  $$(".shot-btn").forEach(function (t) {
+    t.addEventListener("click", function () {
+      var im = $("img", t);
+      lb.innerHTML = '<img src="' + H.esc(im.getAttribute("src")) + '" alt="' + H.esc(im.alt) + '"><p>' + H.esc(im.alt) + " — toucher pour fermer</p>";
+      lb.classList.add("open");
+    });
+  });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { lb.classList.remove("open"); closeModal(); } });
 
   /* ---------- fenêtres ---------- */
