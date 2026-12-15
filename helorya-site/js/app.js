@@ -304,6 +304,17 @@
     var r = await H.sb.from("messages").insert({ name: cf.name.value.trim(), email: cf.email.value.trim(), body: cf.body.value.trim() });
     if (r.error) msg(m, "Envoi impossible. Réessayez dans un instant."); else { msg(m, "Message envoyé. Je vous réponds vite !", true); cf.reset(); }
   });
+  (function money() {
+    var re = /(\d+(?:[.,]\d+)?)\s*\$/;
+    $$(".meta strong, .plan .amount").forEach(function (el) {
+      if (el.querySelector(".conv")) return;
+      var m = el.textContent.replace(/\u00a0/g, " ").match(re); if (!m) return;
+      var eur = parseFloat(m[1].replace(",", ".")) * (C.USD_EUR || 0.92), xof = Math.round(eur * (C.EUR_XOF || 655.957) / 50) * 50;
+      var s = document.createElement("small"); s.className = "conv";
+      s.textContent = "≈ " + (Math.round(eur * 10) / 10).toLocaleString("fr-FR") + " € · " + xof.toLocaleString("fr-FR") + " FCFA";
+      el.appendChild(s);
+    });
+  })();
   H.authView = authView; H.bookView = bookView; H.reviewView = reviewView; H.msg = msg; H.mb = mb;
   H.pwProblems = pwProblems; H.pwLive = pwLive; H.PW_HINT = PW_HINT; H.needSb = needSb; H.loadSession = loadSession;
 })();

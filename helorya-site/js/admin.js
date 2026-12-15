@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var C = window.HELORYA_CONFIG, H = window.HELORYA, sb = H.sb, esc = H.esc;
-  var root = document.getElementById("admin-root"), STATUS = ["Reçue", "Devis envoyé", "En cours", "Livrée", "Terminée", "Annulée"];
+  var root = document.getElementById("admin-root"), STATUS = ["Reçue", "Devis envoyé", "À payer", "En cours", "Livrée", "Terminée", "Annulée"];
   var data = [], codes = [], msgs = [], revs = [];
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -41,7 +41,7 @@
     var count = function (s) { return data.filter(function (b) { return b.status === s; }).length; };
     var refs = {}; data.forEach(function (b) { if (b.referral_code) refs[b.referral_code] = (refs[b.referral_code] || 0) + 1; });
     root.innerHTML =
-      '<h2>Espace Gaëlle</h2><div class="counters">' + [["Reçue", "Nouvelles"], ["Devis envoyé", "Devis envoyés"], ["En cours", "En cours"], ["Livrée", "Livrées"], ["Terminée", "Terminées"]].map(function (x) { return '<div class="counter"><strong>' + count(x[0]) + "</strong>" + x[1] + "</div>"; }).join("") + "</div>" +
+      '<h2>Espace Gaëlle</h2><div class="counters">' + [["Reçue", "Nouvelles"], ["Devis envoyé", "Devis envoyés"], ["À payer", "À payer"], ["En cours", "En cours"], ["Livrée", "Livrées"], ["Terminée", "Terminées"]].map(function (x) { return '<div class="counter"><strong>' + count(x[0]) + "</strong>" + x[1] + "</div>"; }).join("") + "</div>" +
       '<div class="panel"><h3>Parrainages</h3>' + (Object.keys(refs).length ? Object.keys(refs).map(function (k) { return "<span class=\"status\" style=\"margin:2px\">" + esc(k) + " : " + refs[k] + "</span>"; }).join(" ") : '<p class="muted">Aucun parrainage pour le moment.</p>') + "</div>" +
       '<div class="toolbar"><input id="search" type="search" placeholder="Rechercher un client, un service, un code"><select id="fstatus"><option value="">Tous les statuts</option>' + STATUS.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></div>" +
       '<div id="list"></div>' +
@@ -91,6 +91,7 @@
         thread(b) +
         '<label>Répondre au client<textarea data-f="msg" rows="2" placeholder="Votre message (devis, question, livraison…)"></textarea></label>' +
         '<div class="row-actions"><button class="btn btn-small" data-act="save" type="button">Enregistrer</button></div>' +
+        (b.status === "À payer" ? '<div class="pay-alert"><strong>En attente de paiement.</strong> Quand l\'argent est bien arrivé sur votre Mobile Money ou votre compte :<br><button class="btn btn-small" type="button" data-act="paid">Paiement reçu : lancer le travail</button></div>' : "") +
         '<details class="quote-box"' + (b.status === "Reçue" ? " open" : "") + '><summary>Émettre le devis</summary><div class="quote-form">' +
         '<label>Montant<input data-q="amount" placeholder="Ex. 25 $ ou 15 000 FCFA"></label>' +
         '<label>Délai de livraison<input data-q="delay" placeholder="Ex. 48 h"></label>' +
@@ -107,6 +108,11 @@
         var txt = q("[data-f=msg]", card).value.trim();
         var r = await sb.from("bookings").update({ status: q("[data-f=status]", card).value }).eq("id", id);
         if (!r.error && txt) r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: txt });
+        if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
+      });
+      var pd = q("[data-act=paid]", card); if (pd) pd.addEventListener("click", async function () {
+        var r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: "Paiement bien reçu, merci ! Je commence votre création." });
+        if (!r.error) r = await sb.from("bookings").update({ status: "En cours" }).eq("id", id);
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
       });
       q("[data-act=quote]", card).addEventListener("click", async function () {

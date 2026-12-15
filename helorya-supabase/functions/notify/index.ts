@@ -40,7 +40,8 @@ const adminLink = { label: "Ouvrir l'espace Gaëlle", url: SITE + "/admin.html" 
 
 const statusMail: Record<string, [string, string]> = {
   "Devis envoyé": ["Votre devis est prêt", "Gaëlle vous a envoyé votre devis. Ouvrez votre compte pour le lire et répondre « Lu et approuvé » : le travail commence dès votre accord."],
-  "En cours": ["Votre projet est en cours", "Gaëlle travaille sur votre création."],
+  "À payer": ["Devis approuvé : paiement à effectuer", "Merci pour votre accord. Ouvrez votre compte pour voir les moyens de paiement, puis cliquez sur « J'ai payé » une fois le règlement envoyé."],
+  "En cours": ["Paiement reçu, projet en cours", "Gaëlle a bien reçu votre paiement et travaille sur votre création."],
   "Livrée": ["Votre création est prête !", "Votre création est disponible : ouvrez votre compte pour la télécharger."],
   "Terminée": ["Commande terminée", "Merci pour votre confiance ! Votre commande est terminée. Votre avis nous aiderait beaucoup : vous pouvez le laisser depuis votre compte."],
   "Annulée": ["Réservation annulée", "Votre réservation a été annulée. Écrivez à Gaëlle depuis votre compte si c'est une erreur."],

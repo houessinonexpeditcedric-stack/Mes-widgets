@@ -5,8 +5,8 @@
   var root = document.getElementById("acc"); if (!root || !H) return;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var STEPS = ["Reçue", "Devis envoyé", "En cours", "Livrée", "Terminée"];
-  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « J'approuve le devis » : la création démarre aussitôt.", "En cours": "Votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
+  var STEPS = ["Reçue", "Devis envoyé", "À payer", "En cours", "Livrée", "Terminée"], LABEL = { "À payer": "Paiement" };
+  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « J'approuve le devis » : la création démarre aussitôt.", "À payer": "Devis approuvé. Réglez le montant du devis avec les moyens ci-dessous, puis cliquez sur « J'ai payé ». Gaëlle confirme et démarre.", "En cours": "Paiement confirmé : votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
   var state = { tab: "resa", data: [], loading: false };
   var fmt = function (d) { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
   var fmtT = function (d) { return new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
@@ -41,7 +41,17 @@
   function stepper(b) {
     if (b.status === "Annulée") return '<p class="acc-cancel">Réservation annulée</p>';
     var cur = STEPS.indexOf(b.status);
-    return '<ol class="pstep">' + STEPS.map(function (s, i) { return '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"><span>' + (i < cur ? "✓" : i + 1) + "</span><em>" + s + "</em></li>"; }).join("") + "</ol>";
+    return '<ol class="pstep">' + STEPS.map(function (s, i) { return '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"><span>' + (i < cur ? "✓" : i + 1) + "</span><em>" + (LABEL[s] || s) + "</em></li>"; }).join("") + "</ol>";
+  }
+
+  function payBox(b) {
+    var P = C.PAYMENT || {}, ref = "HS-" + String(b.id).slice(0, 6).toUpperCase(), rows = "";
+    (P.momo || []).forEach(function (m) { if (m.number) rows += '<li><strong>' + esc(m.op) + "</strong> : " + esc(m.number) + (m.name ? " (" + esc(m.name) + ")" : "") + "</li>"; });
+    var bk = P.bank || {};
+    if (bk.iban) rows += "<li><strong>Virement bancaire</strong> : " + esc(bk.bank || "") + " · titulaire " + esc(bk.holder || "") + " · IBAN " + esc(bk.iban) + (bk.bic ? " · BIC " + esc(bk.bic) : "") + "</li>";
+    return '<div class="paybox"><h4>Comment payer</h4>' + (rows ? "<ul>" + rows + "</ul>" : '<p>Gaëlle vous donne ses coordonnées de paiement dans la discussion ci-dessous.</p>') +
+      '<p class="muted">Indiquez la référence <strong>' + ref + '</strong> avec votre paiement. Depuis l\'étranger, une application de transfert (WorldRemit, Remitly, Sendwave…) vers le numéro Mobile Money est le plus simple. <a href="paiement.html">En savoir plus</a></p>' +
+      '<button type="button" class="btn btn-small" data-paid>J\'ai payé</button></div>';
   }
 
   function card(b) {
@@ -53,6 +63,7 @@
       '<p class="rhelp">' + esc(HELP[b.status] || "") + "</p>" +
       (b.discount_percent ? '<p class="rdisc">Réduction appliquée : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
       '<details><summary>Voir ma demande</summary><p>' + esc(b.description) + "</p>" + (b.wanted_date ? '<p class="muted">Pour le ' + fmt(b.wanted_date) + "</p>" : "") + (up.length ? '<p class="muted">' + up.length + " fichier(s) envoyé(s)</p>" : "") + "</details>" +
+      (b.status === "À payer" ? payBox(b) : "") +
       (dl.length ? '<div class="rfiles"><strong>Votre création</strong>' + dl.map(function (f) { return '<button type="button" class="dlbtn" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">⬇ ' + esc(f.file_name) + "</button>"; }).join("") + "</div>" : "") +
       '<div class="thread">' + (b.admin_message ? '<div class="bub adm"><b>Gaëlle</b><p>' + esc(b.admin_message) + "</p></div>" : "") +
       th.map(function (m) { return '<div class="bub ' + (m.author === "admin" ? "adm" : "me") + '"><b>' + (m.author === "admin" ? "Gaëlle" : "Moi") + " <small>" + fmtT(m.created_at) + "</small></b><p>" + esc(m.body) + "</p></div>"; }).join("") +
@@ -133,6 +144,7 @@
         if (r.error) alert("Action impossible : " + (r.error.message || "réessayez.")); else load();
       }
       var ok = $("[data-ok]", card); if (ok) ok.onclick = function () { act("approve"); };
+      var pa = $("[data-paid]", card); if (pa) pa.onclick = function () { var n = prompt("Référence ou numéro de la transaction (facultatif) :", ""); if (n !== null) act("paid", n.trim()); };
       var va = $("[data-validate]", card); if (va) va.onclick = function () { act("validate"); };
       var rv = $("[data-rev]", card); if (rv) rv.onclick = function () { var n = prompt("Que faut-il modifier ?"); if (n && n.trim().length > 2) act("revision", n.trim()); };
       var f = $(".reply", card); if (f) f.onsubmit = function (e) { e.preventDefault(); var v = $("textarea", f).value.trim(); if (v) post(card, v); };

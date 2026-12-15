@@ -1,10 +1,10 @@
 -- HELORYA SERVICES : parcours de commande automatique
--- Reçue -> Devis envoyé -> (client approuve) En cours -> (livraison) Livrée -> (client valide) Terminée
+-- Reçue -> Devis envoyé -> (client approuve) À payer -> (Gaëlle confirme le paiement) En cours -> Livrée -> (client valide) Terminée
 -- À coller dans Supabase > SQL Editor > Run. Sans danger si exécuté plusieurs fois.
 
 alter table public.bookings drop constraint if exists bookings_status_check;
 alter table public.bookings add constraint bookings_status_check
-  check (status in ('Reçue','Devis envoyé','En cours','Livrée','Terminée','Annulée'));
+  check (status in ('Reçue','Devis envoyé','À payer','En cours','Livrée','Terminée','Annulée'));
 
 -- Le client ne peut pas modifier sa réservation lui-même : cette fonction n'autorise
 -- que trois actions précises, sur SES réservations, dans le bon ordre.
@@ -18,8 +18,10 @@ begin
   if not found then raise exception 'Réservation introuvable'; end if;
 
   if p_action = 'approve' and b.status = 'Devis envoyé' then
-    update public.bookings set status = 'En cours' where id = b.id;
-    txt := 'Devis approuvé. Vous pouvez commencer.';
+    update public.bookings set status = 'À payer' where id = b.id;
+    txt := 'Devis approuvé. Je procède au paiement.';
+  elsif p_action = 'paid' and b.status = 'À payer' then
+    txt := 'J''ai effectué le paiement.' || case when coalesce(length(trim(p_note)),0) > 0 then ' Référence : ' || left(trim(p_note), 200) else '' end;
   elsif p_action = 'validate' and b.status = 'Livrée' then
     update public.bookings set status = 'Terminée' where id = b.id;
     txt := 'Livraison validée. Merci !';

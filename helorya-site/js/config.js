@@ -6,6 +6,19 @@ window.HELORYA_CONFIG = {
   ADMIN_EMAIL: "jasminelawson489@gmail.com", // doit être identique à celui du script SQL
   SITE_URL: "https://heloryaservices.com",
   QUOTE_URL: "https://heloryaservices.com/devis", // page de devis HELORYA (remplacer par l'adresse réelle)
+  // Taux indicatifs pour l'affichage « ≈ € / FCFA » (1 € = 655,957 FCFA est fixe). Ajuster USD_EUR de temps en temps.
+  USD_EUR: 0.92,
+  EUR_XOF: 655.957,
+  // Moyens de paiement montrés au CLIENT seulement, dans son espace, après approbation du devis.
+  // Remplir avec les vrais numéros (laisser vide tant qu'ils ne sont pas confirmés).
+  PAYMENT: {
+    momo: [
+      { op: "MTN MoMo", number: "", name: "" },
+      { op: "Moov Money", number: "", name: "" }
+    ],
+    bank: { bank: "", holder: "", iban: "", bic: "" },
+    note: ""
+  },
   MAX_FILES: 5,
   MAX_FILE_MB: 10
 };
