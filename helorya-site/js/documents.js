@@ -6,20 +6,24 @@
   if (!H) return;
   var esc = H.esc;
   var SITE = C.SITE_URL || "https://heloryaservices.com";
-  var CSS = "body{font:14px/1.55 Arial,sans-serif;color:#101A4A;max-width:780px;margin:28px auto;padding:0 22px}h1{margin:0 0 4px;font-size:24px}h2{font-size:15px;margin:18px 0 4px}table{width:100%;border-collapse:collapse;margin:20px 0}td,th{border-bottom:1px solid #ccd;padding:9px;text-align:left}.r{text-align:right}.tot{font-size:19px;font-weight:700}.mut{color:#556}.btn{padding:10px 18px;border:0;background:#E9B44C;font-weight:700;border-radius:8px;cursor:pointer;margin-bottom:14px}.qr{display:flex;gap:18px;align-items:center;margin-top:28px;padding-top:14px;border-top:1px solid #ccd;page-break-inside:avoid}.qr img{width:104px;height:104px}.sig{display:flex;gap:40px;margin-top:34px;page-break-inside:avoid}.sig div{flex:1;border-top:1px solid #101A4A;padding-top:6px;min-height:80px}.pg{page-break-inside:avoid}@media print{.btn{display:none}body{margin:0}}";
+  var CSS = "body{font:14px/1.55 Arial,sans-serif;color:#101A4A;max-width:780px;margin:28px auto;padding:0 22px}h1{margin:0 0 4px;font-size:24px}h2{font-size:15px;margin:18px 0 4px}table{width:100%;border-collapse:collapse;margin:20px 0}td,th{border-bottom:1px solid #ccd;padding:9px;text-align:left}.r{text-align:right}.tot{font-size:19px;font-weight:700}.mut{color:#556}.btn{padding:10px 18px;border:0;background:#E9B44C;font-weight:700;border-radius:8px;cursor:pointer;margin-bottom:14px}.qr{display:flex;gap:18px;align-items:center;margin-top:28px;padding-top:14px;border-top:1px solid #ccd;page-break-inside:avoid}.qr img{width:104px;height:104px}.sig{display:flex;gap:40px;margin-top:34px;page-break-inside:avoid}.sig div{flex:1;border-top:1px solid #101A4A;padding-top:6px;min-height:80px}.pg{page-break-inside:avoid}.lh{background:#101A4A;color:#fff;padding:16px 22px;border-radius:12px;display:flex;gap:16px;align-items:center;margin-bottom:18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.lh img{width:64px;height:64px}.lh strong{font-size:20px;letter-spacing:.06em}.lh small{color:#c9cfe3;display:block}.parties{display:flex;gap:30px;flex-wrap:wrap}.parties>div{flex:1;min-width:240px}.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#8a6210;font-weight:700;margin:0}@media print{.btn{display:none}body{margin:0}}";
 
   function open(title, html) {
     var w = window.open("", "_blank");
     if (!w) { alert("Autorisez l'ouverture de fenêtres pour voir le document."); return; }
-    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>' + esc(title) + "</title><style>" + CSS + '</style></head><body><button class="btn" onclick="print()">Imprimer / Enregistrer en PDF</button>' + html + "</body></html>");
+    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>' + esc(title) + "</title><style>" + CSS + '</style></head><body><button class="btn" onclick="print()">Imprimer / Enregistrer en PDF</button>' + letterhead() + html + "</body></html>");
     w.document.close();
+  }
+  function letterhead() {
+    var K = C.COMPANY || {};
+    return '<div class="lh"><img src="' + SITE + '/assets/logo-mark.png" alt="HELORYA"><div><strong>' + esc((K.name || "HELORYA SERVICES").toUpperCase()) + "</strong><small>Graphiste &amp; secrétaire virtuelle</small><small>" + esc(K.address || "Cotonou, Bénin") + " · " + SITE.replace("https://", "") + (K.email ? " · " + esc(K.email) : "") + "</small></div></div>";
   }
   function seller() {
     var K = C.COMPANY || {};
-    return "<p><strong>" + esc(K.name || "") + "</strong>" + (K.owner ? "<br>" + esc(K.owner) : "") + (K.address ? "<br>" + esc(K.address) : "") + (K.ifu ? "<br>IFU : " + esc(K.ifu) : "") + (K.rccm ? "<br>RCCM : " + esc(K.rccm) : "") + (K.email ? "<br>" + esc(K.email) : "") + "</p>";
+    return '<p class="lbl">Émetteur</p><p><strong>' + esc(K.name || "") + "</strong>" + (K.owner ? "<br>" + esc(K.owner) : "") + (K.address ? "<br>" + esc(K.address) : "") + (K.ifu ? "<br>IFU : " + esc(K.ifu) : "") + (K.rccm ? "<br>RCCM : " + esc(K.rccm) : "") + (K.email ? "<br>" + esc(K.email) : "") + "</p>";
   }
   function buyer(b) {
-    return "<p><strong>Client :</strong><br>" + esc(b.company || b.contact_name || "") + (b.company ? "<br>" + esc(b.contact_name || "") : "") + (b.contact_email ? "<br>" + esc(b.contact_email) : "") + "</p>";
+    return '<p class="lbl">Client</p><p><strong>' + esc(b.company || b.contact_name || "—") + "</strong>" + (b.company ? "<br>Représentée par " + esc(b.contact_name || "") : "") + (b.contact_email ? "<br>" + esc(b.contact_email) : "") + "</p>";
   }
   function qrBlock(kind) {
     return kind === "avis"
@@ -41,7 +45,7 @@
     open((pf ? "Facture proforma " : "Facture ") + n,
       "<h1>" + (pf ? "FACTURE PROFORMA " : "FACTURE ") + n + '</h1><p class="mut">Date : ' + new Date().toLocaleDateString("fr-FR") + (pf ? " · Valable 30 jours" : " · Échéance : " + due) + "</p>" +
       (pf ? '<p class="mut">Document établi avant la prestation, à titre d\'accord préalable ou de bon de commande. Il ne vaut pas facture définitive.</p>' : "") +
-      seller() + buyer(b) +
+      '<div class="parties"><div>' + seller() + "</div><div>" + buyer(b) + "</div></div>" +
       '<table><tr><th>Désignation</th><th class="r">Montant</th></tr><tr><td>' + esc(b.service) + '</td><td class="r">' + esc(b.quote_amount || "voir devis") + "</td></tr></table>" +
       (b.discount_percent ? '<p class="mut">Réduction appliquée : −' + b.discount_percent + " % (" + esc(b.discount_code || "") + ")</p>" : "") +
       '<p class="tot">' + (pf ? "Total proposé : " : "Total à payer : ") + esc(b.quote_amount || "voir devis") + "</p>" +
