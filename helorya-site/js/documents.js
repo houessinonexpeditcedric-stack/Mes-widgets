@@ -65,12 +65,12 @@
   function ref(prefix, b) { return prefix + "-" + new Date(b.created_at).getFullYear() + "-" + String(b.id).slice(0, 6).toUpperCase(); }
   function payLines() {
     var P = C.PAYMENT || {}, bk = P.bank || {}, momo = (P.momo || []).filter(function (m) { return m.number; });
-    return "<ul>" + (bk.iban ? "<li>Virement : " + esc(bk.bank || "") + " · titulaire " + esc(bk.holder || "") + " · IBAN " + esc(bk.iban) + (bk.bic ? " · BIC " + esc(bk.bic) : "") + "</li>" : "<li>Coordonnées bancaires : à demander dans la discussion de la commande.</li>") +
+    return "<ul>" + (bk.iban ? "<li>Virement : " + esc(bk.bank || "") + " · titulaire " + esc(bk.holder || "") + " · IBAN " + esc(bk.iban) + (bk.bic ? " · BIC " + esc(bk.bic) : "") + "</li>" : "<li>Coordonnées de paiement : communiquées dans la discussion de la commande.</li>") +
       momo.map(function (m) { return "<li>" + esc(m.op) + " : " + esc(m.number) + (m.name ? " (" + esc(m.name) + ")" : "") + "</li>"; }).join("") + "</ul>";
   }
   function termsText(b) {
     if (b.payment_terms === "acompte") return "acompte de 50 % avant le démarrage du travail, solde de 50 % à la livraison";
-    if (b.payment_terms === "apres") return "règlement sur facture, par virement bancaire, sous " + (b.pay_days || 15) + " jours après la livraison";
+    if (b.payment_terms === "apres") return "règlement sur facture, par virement ou Mobile Money, sous " + (b.pay_days || 15) + " jours après la livraison";
     return "règlement avant le démarrage du travail";
   }
   var fr = function (d) { return new Date(d).toLocaleDateString("fr-FR"); };
@@ -136,7 +136,7 @@
     var start = b.payment_terms === "avant" ? "la réception du paiement" : b.payment_terms === "acompte" ? "la réception de l'acompte" : "l'approbation du devis";
     var sched = b.payment_terms === "acompte"
       ? "Acompte de 50 %" + (sp ? " (" + esc(sp.half) + ")" : "") + " avant le démarrage ; solde de 50 %" + (sp ? " (" + esc(sp.rest) + ")" : "") + " à la livraison."
-      : b.payment_terms === "apres" ? "Règlement intégral sur facture, par virement bancaire, sous " + (b.pay_days || 15) + " jours après la livraison." : "Règlement intégral avant le démarrage du travail.";
+      : b.payment_terms === "apres" ? "Règlement intégral sur facture, par virement ou Mobile Money, sous " + (b.pay_days || 15) + " jours après la livraison." : "Règlement intégral avant le démarrage du travail.";
     open("Contrat " + n,
       '<h1 style="text-align:center;font-size:21px;letter-spacing:.05em">CONTRAT DE PRESTATION DE SERVICES</h1><p class="mut" style="text-align:center;margin-top:4px">N° ' + n + " · établi le " + fr(Date.now()) + "</p>" +
       '<div class="parties"><div class="party cl"><span class="tab">LE CLIENT</span>' + buyerLines(b) + '</div><div class="party pr"><span class="tab">LE PRESTATAIRE</span>' + sellerLines() + "</div></div>" +

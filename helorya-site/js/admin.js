@@ -132,7 +132,7 @@
         var amount = q("[data-q=amount]", card).value.trim(), delay = q("[data-q=delay]", card).value.trim(), detail = q("[data-q=detail]", card).value.trim();
         if (!amount) { alert("Indiquez le montant du devis."); return; }
         var terms = q("[data-q=terms]", card).value, days = parseInt(q("[data-q=days]", card).value, 10) || 15;
-        var condTxt = terms === "acompte" ? "Acompte de 50 % avant le démarrage, solde de 50 % à la livraison." : terms === "apres" ? "Règlement sur facture, par virement bancaire, sous " + days + " jours après la livraison." : "Règlement après votre accord, avant le démarrage du travail.";
+        var condTxt = terms === "acompte" ? "Acompte de 50 % avant le démarrage, solde de 50 % à la livraison." : terms === "apres" ? "Règlement sur facture, par virement ou Mobile Money, sous " + days + " jours après la livraison." : "Règlement après votre accord, avant le démarrage du travail.";
         var body = "DEVIS\nMontant : " + amount + (delay ? "\nDélai : " + delay : "") + "\nConditions : " + condTxt + (detail ? "\n" + detail : "") + "\n\nSi cela vous convient, cliquez sur « J'approuve le devis » : je commence" + (terms === "apres" ? " tout de suite." : terms === "acompte" ? " dès réception de l'acompte." : " dès réception du paiement.");
         var qf = q("[data-q=file]", card).files[0];
         if (qf) {
