@@ -184,42 +184,9 @@
       if (r.error) msg(m, r.error.message); else { msg(m, "Mot de passe changé.", true); setTimeout(accountView, 800); }
     });
   }
-  async function accountView() {
-    var first = (H.profile && H.profile.full_name || "").replace(/\s+/g, " ").trim();
-    openModal('<h3>Bonjour ' + H.esc(first) + '</h3><h4>Mes réservations</h4><p class="muted">Quand votre création est prête, elle apparaît ici, prête à télécharger.</p><div id="res">Chargement…</div><div id="refzone"></div><p><button class="dl" id="logout" type="button">Me déconnecter</button></p>');
-    $("#logout", mb).addEventListener("click", async function () { await H.sb.auth.signOut(); await loadSession(); closeModal(); });
-    var code = H.profile && H.profile.referral_code;
-    if (code) {
-      var link = C.SITE_URL + "/?ref=" + code;
-      $("#refzone", mb).innerHTML = '<div class="refbox"><p>Votre code : <strong>' + H.esc(code) + '</strong></p><p class="muted">Partagez-le : votre filleul et vous bénéficiez d\'une réduction sur votre prochaine commande.</p><button class="btn btn-small" type="button" id="share">Copier mon lien de parrainage</button> <small id="shared" class="ok"></small></div>';
-      $("#share", mb).addEventListener("click", async function () {
-        try { if (navigator.share) await navigator.share({ title: "HELORYA SERVICES", url: link }); else { await navigator.clipboard.writeText(link); $("#shared", mb).textContent = "Lien copié !"; } } catch (e) { $("#shared", mb).textContent = link; }
-      });
-    }
-    var r = await H.sb.from("bookings").select("*, booking_files(*), booking_messages(*)").order("created_at", { ascending: false });
-    var box = $("#res", mb); if (!box) return;
-    if (r.error) { box.textContent = "Impossible de charger vos réservations."; return; }
-    if (!r.data.length) { box.innerHTML = '<p class="muted">Aucune réservation pour le moment.</p>'; return; }
-    box.innerHTML = r.data.map(function (b) {
-      var files = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
-      var th = (b.booking_messages || []).sort(function (x, y) { return new Date(x.created_at) - new Date(y.created_at); });
-      return '<div class="res" data-id="' + b.id + '"><h4>' + H.esc(b.service) + '</h4><span class="status ' + H.statusClass(b.status) + '">' + H.esc(b.status) + '</span> <small class="muted">' + new Date(b.created_at).toLocaleDateString("fr-FR") + '</small>' +
-        (b.discount_percent ? ' <span class="status" style="background:var(--gold)">−' + b.discount_percent + ' % (' + H.esc(b.discount_code) + ')</span>' : "") +
-        (b.admin_message ? '<p class="adm">Message de Gaëlle : ' + H.esc(b.admin_message) + '</p>' : "") +
-        th.map(function (m) { return '<p class="' + (m.author === "admin" ? "adm" : "mine") + '"><strong>' + (m.author === "admin" ? "Gaëlle" : "Moi") + ' :</strong> ' + H.esc(m.body) + '</p>'; }).join("") +
-        files.map(function (f) { return '<div><button type="button" class="dl" data-path="' + H.esc(f.path) + '" data-name="' + H.esc(f.file_name) + '">⬇ ' + H.esc(f.file_name) + '</button></div>'; }).join("") +
-        (b.status === "Devis envoyé" ? '<button type="button" class="btn btn-small" data-ok>Lu et approuvé</button> ' : "") +
-        (b.status !== "Annulée" ? '<form class="reply"><label>Écrire à Gaëlle<textarea rows="2" required></textarea></label><button class="btn btn-small btn-outline" type="submit">Envoyer</button></form>' : "") + '</div>';
-    }).join("");
-    $$("[data-path]", box).forEach(function (b) { b.addEventListener("click", function () { H.download(b.getAttribute("data-path"), b.getAttribute("data-name")); }); });
-    async function post(card, body) {
-      var r = await H.sb.from("booking_messages").insert({ booking_id: card.getAttribute("data-id"), author: "client", body: body });
-      if (r.error) alert("Envoi impossible. Réessayez."); else accountView();
-    }
-    $$(".res", box).forEach(function (card) {
-      var ok = $("[data-ok]", card); if (ok) ok.addEventListener("click", function () { post(card, "Lu et approuvé"); });
-      var f = $(".reply", card); if (f) f.addEventListener("submit", function (e) { e.preventDefault(); post(card, $("textarea", f).value.trim()); });
-    });
+  function accountView() {
+    closeModal();
+    if (/compte\.html$/.test(location.pathname)) document.dispatchEvent(new CustomEvent("helorya:session")); else location.href = "compte.html";
   }
   H.download = async function (path, name) {
     var r = await H.sb.storage.from("files").createSignedUrl(path, 3600, { download: name });
@@ -227,7 +194,7 @@
     window.open(r.data.signedUrl, "_blank", "noopener");
   };
   var ab = $("#account-btn");
-  if (ab) ab.addEventListener("click", function () { if (!H.sb) return openModal(needSb()); if (H.user) accountView(); else authView("login"); });
+  if (ab) ab.addEventListener("click", function () { if (!H.sb) return openModal(needSb()); if (H.user) accountView(); else authView("login", function () { accountView(); }); });
 
   /* ---------- réservation ---------- */
   function bookView(service, price) {
@@ -331,4 +298,6 @@
     var r = await H.sb.from("messages").insert({ name: cf.name.value.trim(), email: cf.email.value.trim(), body: cf.body.value.trim() });
     if (r.error) msg(m, "Envoi impossible. Réessayez dans un instant."); else { msg(m, "Message envoyé. Je vous réponds vite !", true); cf.reset(); }
   });
+  H.authView = authView; H.bookView = bookView; H.reviewView = reviewView; H.msg = msg; H.mb = mb;
+  H.pwProblems = pwProblems; H.pwLive = pwLive; H.PW_HINT = PW_HINT; H.needSb = needSb; H.loadSession = loadSession;
 })();
