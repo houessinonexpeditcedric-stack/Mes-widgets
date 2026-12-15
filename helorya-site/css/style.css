@@ -244,6 +244,7 @@ h1{letter-spacing:-.02em;line-height:1.1}
 .stat strong{font-size:clamp(24px,3vw,36px)}
 .stars{color:var(--gold);letter-spacing:2px;font-size:18px;margin-bottom:6px}.review cite{display:block;margin-top:8px;font-style:normal;font-weight:700;color:var(--gold)}.review p{margin:0}.alt .review{background:var(--navy)}
 
+.ubox input[type=file]{background:transparent;border:0;color:var(--navy);padding:0;min-height:0}
 .pw-wrap{position:relative;display:block}.pw-wrap input{width:100%;padding-right:84px}.pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:inherit;opacity:.75;font-size:13px;font-weight:600;cursor:pointer;padding:6px}.pw-eye:hover{opacity:1}
 .pw-rules{list-style:none;margin:-4px 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;opacity:.85}.pw-rules li.ok{color:#6fd08c;opacity:1}.light .pw-rules li.ok{color:#1b7a3a}
 
@@ -364,3 +365,9 @@ h1{letter-spacing:-.02em;line-height:1.1}
 .pay-alert{background:#fff8e6;border:1px solid #f0d58a;color:var(--navy);border-radius:12px;padding:12px 14px;margin:10px 0}.pay-alert .btn{margin-top:8px}
 .rcard .status.apayer{background:#ffd58a}
 .pstep em{font-size:11px}
+
+.ubox{border:1px dashed #c9cfe3;border-radius:14px;padding:12px 14px;margin:12px 0;background:#fafbfe}
+.ulist{display:flex;flex-direction:column;gap:6px;align-items:flex-start;margin:8px 0}
+.ufile{background:#eef0f8;color:var(--navy);font-weight:500;font-size:13px;text-align:left}
+.uadd{display:inline-block;margin-top:8px;font-weight:600;font-size:14px;color:var(--navy);cursor:pointer}
+.uadd input{display:block;margin-top:6px;font-size:13px;max-width:100%}

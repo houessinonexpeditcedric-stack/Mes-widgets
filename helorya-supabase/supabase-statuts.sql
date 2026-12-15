@@ -69,3 +69,12 @@ begin
 end $$;
 revoke all on function public.client_action(uuid, text, text) from public, anon;
 grant execute on function public.client_action(uuid, text, text) to authenticated;
+
+-- Les clients peuvent ajouter des fichiers (logo, photos, bon de commande…) tant que la commande n'est pas terminée ou annulée.
+create or replace function public.can_upload(bid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.bookings b where b.id = bid
+    and b.user_id = auth.uid()
+    and b.status not in ('Terminée','Annulée'))
+  and (select count(*) from public.booking_files f where f.booking_id = bid and f.kind = 'upload') < 30
+$$;

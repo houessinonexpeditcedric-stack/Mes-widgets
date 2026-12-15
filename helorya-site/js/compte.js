@@ -39,19 +39,19 @@
   }
 
   function stepsFor(b) { return b.payment_terms === "apres" ? ["Reçue", "Devis envoyé", "En cours", "Livrée", "À payer", "Terminée"] : STEPS; }
-  function invoice(b) {
-    var K = C.COMPANY || {}, n = "HS-" + new Date(b.created_at).getFullYear() + "-" + String(b.id).slice(0, 6).toUpperCase();
+  function invoice(b, pf) {
+    var K = C.COMPANY || {}, n = (pf ? "PF-" : "HS-") + new Date(b.created_at).getFullYear() + "-" + String(b.id).slice(0, 6).toUpperCase();
     var due = new Date(Date.now() + (b.pay_days || 15) * 86400000).toLocaleDateString("fr-FR");
     var P = C.PAYMENT || {}, bk = P.bank || {}, momo = (P.momo || []).filter(function (m) { return m.number; });
     var w = window.open("", "_blank"); if (!w) { alert("Autorisez l'ouverture de fenêtres pour voir la facture."); return; }
-    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Facture ' + n + '</title><style>body{font:15px/1.5 Arial,sans-serif;color:#101A4A;max-width:760px;margin:30px auto;padding:0 20px}h1{margin:0}table{width:100%;border-collapse:collapse;margin:24px 0}td,th{border-bottom:1px solid #ccd;padding:10px;text-align:left}.r{text-align:right}.tot{font-size:20px;font-weight:700}.mut{color:#556}button{padding:10px 18px;border:0;background:#E9B44C;font-weight:700;border-radius:8px;cursor:pointer}@media print{button{display:none}}</style></head><body>' +
-      '<button onclick="print()">Imprimer / Enregistrer en PDF</button><h1>FACTURE ' + n + '</h1><p class="mut">Date : ' + new Date().toLocaleDateString("fr-FR") + ' · Échéance : ' + due + '</p>' +
+    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>' + (pf ? 'Facture proforma ' : 'Facture ') + n + '</title><style>body{font:15px/1.5 Arial,sans-serif;color:#101A4A;max-width:760px;margin:30px auto;padding:0 20px}h1{margin:0}table{width:100%;border-collapse:collapse;margin:24px 0}td,th{border-bottom:1px solid #ccd;padding:10px;text-align:left}.r{text-align:right}.tot{font-size:20px;font-weight:700}.mut{color:#556}button{padding:10px 18px;border:0;background:#E9B44C;font-weight:700;border-radius:8px;cursor:pointer}@media print{button{display:none}}</style></head><body>' +
+      '<button onclick="print()">Imprimer / Enregistrer en PDF</button><h1>' + (pf ? 'FACTURE PROFORMA ' : 'FACTURE ') + n + '</h1><p class="mut">Date : ' + new Date().toLocaleDateString("fr-FR") + (pf ? ' · Valable 30 jours' : ' · Échéance : ' + due) + '</p>' + (pf ? '<p class="mut">Document établi avant la prestation, à titre d\'accord préalable ou de bon de commande. Il ne vaut pas facture définitive.</p>' : '') +
       '<p><strong>' + esc(K.name || "") + '</strong>' + (K.owner ? "<br>" + esc(K.owner) : "") + (K.address ? "<br>" + esc(K.address) : "") + (K.ifu ? "<br>IFU : " + esc(K.ifu) : "") + (K.rccm ? "<br>RCCM : " + esc(K.rccm) : "") + (K.email ? "<br>" + esc(K.email) : "") + '</p>' +
       '<p><strong>Facturé à :</strong><br>' + esc(b.company || b.contact_name || "") + (b.company ? "<br>" + esc(b.contact_name || "") : "") + (b.contact_email ? "<br>" + esc(b.contact_email) : "") + '</p>' +
       '<table><tr><th>Désignation</th><th class="r">Montant</th></tr><tr><td>' + esc(b.service) + '</td><td class="r">' + esc(b.quote_amount || "voir devis") + '</td></tr></table>' +
       (b.discount_percent ? '<p class="mut">Réduction appliquée : −' + b.discount_percent + ' % (' + esc(b.discount_code || "") + ')</p>' : "") +
-      '<p class="tot">Total à payer : ' + esc(b.quote_amount || "voir devis") + '</p>' +
-      '<p><strong>Règlement</strong> avant le ' + due + ', en indiquant la référence ' + n + '.</p><ul>' +
+      '<p class="tot">' + (pf ? 'Total proposé : ' : 'Total à payer : ') + '' + esc(b.quote_amount || "voir devis") + '</p>' +
+      (pf ? '<p><strong>Conditions :</strong> ' + esc(b.payment_terms === "apres" ? "règlement sur facture par virement bancaire, sous " + (b.pay_days || 15) + " jours après la livraison." : "règlement avant le démarrage du travail.") + '</p><ul>' : '<p><strong>Règlement</strong> avant le ' + due + ', en indiquant la référence ' + n + '.</p><ul>') +
       (bk.iban ? '<li>Virement : ' + esc(bk.bank || "") + ' · titulaire ' + esc(bk.holder || "") + ' · IBAN ' + esc(bk.iban) + (bk.bic ? ' · BIC ' + esc(bk.bic) : "") + '</li>' : '<li>Coordonnées bancaires : à demander dans la discussion de la commande.</li>') +
       momo.map(function (m) { return '<li>' + esc(m.op) + ' : ' + esc(m.number) + (m.name ? " (" + esc(m.name) + ")" : "") + '</li>'; }).join("") + '</ul></body></html>');
     w.document.close();
@@ -72,6 +72,31 @@
       '<button type="button" class="btn btn-small" data-paid>J\'ai payé</button></div>';
   }
 
+  function filesBox(b, up) {
+    var open = b.status !== "Terminée" && b.status !== "Annulée";
+    return '<div class="ubox"><strong>Mes fichiers</strong>' +
+      (up.length ? '<div class="ulist">' + up.map(function (f) { return '<button type="button" class="ufile dlbtn" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">📎 ' + esc(f.file_name) + "</button>"; }).join("") + "</div>" : '<p class="muted">Aucun fichier envoyé pour le moment.</p>') +
+      (open ? '<label class="uadd">+ Ajouter des fichiers (logo, photos, bon de commande…)<input type="file" multiple data-upload accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip"></label><p class="form-msg" data-umsg></p>' : "") + "</div>";
+  }
+  async function uploadFiles(card, input) {
+    var id = card.getAttribute("data-id"), m = $("[data-umsg]", card), files = Array.prototype.slice.call(input.files || []);
+    if (!files.length) return;
+    if (files.length > (C.MAX_FILES || 5)) { H.msg(m, "Maximum " + (C.MAX_FILES || 5) + " fichiers à la fois.", false); input.value = ""; return; }
+    if (files.some(function (x) { return x.size > (C.MAX_FILE_MB || 10) * 1048576; })) { H.msg(m, "Chaque fichier doit faire " + (C.MAX_FILE_MB || 10) + " Mo au maximum.", false); input.value = ""; return; }
+    var ok = [], bad = 0;
+    for (var i = 0; i < files.length; i++) {
+      H.msg(m, "Envoi " + (i + 1) + " / " + files.length + "…", true);
+      var path = id + "/upload/" + Date.now() + "_" + files[i].name.replace(/[^\w.\-]+/g, "_");
+      var up = await H.sb.storage.from("files").upload(path, files[i]);
+      if (up.error) { bad++; continue; }
+      var ins = await H.sb.from("booking_files").insert({ booking_id: id, kind: "upload", path: path, file_name: files[i].name });
+      if (ins.error) bad++; else ok.push(files[i].name);
+    }
+    if (ok.length) await H.sb.from("booking_messages").insert({ booking_id: id, author: "client", body: "J'ai ajouté " + ok.length + " fichier(s) : " + ok.join(", ") });
+    if (bad && !ok.length) { H.msg(m, "Envoi impossible (la commande est peut-être terminée). Réessayez.", false); input.value = ""; return; }
+    load();
+  }
+
   function card(b) {
     var th = (b.booking_messages || []).slice().sort(function (x, y) { return new Date(x.created_at) - new Date(y.created_at); });
     var up = (b.booking_files || []).filter(function (f) { return f.kind === "upload"; });
@@ -80,13 +105,13 @@
       '<span class="status ' + cls(b.status) + '">' + esc(b.status) + "</span></header>" + stepper(b) +
       '<p class="rhelp">' + esc(HELP[b.status] || "") + "</p>" +
       (b.discount_percent ? '<p class="rdisc">Réduction appliquée : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
-      '<details><summary>Voir ma demande</summary><p>' + esc(b.description) + "</p>" + (b.wanted_date ? '<p class="muted">Pour le ' + fmt(b.wanted_date) + "</p>" : "") + (up.length ? '<p class="muted">' + up.length + " fichier(s) envoyé(s)</p>" : "") + "</details>" +
+      '<details><summary>Voir ma demande</summary><p>' + esc(b.description) + "</p>" + (b.wanted_date ? '<p class="muted">Pour le ' + fmt(b.wanted_date) + "</p>" : "") + "</details>" + filesBox(b, up) +
       (b.status === "À payer" ? payBox(b) : "") +
       (dl.length ? '<div class="rfiles"><strong>Votre création</strong>' + dl.map(function (f) { return '<button type="button" class="dlbtn" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">⬇ ' + esc(f.file_name) + "</button>"; }).join("") + "</div>" : "") +
       '<div class="thread">' + (b.admin_message ? '<div class="bub adm"><b>Gaëlle</b><p>' + esc(b.admin_message) + "</p></div>" : "") +
       th.map(function (m) { return '<div class="bub ' + (m.author === "admin" ? "adm" : "me") + '"><b>' + (m.author === "admin" ? "Gaëlle" : "Moi") + " <small>" + fmtT(m.created_at) + "</small></b><p>" + esc(m.body) + "</p></div>"; }).join("") +
       (!th.length && !b.admin_message ? '<p class="muted">Aucun message pour le moment. Écrivez à Gaëlle ci-dessous si besoin.</p>' : "") + "</div>" +
-      (b.status === "Devis envoyé" ? '<button type="button" class="btn btn-small" data-ok>J\'approuve le devis</button>' : "") +
+      (b.status === "Devis envoyé" ? '<button type="button" class="btn btn-small" data-ok>J\'approuve le devis</button>' + (b.quote_amount ? ' <button type="button" class="btn btn-small btn-outline" data-proforma>Facture proforma</button>' : "") : "") +
       (b.status === "Livrée" ? '<div class="deliv-actions"><button type="button" class="btn btn-small" data-validate>Je valide la livraison</button><button type="button" class="btn btn-small btn-outline" data-rev>Demander une retouche</button></div>' : "") +
       (b.status !== "Annulée" && b.status !== "Terminée" ? '<form class="reply"><textarea rows="2" required placeholder="Écrire à Gaëlle…" aria-label="Écrire à Gaëlle"></textarea><button class="btn btn-small" type="submit">Envoyer</button></form>' : "") + "</article>";
   }
@@ -161,8 +186,10 @@
         var r = await H.sb.rpc("client_action", { p_booking: card.getAttribute("data-id"), p_action: a, p_note: note || null });
         if (r.error) alert("Action impossible : " + (r.error.message || "réessayez.")); else load();
       }
+      var pfb = $("[data-proforma]", card); if (pfb) pfb.onclick = function () { invoice(state.data.filter(function (x) { return x.id === card.getAttribute("data-id"); })[0], true); };
       var ok = $("[data-ok]", card); if (ok) ok.onclick = function () { act("approve"); };
       var inv = $("[data-invoice]", card); if (inv) inv.onclick = function () { invoice(state.data.filter(function (x) { return x.id === card.getAttribute("data-id"); })[0]); };
+      var upl = $("[data-upload]", card); if (upl) upl.onchange = function () { uploadFiles(card, upl); };
       var pa = $("[data-paid]", card); if (pa) pa.onclick = function () { var n = prompt("Référence ou numéro de la transaction (facultatif) :", ""); if (n !== null) act("paid", n.trim()); };
       var va = $("[data-validate]", card); if (va) va.onclick = function () { act("validate"); };
       var rv = $("[data-rev]", card); if (rv) rv.onclick = function () { var n = prompt("Que faut-il modifier ?"); if (n && n.trim().length > 2) act("revision", n.trim()); };

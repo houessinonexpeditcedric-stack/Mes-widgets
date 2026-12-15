@@ -208,12 +208,12 @@
     var p = H.profile || {}, u = H.user || {};
     var today = new Date().toISOString().slice(0, 10);
     openModal('<h3>Réserver</h3><p class="muted">Décrivez votre projet. Gaëlle vous répond avec un devis gratuit sous 24 h.</p>' +
-      '<form id="bk"><label>Service<input name="service" required value="' + H.esc(service || "") + '" placeholder="Ex. Affiche d\'événement, ou projet sur mesure"></label>' +
+      '<form id="bk"><label>Type de projet<input name="service" value="' + H.esc(service || "") + '" placeholder="Un modèle du catalogue, ou laissez vide pour un projet sur mesure"></label>' +
       (price ? '<p class="muted" style="margin:-6px 0 0">Prix de départ : ' + H.esc(price) + '</p>' : "") +
       '<label>Nom et prénom<input name="name" required autocomplete="name" value="' + H.esc(p.full_name || "") + '"></label>' +
       '<label>Entreprise ou organisation (facultatif)<input name="company" maxlength="80" autocomplete="organization" placeholder="Si vous commandez pour une entreprise"></label>' +
       '<label>E-mail<input name="email" type="email" required autocomplete="email" value="' + H.esc(u.email || "") + '"></label>' +
-      '<label>Votre projet<textarea name="description" rows="4" required placeholder="Texte à mettre, couleurs, public visé…"></textarea></label>' +
+      '<label>Décrivez votre projet<textarea name="description" rows="6" required minlength="10" placeholder="Pas besoin de choisir dans le catalogue : expliquez simplement ce que vous voulez (quoi, pour qui, textes à mettre, couleurs, exemples qui vous plaisent…)."></textarea></label>' +
       '<label>Pour quand ?<input name="wanted" type="date" min="' + today + '"></label>' +
       '<p class="muted" style="margin:0">Vous recevrez votre création dans votre espace client, et vous échangerez avec Gaëlle sous votre réservation.</p>' +
       '<label>Ajouter des fichiers (logo, photos) — ' + C.MAX_FILES + ' max, ' + C.MAX_FILE_MB + ' Mo chacun<input name="files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"></label>' +
@@ -240,7 +240,7 @@
       if (files.some(function (x) { return x.size > C.MAX_FILE_MB * 1048576; })) return msg(m, "Chaque fichier doit faire " + C.MAX_FILE_MB + " Mo au maximum.");
       btn.disabled = true; msg(m, "Envoi en cours…", true);
       var id = crypto.randomUUID(), uid = H.user ? H.user.id : null;
-      var ins = await H.sb.from("bookings").insert({ id: id, user_id: uid, contact_name: f.name.value.trim(), company: f.company.value.trim() || null, contact_email: f.email.value.trim(), service: f.service.value.trim(), price: price || null, description: f.description.value.trim(), wanted_date: f.wanted.value || null, delivery_mode: "site", referral_code: f.ref.value.trim().toUpperCase() || null });
+      var ins = await H.sb.from("bookings").insert({ id: id, user_id: uid, contact_name: f.name.value.trim(), company: f.company.value.trim() || null, contact_email: f.email.value.trim(), service: f.service.value.trim() || "Projet sur mesure", price: price || null, description: f.description.value.trim(), wanted_date: f.wanted.value || null, delivery_mode: "site", referral_code: f.ref.value.trim().toUpperCase() || null });
       if (ins.error) { btn.disabled = false; return msg(m, "Envoi impossible. Réessayez dans un instant."); }
       var failed = 0;
       for (var i = 0; i < files.length; i++) {
