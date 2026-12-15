@@ -76,7 +76,15 @@
   modal.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" aria-label="Fermer">×</button><div id="modal-body"></div></div>';
   document.body.appendChild(modal);
   var mb = $("#modal-body", modal);
-  function openModal(html) { mb.innerHTML = html; modal.classList.add("open"); document.body.style.overflow = "hidden"; var f = $("input,select,textarea,button:not(.modal-close)", mb); }
+  function openModal(html) { mb.innerHTML = html; modal.classList.add("open"); document.body.style.overflow = "hidden"; var f = $("input,select,textarea,button:not(.modal-close)", mb);
+    mb.querySelectorAll('input[type="password"]').forEach(function (inp) {
+      var w = document.createElement("span"); w.className = "pw-wrap";
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      var b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; b.textContent = "Afficher"; b.setAttribute("aria-label", "Afficher le mot de passe");
+      b.addEventListener("click", function () { var show = inp.type === "password"; inp.type = show ? "text" : "password"; b.textContent = show ? "Masquer" : "Afficher"; });
+      w.appendChild(b);
+    });
+  }
   function closeModal() { modal.classList.remove("open"); document.body.style.overflow = ""; }
   $(".modal-close", modal).addEventListener("click", closeModal);
   modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
