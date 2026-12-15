@@ -6,7 +6,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var STEPS = ["Reçue", "Devis envoyé", "À payer", "En cours", "Livrée", "Terminée"], LABEL = { "À payer": "Paiement" };
-  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « J'approuve le devis » : la création démarre aussitôt.", "À payer": "Devis approuvé. Réglez le montant du devis avec les moyens ci-dessous, puis cliquez sur « J'ai payé ». Gaëlle confirme et démarre.", "En cours": "Paiement confirmé : votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
+  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « J'approuve le devis » pour accepter.", "À payer": "Réglez le montant avec les moyens ci-dessous, puis cliquez sur « J'ai payé ». Gaëlle confirme le paiement.", "En cours": "Paiement confirmé : votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
   var state = { tab: "resa", data: [], loading: false };
   var fmt = function (d) { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
   var fmtT = function (d) { return new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
@@ -38,10 +38,28 @@
     return [["En cours", open, "réservation" + (open > 1 ? "s" : "")], ["Créations prêtes", ready, "à télécharger"], ["À valider", todo, "devis en attente"], ["Mon code", (H.profile && H.profile.referral_code) || "—", "parrainage"]];
   }
 
+  function stepsFor(b) { return b.payment_terms === "apres" ? ["Reçue", "Devis envoyé", "En cours", "Livrée", "À payer", "Terminée"] : STEPS; }
+  function invoice(b) {
+    var K = C.COMPANY || {}, n = "HS-" + new Date(b.created_at).getFullYear() + "-" + String(b.id).slice(0, 6).toUpperCase();
+    var due = new Date(Date.now() + (b.pay_days || 15) * 86400000).toLocaleDateString("fr-FR");
+    var P = C.PAYMENT || {}, bk = P.bank || {}, momo = (P.momo || []).filter(function (m) { return m.number; });
+    var w = window.open("", "_blank"); if (!w) { alert("Autorisez l'ouverture de fenêtres pour voir la facture."); return; }
+    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Facture ' + n + '</title><style>body{font:15px/1.5 Arial,sans-serif;color:#101A4A;max-width:760px;margin:30px auto;padding:0 20px}h1{margin:0}table{width:100%;border-collapse:collapse;margin:24px 0}td,th{border-bottom:1px solid #ccd;padding:10px;text-align:left}.r{text-align:right}.tot{font-size:20px;font-weight:700}.mut{color:#556}button{padding:10px 18px;border:0;background:#E9B44C;font-weight:700;border-radius:8px;cursor:pointer}@media print{button{display:none}}</style></head><body>' +
+      '<button onclick="print()">Imprimer / Enregistrer en PDF</button><h1>FACTURE ' + n + '</h1><p class="mut">Date : ' + new Date().toLocaleDateString("fr-FR") + ' · Échéance : ' + due + '</p>' +
+      '<p><strong>' + esc(K.name || "") + '</strong>' + (K.owner ? "<br>" + esc(K.owner) : "") + (K.address ? "<br>" + esc(K.address) : "") + (K.ifu ? "<br>IFU : " + esc(K.ifu) : "") + (K.rccm ? "<br>RCCM : " + esc(K.rccm) : "") + (K.email ? "<br>" + esc(K.email) : "") + '</p>' +
+      '<p><strong>Facturé à :</strong><br>' + esc(b.company || b.contact_name || "") + (b.company ? "<br>" + esc(b.contact_name || "") : "") + (b.contact_email ? "<br>" + esc(b.contact_email) : "") + '</p>' +
+      '<table><tr><th>Désignation</th><th class="r">Montant</th></tr><tr><td>' + esc(b.service) + '</td><td class="r">' + esc(b.quote_amount || "voir devis") + '</td></tr></table>' +
+      (b.discount_percent ? '<p class="mut">Réduction appliquée : −' + b.discount_percent + ' % (' + esc(b.discount_code || "") + ')</p>' : "") +
+      '<p class="tot">Total à payer : ' + esc(b.quote_amount || "voir devis") + '</p>' +
+      '<p><strong>Règlement</strong> avant le ' + due + ', en indiquant la référence ' + n + '.</p><ul>' +
+      (bk.iban ? '<li>Virement : ' + esc(bk.bank || "") + ' · titulaire ' + esc(bk.holder || "") + ' · IBAN ' + esc(bk.iban) + (bk.bic ? ' · BIC ' + esc(bk.bic) : "") + '</li>' : '<li>Coordonnées bancaires : à demander dans la discussion de la commande.</li>') +
+      momo.map(function (m) { return '<li>' + esc(m.op) + ' : ' + esc(m.number) + (m.name ? " (" + esc(m.name) + ")" : "") + '</li>'; }).join("") + '</ul></body></html>');
+    w.document.close();
+  }
   function stepper(b) {
     if (b.status === "Annulée") return '<p class="acc-cancel">Réservation annulée</p>';
-    var cur = STEPS.indexOf(b.status);
-    return '<ol class="pstep">' + STEPS.map(function (s, i) { return '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"><span>' + (i < cur ? "✓" : i + 1) + "</span><em>" + (LABEL[s] || s) + "</em></li>"; }).join("") + "</ol>";
+    var seq = stepsFor(b), cur = seq.indexOf(b.status);
+    return '<ol class="pstep">' + seq.map(function (s, i) { return '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"><span>' + (i < cur ? "✓" : i + 1) + "</span><em>" + (LABEL[s] || s) + "</em></li>"; }).join("") + "</ol>";
   }
 
   function payBox(b) {
@@ -50,7 +68,7 @@
     var bk = P.bank || {};
     if (bk.iban) rows += "<li><strong>Virement bancaire</strong> : " + esc(bk.bank || "") + " · titulaire " + esc(bk.holder || "") + " · IBAN " + esc(bk.iban) + (bk.bic ? " · BIC " + esc(bk.bic) : "") + "</li>";
     return '<div class="paybox"><h4>Comment payer</h4>' + (rows ? "<ul>" + rows + "</ul>" : '<p>Gaëlle vous donne ses coordonnées de paiement dans la discussion ci-dessous.</p>') +
-      '<p class="muted">Indiquez la référence <strong>' + ref + '</strong> avec votre paiement. Depuis l\'étranger, une application de transfert (WorldRemit, Remitly, Sendwave…) vers le numéro Mobile Money est le plus simple. <a href="paiement.html">En savoir plus</a></p>' +
+      (b.payment_terms === "apres" ? '<p>Règlement sur facture sous ' + (b.pay_days || 15) + ' jours, de préférence par virement bancaire.</p><button type="button" class="btn btn-small btn-outline" data-invoice>Voir la facture</button> ' : "") + '<p class="muted">Indiquez la référence <strong>' + ref + '</strong> avec votre paiement. Depuis l\'étranger, une application de transfert (WorldRemit, Remitly, Sendwave…) vers le numéro Mobile Money est le plus simple. <a href="paiement.html">En savoir plus</a></p>' +
       '<button type="button" class="btn btn-small" data-paid>J\'ai payé</button></div>';
   }
 
@@ -58,7 +76,7 @@
     var th = (b.booking_messages || []).slice().sort(function (x, y) { return new Date(x.created_at) - new Date(y.created_at); });
     var up = (b.booking_files || []).filter(function (f) { return f.kind === "upload"; });
     var dl = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
-    return '<article class="rcard" data-id="' + b.id + '"><header><div><h3>' + esc(b.service) + '</h3><p class="muted">Demandée le ' + fmt(b.created_at) + (b.price ? " · " + esc(b.price) : "") + '</p></div>' +
+    return '<article class="rcard" data-id="' + b.id + '"><header><div><h3>' + esc(b.service) + '</h3><p class="muted">Demandée le ' + fmt(b.created_at) + (b.company ? " · " + esc(b.company) : "") + (b.quote_amount ? " · devis " + esc(b.quote_amount) : b.price ? " · " + esc(b.price) : "") + '</p></div>' +
       '<span class="status ' + cls(b.status) + '">' + esc(b.status) + "</span></header>" + stepper(b) +
       '<p class="rhelp">' + esc(HELP[b.status] || "") + "</p>" +
       (b.discount_percent ? '<p class="rdisc">Réduction appliquée : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
@@ -144,6 +162,7 @@
         if (r.error) alert("Action impossible : " + (r.error.message || "réessayez.")); else load();
       }
       var ok = $("[data-ok]", card); if (ok) ok.onclick = function () { act("approve"); };
+      var inv = $("[data-invoice]", card); if (inv) inv.onclick = function () { invoice(state.data.filter(function (x) { return x.id === card.getAttribute("data-id"); })[0]); };
       var pa = $("[data-paid]", card); if (pa) pa.onclick = function () { var n = prompt("Référence ou numéro de la transaction (facultatif) :", ""); if (n !== null) act("paid", n.trim()); };
       var va = $("[data-validate]", card); if (va) va.onclick = function () { act("validate"); };
       var rv = $("[data-rev]", card); if (rv) rv.onclick = function () { var n = prompt("Que faut-il modifier ?"); if (n && n.trim().length > 2) act("revision", n.trim()); };

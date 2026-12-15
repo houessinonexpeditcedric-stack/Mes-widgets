@@ -84,17 +84,19 @@
       var up = (b.booking_files || []).filter(function (f) { return f.kind === "upload"; }), dl = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
       var quote = C.QUOTE_URL + (C.QUOTE_URL.indexOf("?") < 0 ? "?" : "&") + "client=" + encodeURIComponent(b.contact_name || "") + "&service=" + encodeURIComponent(b.service) + (b.discount_percent ? "&reduction=" + b.discount_percent : "") + "&email=" + encodeURIComponent(b.contact_email || "");
       return '<div class="admin-card" data-id="' + b.id + '"><div><h3>' + esc(b.service) + (b.price ? " <small class=\"muted\">(" + esc(b.price) + ")</small>" : "") + '</h3><span class="status ' + H.statusClass(b.status) + '">' + esc(b.status) + '</span> <small class="muted">' + new Date(b.created_at).toLocaleString("fr-FR") + "</small></div>" +
-        "<div>" + esc(b.contact_name) + " · " + esc(b.contact_email || "") + "<br><small class=\"muted\">" + (b.wanted_date ? "pour le " + esc(b.wanted_date) : "") + (b.referral_code ? " · code saisi : " + esc(b.referral_code) : "") + (b.discount_percent ? " · <strong>réduction −" + b.discount_percent + " % (" + esc(b.discount_code) + ")</strong>" : "") + "</small></div>" +
+        "<div>" + esc(b.contact_name) + (b.company ? " (" + esc(b.company) + ")" : "") + " · " + esc(b.contact_email || "") + "<br><small class=\"muted\">" + (b.wanted_date ? "pour le " + esc(b.wanted_date) : "") + (b.referral_code ? " · code saisi : " + esc(b.referral_code) : "") + (b.discount_percent ? " · <strong>réduction −" + b.discount_percent + " % (" + esc(b.discount_code) + ")</strong>" : "") + "</small></div>" +
         '<p style="white-space:pre-wrap">' + esc(b.description) + "</p>" +
         (up.length ? "<div>" + up.map(function (f) { return '<button class="dl" type="button" data-path="' + esc(f.path) + '" data-name="' + esc(f.file_name) + '">⬇ ' + esc(f.file_name) + "</button> "; }).join("") + "</div>" : "") +
         '<label>Statut<select data-f="status">' + STATUS.map(function (s) { return "<option" + (s === b.status ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></label>" +
         thread(b) +
         '<label>Répondre au client<textarea data-f="msg" rows="2" placeholder="Votre message (devis, question, livraison…)"></textarea></label>' +
         '<div class="row-actions"><button class="btn btn-small" data-act="save" type="button">Enregistrer</button></div>' +
-        (b.status === "À payer" ? '<div class="pay-alert"><strong>En attente de paiement.</strong> Quand l\'argent est bien arrivé sur votre Mobile Money ou votre compte :<br><button class="btn btn-small" type="button" data-act="paid">Paiement reçu : lancer le travail</button></div>' : "") +
+        (b.status === "À payer" ? '<div class="pay-alert"><strong>En attente de paiement.</strong> Quand l\'argent est bien arrivé (Mobile Money ou compte bancaire) — conditions choisies : ' + (b.payment_terms === "apres" ? "facture après livraison" : "paiement avant démarrage") + ' :<br><button class="btn btn-small" type="button" data-act="paid">Paiement reçu</button></div>' : "") +
         '<details class="quote-box"' + (b.status === "Reçue" ? " open" : "") + '><summary>Émettre le devis</summary><div class="quote-form">' +
         '<label>Montant<input data-q="amount" placeholder="Ex. 25 $ ou 15 000 FCFA"></label>' +
         '<label>Délai de livraison<input data-q="delay" placeholder="Ex. 48 h"></label>' +
+        '<label>Conditions de paiement<select data-q="terms"><option value="avant"' + (b.payment_terms !== "apres" ? " selected" : "") + '>Paiement avant le démarrage (particuliers)</option><option value="apres"' + (b.payment_terms === "apres" ? " selected" : "") + '>Sur facture, après la livraison (entreprises)</option></select></label>' +
+        '<label>Délai de règlement de la facture<select data-q="days"><option value="7">7 jours</option><option value="15" selected>15 jours</option><option value="30">30 jours</option></select></label>' +
         '<label>Détail (facultatif)<textarea data-q="detail" rows="2" placeholder="Ce qui est inclus, nombre de retouches…"></textarea></label>' +
         (b.discount_percent ? '<p class="muted">Réduction à appliquer : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
         '<button class="btn btn-small" type="button" data-act="quote">Envoyer le devis au client</button></div></details>' +
@@ -111,16 +113,19 @@
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
       });
       var pd = q("[data-act=paid]", card); if (pd) pd.addEventListener("click", async function () {
-        var r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: "Paiement bien reçu, merci ! Je commence votre création." });
-        if (!r.error) r = await sb.from("bookings").update({ status: "En cours" }).eq("id", id);
+        var after = (data.filter(function (x) { return x.id === id; })[0] || {}).payment_terms === "apres";
+        var r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: after ? "Règlement bien reçu, merci ! Commande terminée." : "Paiement bien reçu, merci ! Je commence votre création." });
+        if (!r.error) r = await sb.from("bookings").update({ status: after ? "Terminée" : "En cours" }).eq("id", id);
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
       });
       q("[data-act=quote]", card).addEventListener("click", async function () {
         var amount = q("[data-q=amount]", card).value.trim(), delay = q("[data-q=delay]", card).value.trim(), detail = q("[data-q=detail]", card).value.trim();
         if (!amount) { alert("Indiquez le montant du devis."); return; }
-        var body = "DEVIS\nMontant : " + amount + (delay ? "\nDélai : " + delay : "") + (detail ? "\n" + detail : "") + "\n\nSi cela vous convient, cliquez sur « J'approuve le devis » : je commence aussitôt.";
+        var terms = q("[data-q=terms]", card).value, days = parseInt(q("[data-q=days]", card).value, 10) || 15;
+        var condTxt = terms === "apres" ? "Règlement sur facture, par virement bancaire, sous " + days + " jours après la livraison." : "Règlement après votre accord, avant le démarrage du travail.";
+        var body = "DEVIS\nMontant : " + amount + (delay ? "\nDélai : " + delay : "") + "\nConditions : " + condTxt + (detail ? "\n" + detail : "") + "\n\nSi cela vous convient, cliquez sur « J'approuve le devis » : je commence" + (terms === "apres" ? " tout de suite." : " dès réception du paiement.");
         var r = await sb.from("booking_messages").insert({ booking_id: id, author: "admin", body: body });
-        if (!r.error) r = await sb.from("bookings").update({ status: "Devis envoyé" }).eq("id", id);
+        if (!r.error) r = await sb.from("bookings").update({ status: "Devis envoyé", quote_amount: amount, quote_delay: delay || null, payment_terms: terms, pay_days: days }).eq("id", id);
         if (r.error) alert("Erreur : " + r.error.message); else { await reload(); render(); }
       });
       q("[data-f=deliver]", card).addEventListener("change", async function (e) {

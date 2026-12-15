@@ -1,6 +1,28 @@
 -- HELORYA SERVICES : parcours de commande automatique
--- Reçue -> Devis envoyé -> (client approuve) À payer -> (Gaëlle confirme le paiement) En cours -> Livrée -> (client valide) Terminée
+-- Paiement AVANT : Reçue -> Devis envoyé -> (client approuve) À payer -> (Gaëlle confirme) En cours -> Livrée -> (client valide) Terminée
+-- Paiement APRÈS (entreprises, sur facture) : Reçue -> Devis envoyé -> (approuve) En cours -> Livrée -> (valide) À payer -> (Gaëlle confirme) Terminée
 -- À coller dans Supabase > SQL Editor > Run. Sans danger si exécuté plusieurs fois.
+
+alter table public.bookings add column if not exists company text;
+alter table public.bookings add column if not exists quote_amount text;
+alter table public.bookings add column if not exists quote_delay text;
+alter table public.bookings add column if not exists payment_terms text not null default 'avant';
+alter table public.bookings add column if not exists pay_days int default 15;
+alter table public.bookings drop constraint if exists bookings_terms_check;
+alter table public.bookings add constraint bookings_terms_check check (payment_terms in ('avant','apres'));
+
+-- Un client ne peut pas choisir lui-même le statut ni les conditions de paiement.
+create or replace function public.bookings_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    new.status := 'Reçue'; new.payment_terms := 'avant';
+    new.quote_amount := null; new.quote_delay := null; new.pay_days := 15;
+  end if;
+  return new;
+end $$;
+drop trigger if exists bookings_guard on public.bookings;
+create trigger bookings_guard before insert on public.bookings for each row execute function public.bookings_guard();
 
 alter table public.bookings drop constraint if exists bookings_status_check;
 alter table public.bookings add constraint bookings_status_check
@@ -18,13 +40,23 @@ begin
   if not found then raise exception 'Réservation introuvable'; end if;
 
   if p_action = 'approve' and b.status = 'Devis envoyé' then
-    update public.bookings set status = 'À payer' where id = b.id;
-    txt := 'Devis approuvé. Je procède au paiement.';
+    if b.payment_terms = 'apres' then
+      update public.bookings set status = 'En cours' where id = b.id;
+      txt := 'Devis approuvé. Vous pouvez commencer ; le règlement se fera sur facture après la livraison.';
+    else
+      update public.bookings set status = 'À payer' where id = b.id;
+      txt := 'Devis approuvé. Je procède au paiement.';
+    end if;
   elsif p_action = 'paid' and b.status = 'À payer' then
     txt := 'J''ai effectué le paiement.' || case when coalesce(length(trim(p_note)),0) > 0 then ' Référence : ' || left(trim(p_note), 200) else '' end;
   elsif p_action = 'validate' and b.status = 'Livrée' then
-    update public.bookings set status = 'Terminée' where id = b.id;
-    txt := 'Livraison validée. Merci !';
+    if b.payment_terms = 'apres' then
+      update public.bookings set status = 'À payer' where id = b.id;
+      txt := 'Livraison validée. Merci ! Je procède au règlement de la facture.';
+    else
+      update public.bookings set status = 'Terminée' where id = b.id;
+      txt := 'Livraison validée. Merci !';
+    end if;
   elsif p_action = 'revision' and b.status = 'Livrée' and coalesce(length(trim(p_note)),0) > 2 then
     update public.bookings set status = 'En cours' where id = b.id;
     txt := 'Demande de retouche : ' || left(trim(p_note), 2500);

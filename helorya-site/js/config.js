@@ -19,6 +19,8 @@ window.HELORYA_CONFIG = {
     bank: { bank: "", holder: "", iban: "", bic: "" },
     note: ""
   },
+  // Informations du vendeur, imprimées sur les factures. Compléter dès l'immatriculation.
+  COMPANY: { name: "HELORYA SERVICES", owner: "Gaëlle Lawson", address: "Cotonou, Bénin", ifu: "", rccm: "", email: "jasminelawson489@gmail.com" },
   MAX_FILES: 5,
   MAX_FILE_MB: 10
 };
