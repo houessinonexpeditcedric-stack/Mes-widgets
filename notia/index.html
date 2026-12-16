@@ -2808,7 +2808,7 @@ const justifOf=(appelId,uid)=>(db.justifs||[]).find(j=>j.appel_id===appelId&&j.u
 const justifOk=(appelId,uid)=>{const j=justifOf(appelId,uid);return !!j&&j.statut==='accepte'};
 async function pullRetours(){
   if(!SB||!tok)return;
-  try{db.retours=await restAll('retours','select=id,user_id,user_nom,type,module_id,note,texte,statut,reponse,traite_par_nom,created_at,traite_at&order=created_at.desc')}
+  try{db.retours=await restAll('retours','select=id,user_id,user_nom,type,module_id,note,texte,reponses,statut,reponse,traite_par_nom,created_at,traite_at&order=created_at.desc')}
   catch(e){db.retours=db.retours||[]}
 }
 async function pullJustifs(){
@@ -3108,14 +3108,18 @@ const wzShow=()=>openModal(wzHtml());
 async function zipDocs(docs,name){const files=[];for(let i=0;i<docs.length;i++){toast('PDF '+(i+1)+' sur '+docs.length+'…');const j=emisJob(docs[i]);files.push({name:j.name,blob:await makePdf(j.title,j.draw,j.opt)})}
   await saveFile(files.length===1?files[0].blob:await zipFiles(files),files.length===1?files[0].name:name)}
 /* ===== Qualité (Qualiopi) : avis des étudiants, réclamations, indicateurs publics ===== */
+const QC_MOD=['Contenu du cours','Clarté des explications','Rythme du cours','Supports et ressources','Atteinte des objectifs','Disponibilité de l\'enseignant'];
+const QC_ECOLE=['Accueil et information','Organisation et emploi du temps','Locaux et matériel','Suivi par l\'équipe','Communication (site, messagerie)','Réponse à mes attentes'];
+const qcOf=mod=>mod?QC_MOD:QC_ECOLE;
 const STARS=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const qDetail=(sj)=>{const all=(db.retours||[]).filter(r=>r.type==='avis'&&r.reponses),l=sj==='__all'?all.filter(r=>r.module_id):all.filter(r=>(r.module_id||'')===sj),crit=qcOf(sj!==''),rows=crit.map(c=>{const v=l.map(r=>r.reponses[c]).filter(x=>x>0);return{c,n:v.length,moy:v.length?v.reduce((a,b)=>a+b,0)/v.length:null}}),rc=l.filter(r=>typeof r.reponses.reco==='boolean');return{n:l.length,rows,reco:rc.length?Math.round(rc.filter(r=>r.reponses.reco).length/rc.length*100):null,nreco:rc.length}};
 const satStats=()=>{const l=(db.retours||[]).filter(r=>r.type==='avis'&&r.note>0),n=l.length;return{n,moy:n?l.reduce((a,r)=>a+r.note,0)/n:null,pct:n?Math.round(l.filter(r=>r.note>=4).length/n*100):null,l}};
 async function sendRetour(rec){const u=me();
   try{
-    if(SB){await rpc('submit_retour',{p_type:rec.type,p_module:rec.module_id||null,p_note:rec.note||null,p_texte:rec.texte||''});await pullRetours()}
+    if(SB){await rpc('submit_retour',{p_type:rec.type,p_module:rec.module_id||null,p_note:rec.note||null,p_texte:rec.texte||'',p_reponses:rec.reponses||null});await pullRetours()}
     else{db.retours=db.retours||[];const ex=rec.type==='avis'&&db.retours.find(r=>r.user_id===u.id&&r.type==='avis'&&(r.module_id||'')===(rec.module_id||''));
-      if(ex)Object.assign(ex,{note:rec.note,texte:rec.texte,created_at:new Date().toISOString()});
-      else db.retours.push({id:uid(),user_id:u.id,user_nom:u.nom,type:rec.type,module_id:rec.module_id||'',note:rec.note||null,texte:rec.texte||'',statut:'recu',reponse:'',created_at:new Date().toISOString()});
+      if(ex)Object.assign(ex,{note:rec.note,texte:rec.texte,reponses:rec.reponses||null,created_at:new Date().toISOString()});
+      else db.retours.push({id:uid(),user_id:u.id,user_nom:u.nom,type:rec.type,module_id:rec.module_id||'',note:rec.note||null,texte:rec.texte||'',reponses:rec.reponses||null,statut:'recu',reponse:'',created_at:new Date().toISOString()});
       save()}
     toast(rec.type==='avis'?'Merci, votre avis est enregistré':'Votre réclamation est envoyée à la Direction');render();return true
   }catch(e){toast(e.msg||e.message||'Envoi impossible');return false}
@@ -3123,9 +3127,13 @@ async function sendRetour(rec){const u=me();
 function pgAvis(u){
   const mine=(db.retours||[]).filter(r=>r.user_id===u.id).sort((a,b)=>a.created_at<b.created_at?1:-1),av=mine.filter(r=>r.type==='avis'),rc=mine.filter(r=>r.type==='reclamation'),mods=db.modules.filter(m=>applies(m,u));
   const nm=id=>id?(byId(db.modules,id)||{}).nom||'Matière':"L'école en général",lab={5:'très satisfait(e)',4:'satisfait(e)',3:'moyen',2:'peu satisfait(e)',1:'pas satisfait(e)'};
-  return `<div class="card"><h2>Donner mon avis</h2><p class="muted">Votre avis aide l'école à s'améliorer. Vous pouvez le modifier quand vous voulez : un seul avis est gardé par matière.</p>
-  <form data-form="retourAvis"><div class="row"><div><label for="ra_m">Sur quoi ?</label><select id="ra_m" name="mod"><option value="">L'école en général</option>${mods.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join('')}</select></div><div><label for="ra_n">Votre note</label><select id="ra_n" name="note">${[5,4,3,2,1].map(n=>`<option value="${n}">${n} sur 5 — ${lab[n]}</option>`).join('')}</select></div></div>
-  <label for="ra_t">Un commentaire (facultatif)</label><textarea id="ra_t" name="txt" rows="3" maxlength="1000"></textarea><p class="actions"><button class="btn">Envoyer mon avis</button></p></form>
+  const sj=ui.avisM&&mods.some(m=>m.id===ui.avisM)?ui.avisM:'',crit=qcOf(sj),ex=av.find(r=>(r.module_id||'')===sj),ans=(ex&&ex.reponses)||{};
+  return `<div class="card"><h2>Donner mon avis</h2><p class="muted">Votre avis aide l'école à s'améliorer. Il est lu par la Direction, sans votre nom dans les statistiques. Vous pouvez le modifier quand vous voulez : un seul avis est gardé par matière.</p>
+  <form data-form="retourAvis"><label for="ra_m">Sur quoi ?</label><select id="ra_m" name="mod" data-change="avisSujet" style="max-width:420px"><option value="">L'école en général</option>${mods.map(m=>`<option value="${esc(m.id)}" ${m.id===sj?'selected':''}>${esc(m.nom)}</option>`).join('')}</select>
+  <p class="muted" style="margin:.8rem 0 .3rem">Notez chaque point de 1 (pas satisfait) à 5 (très satisfait).</p>
+  ${crit.map((c,i)=>`<div class="row" style="align-items:center;margin:.2rem 0"><div style="flex:2"><label for="qc${i}" style="margin:0">${esc(c)}</label></div><div><select id="qc${i}" name="c${i}" required><option value="">—</option>${[5,4,3,2,1].map(n=>`<option value="${n}" ${ans[c]===n?'selected':''}>${n} sur 5 — ${lab[n]}</option>`).join('')}</select></div></div>`).join('')}
+  <div class="row" style="align-items:center;margin:.4rem 0"><div style="flex:2"><label for="qreco" style="margin:0">Recommanderiez-vous ${sj?'ce cours':"l'école"} à un proche ?</label></div><div><select id="qreco" name="reco" required><option value="">—</option><option value="1" ${ans.reco===true?'selected':''}>Oui</option><option value="0" ${ans.reco===false?'selected':''}>Non</option></select></div></div>
+  <label for="ra_t">Un commentaire (facultatif)</label><textarea id="ra_t" name="txt" rows="3" maxlength="1000">${esc(ex?ex.texte||'':'')}</textarea><p class="actions"><button class="btn">${ex?'Modifier mon avis':'Envoyer mon avis'}</button></p></form>
   ${av.length?`<h3>Mes avis</h3><div class="tw"><table class="vt"><tr><th>Sur</th><th>Note</th><th>Commentaire</th><th>Date</th></tr>${av.map(r=>`<tr><td>${esc(nm(r.module_id))}</td><td>${STARS(r.note)}</td><td>${esc(r.texte||'—')}</td><td>${esc(fmtIso(r.created_at))}</td></tr>`).join('')}</table></div>`:''}</div>
   <div class="card"><h2>Faire une réclamation</h2><p class="muted">Un problème ? Expliquez-le simplement. La Direction vous répondra ici.</p>
   <form data-form="retourRec"><label for="rr_t">Votre réclamation</label><textarea id="rr_t" name="txt" rows="4" maxlength="1000" required></textarea><p class="actions"><button class="btn">Envoyer la réclamation</button></p></form>
@@ -3144,7 +3152,7 @@ function pgQualite(u){
    ['7. Avis et réclamations','Avis des étudiants, registre des réclamations avec réponse, historique des actions (cette page).','Oui']];
   return banner(u,'Qualité')+`${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
   <div class="card"><h2>Réclamations <small class="muted">${rc.filter(r=>r.statut==='recu').length} à traiter sur ${rc.length}</small></h2>${rc.length?`<div class="tw"><table class="vt"><tr><th>Date</th><th>Étudiant</th><th>Réclamation</th><th>État</th><th></th></tr>${rc.map(r=>`<tr><td>${esc(fmtIso(r.created_at))}</td><td>${esc(r.user_nom||'')}</td><td>${esc(r.texte)}${r.reponse?`<br><small class="muted">Réponse : ${esc(r.reponse)}</small>`:''}</td><td><span class="tag ${r.statut==='traite'?'valide':'en_attente'}">${r.statut==='traite'?'Traitée':'Reçue'}</span></td><td><button class="btn sm ${r.statut==='recu'?'':'sec'}" data-act="retourOpen" data-id="${esc(r.id)}">${r.statut==='recu'?'Répondre':'Voir'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">Aucune réclamation pour le moment.</p>'}</div>
-  <div class="card"><h2>Avis des étudiants</h2>${ss.n?`<p><b>${ss.n}</b> avis · note moyenne <b>${fmtN(ss.moy)} / 5</b> · <b>${ss.pct} %</b> de satisfaits (4 ou 5 sur 5)</p><div class="tw"><table class="vt"><tr><th>Sur</th><th>Avis</th><th>Moyenne</th></tr>${Object.keys(byMod).map(k=>`<tr><td>${esc(nm(k))}</td><td class="n">${byMod[k].length}</td><td class="n">${fmtN(byMod[k].reduce((a,b)=>a+b,0)/byMod[k].length)} / 5</td></tr>`).join('')}</table></div>
+  <div class="card"><h2>Avis des étudiants</h2>${ss.n?`${(()=>{const sj=ui.qs===undefined?'__all':ui.qs,d=qDetail(sj),mods=db.modules.filter(m=>(db.retours||[]).some(r=>r.type==='avis'&&r.module_id===m.id));return `<h3>Détail par critère</h3><div class="row"><div><label>Sujet</label><select data-change="qSujet"><option value="__all" ${sj==='__all'?'selected':''}>Toutes les matières</option><option value="" ${sj===''?'selected':''}>L'école en général</option>${mods.map(m=>`<option value="${esc(m.id)}" ${sj===m.id?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div></div>${d.n?`<div class="tw"><table class="vt"><tr><th>Critère</th><th>Moyenne</th><th>Réponses</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.c)}</td><td class="n">${r.moy==null?'—':fmtN(r.moy)+' / 5'}</td><td class="n">${r.n}</td></tr>`).join('')}</table></div>${d.reco==null?'':`<p><b>${d.reco} %</b> recommandent (${d.nreco} réponse(s))</p>`}`:'<p class="muted">Pas encore de questionnaire détaillé pour ce sujet.</p>'}<h3>Vue d\'ensemble</h3>`})()}<p><b>${ss.n}</b> avis · note moyenne <b>${fmtN(ss.moy)} / 5</b> · <b>${ss.pct} %</b> de satisfaits (4 ou 5 sur 5)</p><div class="tw"><table class="vt"><tr><th>Sur</th><th>Avis</th><th>Moyenne</th></tr>${Object.keys(byMod).map(k=>`<tr><td>${esc(nm(k))}</td><td class="n">${byMod[k].length}</td><td class="n">${fmtN(byMod[k].reduce((a,b)=>a+b,0)/byMod[k].length)} / 5</td></tr>`).join('')}</table></div>
   ${ss.l.filter(r=>r.texte).slice(0,8).map(r=>`<p style="margin:.4rem 0">« ${esc(r.texte)} » <small class="muted">— ${esc(nm(r.module_id))}, ${STARS(r.note)} (anonyme)</small></p>`).join('')}`:'<p class="muted">Aucun avis pour le moment. Les étudiants le donnent depuis « Ma vie étudiante » › « Mon avis · Réclamation ».</p>'}</div>
   <div class="card"><h2>Page publique « Indicateurs de résultats »</h2><p class="muted">Qualiopi demande que le public puisse consulter vos résultats. Remplissez ce que vous savez : le taux de satisfaction est repris des avis ci-dessus. Les cases vides ne sont pas affichées.</p>
   <form data-form="indicSave"><div class="row"><div><label>Année concernée</label><input name="ay" value="${esc(I.ay||curAy())}"></div><div><label>Taux de réussite aux examens (%)</label><input name="reussite" inputmode="numeric" value="${esc(I.reussite||'')}"></div><div><label>Taux d'insertion ou poursuite d'études (%)</label><input name="insertion" inputmode="numeric" value="${esc(I.insertion||'')}"></div><div><label>Nombre d'étudiants formés</label><input name="effectif" inputmode="numeric" value="${esc(I.effectif||'')}"></div></div>
@@ -4314,6 +4322,8 @@ document.addEventListener('change',e=>{
   else if(c==='newrole'){const g=$('#newmods');if(g)g.style.display=t.value==='formateur'?'':'none'}
   else if(c==='jdec'){const x=byId(db.users,t.dataset.id);x.decision=t.value;logAct('Décision du jury',x.nom+' : '+(DEC[t.value]||'—'));save();render()}
   else if(c==='javis'){byId(db.users,t.dataset.id).avis=t.value.trim();save()}
+  else if(c==='avisSujet'){ui.avisM=t.value;render()}
+  else if(c==='qSujet'){ui.qs=t.value;render()}
   else if(c==='wzq'){ui.wz.q=t.value;wzShow()}
   else if(c==='wzg'){ui.wz.g=t.value;ui.wz.y='';wzShow()}
   else if(c==='wzy'){ui.wz.y=t.value;wzShow()}
@@ -4569,7 +4579,11 @@ const F={
     try{await sbRaw('/auth/v1/user',{method:'PUT',body:{password:f.pwd.value}})}catch(e){ui.err=e.msg;return render()}
     setTok(null);setS(null);ui.recovery=false;ui.err='';ui.msg='Mot de passe modifié : vous pouvez vous connecter.';ui.keep=true;go('connexion');
   },
-  async retourAvis(f){const ok=await sendRetour({type:'avis',module_id:f.mod.value,note:+f.note.value,texte:f.txt.value.trim()});if(ok)ui.vie='avis'},
+  async retourAvis(f){const sj=f.mod.value,crit=qcOf(sj),reponses={};let sum=0;
+    for(let i=0;i<crit.length;i++){const v=+f['c'+i].value;if(!v)return toast('Notez chaque point de 1 à 5.');reponses[crit[i]]=v;sum+=v}
+    if(!f.reco.value)return toast('Répondez à la question « Recommanderiez-vous… ».');reponses.reco=f.reco.value==='1';
+    const ok=await sendRetour({type:'avis',module_id:sj,note:Math.round(sum/crit.length),texte:f.txt.value.trim(),reponses});if(ok)ui.vie='avis'},
+
   async retourRec(f){if(!f.txt.value.trim())return toast('Expliquez votre réclamation.');const ok=await sendRetour({type:'reclamation',texte:f.txt.value.trim()});if(ok)ui.vie='avis'},
   async retourReply(f){if(me().role!=='admin')return;const id=f.dataset.id,rep=f.rep.value.trim();
     try{if(SB){await rpc('traiter_retour',{p_id:id,p_reponse:rep});await pullRetours()}

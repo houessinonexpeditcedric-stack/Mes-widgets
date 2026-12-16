@@ -94,6 +94,10 @@ Tout compte qui n'est pas « apprenant » doit alors activer la double authentif
 Chaque étudiant ne voit que ses propres retours ; la Direction voit tout (avec la double authentification). Sans ce script, le site fonctionne mais les avis et réclamations ne sont pas enregistrés.
 Le bouton « Préparer pour l'école » supprime aussi les avis et réclamations de test (ré-exécuter `preparer-ecole.sql` une fois après `qualite.sql` pour que cette suppression soit prise en compte).
 
+## Questionnaire de satisfaction détaillé (qualite-questionnaire.sql)
+
+À exécuter une fois dans le SQL Editor, **après `qualite.sql`** et **avant** de publier la version du site qui l'utilise. Ajoute à chaque avis une note de 1 à 5 par critère et la réponse « je recommande ». Sans ce script, l'envoi d'un avis échoue.
+
 ## « Préparer pour l'école » (preparer-ecole.sql)
 
 À exécuter une fois dans le SQL Editor, après `mfa-serveur.sql` et `mfa-obligatoire.sql`. Ajoute la fonction `reset_for_launch` utilisée par le bouton **Paramètres › Préparer pour l'école** (Direction principale, avec double authentification).
