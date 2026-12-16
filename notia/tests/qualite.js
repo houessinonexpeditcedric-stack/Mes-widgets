@@ -20,7 +20,7 @@ ok('réclamation envoyée, état « Reçue »',/Reçue/.test(await txt())&&(awai
 // direction
 await login('admin@ecole.fr');
 ok('menu « Qualité » avec badge',await p.locator('.side nav a:has-text("Qualité")').count()===1);
-await p.evaluate(()=>go('adm-qualite'));await p.waitForTimeout(400);let t=await txt();
+await p.evaluate(()=>go('adm-qualite'));await p.waitForSelector('[data-act=retourOpen]',{timeout:8000});let t=await txt();
 ok('réclamation visible',t.includes('salle 3')&&/1 à traiter/.test(t));ok('statistiques des avis',/2 avis/.test(t)&&/de satisfaits/.test(t));
 ok('avis anonymes',!/Awa/.test(t.split('Avis des étudiants')[1]||''));
 ok('tableau des 7 critères',(t.match(/Oui|Partielle/g)||[]).length>=7);
