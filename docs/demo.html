@@ -3070,6 +3070,38 @@ function ecRows(){
   return{tab,l};
 }
 /* ===== Fiche d'une personne : tout ce que l'on sait sur un étudiant ou un enseignant, au même endroit ===== */
+/* ===== « Émettre un document » : 3 étapes (quel document, pour qui, vérifier et émettre) ===== */
+const WZ_DOCS=u=>{const o=['admin','rh','commercial','autre'].includes(u.role);return [
+  o&&['att',"Attestation d'inscription","Atteste l'inscription de l'étudiant pour l'année en cours.",true],
+  o&&['assid',"Attestation d'assiduité","Présences, retards et absences sur la période de votre choix.",true],
+  u.role==='admin'&&['rel','Relevé de notes',"Relevé officiel. Seuls les relevés validés sont émis.",true],
+  canConv(u)&&['stage','Convention de stage',"Pour un étudiant : vous la remplissez avec son entreprise.",false],
+  canConv(u)&&['alt',"Contrat d'alternance","Pour un étudiant en alternance.",false]].filter(Boolean)};
+const wzPool=()=>apprenants().filter(a=>a.statut==='actif');
+const wzClass=()=>{const w=ui.wz||{};return w.g?wzPool().filter(a=>a.groupe===w.g&&(!w.y||a.annee===w.y)):[]};
+function wzHtml(){
+  const u=me(),w=ui.wz,docs=WZ_DOCS(u),d=docs.find(x=>x[0]===w.doc),nav=(back)=>`<p class="actions" style="margin-top:1rem">${back?'<button type="button" class="btn sec" data-act="wzBack">← Retour</button>':''}<button type="button" class="btn sec" data-act="close">Annuler</button></p>`,head=n=>`<p class="muted" style="margin:0 0 .6rem">Étape ${n} sur 3</p>`;
+  if(w.step===1)return `<h2>Émettre un document</h2>${head(1)}<p><b>Quel document ?</b></p>${docs.map(x=>`<button type="button" class="btn sec" data-act="wzDoc" data-d="${x[0]}" style="display:block;width:100%;text-align:left;margin:.45rem 0;padding:.8rem 1rem"><b>${esc(x[1])}</b><br><small class="muted" style="font-weight:400">${esc(x[2])}</small></button>`).join('')}${nav(false)}`;
+  const mode=`<div class="actions" style="margin-bottom:.8rem"><button type="button" class="btn ${w.mode==='one'?'':'sec'}" data-act="wzMode" data-m="one">Un étudiant</button>${d[3]?`<button type="button" class="btn ${w.mode==='class'?'':'sec'}" data-act="wzMode" data-m="class">Toute une classe</button>`:''}</div>`;
+  if(w.step===2){
+    let body='';
+    if(w.mode==='one'){const q=(w.q||'').toLowerCase().trim(),l=wzPool().filter(a=>!q||(a.nom+' '+(a.email||'')+' '+(a.groupe||'')).toLowerCase().includes(q)).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).slice(0,8);
+      body=`<input placeholder="Tapez un nom puis appuyez sur Entrée" data-change="wzq" value="${esc(w.q||'')}" style="margin-bottom:.5rem">${l.map(a=>`<button type="button" class="btn sec" data-act="wzPick" data-id="${esc(a.id)}" style="display:block;width:100%;text-align:left;margin:.3rem 0"><b>${esc(a.nom)}</b> <small class="muted">${esc([a.groupe,a.annee].filter(Boolean).join(' · '))}</small></button>`).join('')||'<p class="muted">Aucun étudiant trouvé.</p>'}`}
+    else{const gs=[...new Set(wzPool().map(a=>a.groupe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr')),ys=[...new Set(wzPool().filter(a=>!w.g||a.groupe===w.g).map(a=>a.annee).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr')),n=wzClass().length;
+      body=`<div class="row"><div><label>Classe (formation)</label><select data-change="wzg"><option value="">— choisir —</option>${gs.map(g=>`<option ${w.g===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div><div><label>Année</label><select data-change="wzy"><option value="">Toutes</option>${ys.map(y=>`<option ${w.y===y?'selected':''}>${esc(y)}</option>`).join('')}</select></div></div><p>${w.g?`<b>${n}</b> étudiant(s) dans cette classe.`:'Choisissez une classe.'}</p><p class="actions"><button type="button" class="btn" data-act="wzGo" ${n?'':'disabled'}>Continuer →</button></p>`}
+    return `<h2>${esc(d[1])}</h2>${head(2)}<p><b>Pour qui ?</b></p>${mode}${body}${nav(true)}`}
+  const L=wzClass(),lab=esc(w.g)+(w.y?' · '+esc(w.y):'');let body='';
+  if(w.doc==='att'){const mq=L.filter(a=>!emisFor(a.id,'attestation',x=>x.contenu&&x.contenu.ay===curAy()));
+    body=`<div class="card"><p>Classe : <b>${lab}</b> (${L.length} étudiant(s)).</p><p>${mq.length?`<b>${mq.length}</b> attestation(s) à émettre pour ${esc(curAy())}`+(L.length-mq.length?` (${L.length-mq.length} étudiant(s) en ont déjà une).`:'.'):'Tous les étudiants de cette classe ont déjà leur attestation.'}</p><p class="muted">Chaque étudiant reçoit son propre PDF, regroupé dans un dossier ZIP.</p></div><p class="actions"><button type="button" class="btn" data-act="wzAtt" ${mq.length?'':'disabled'}>Émettre les ${mq.length} attestation(s)</button></p>`}
+  else if(w.doc==='assid'){const y=parseInt(curAy(),10)||new Date().getFullYear();
+    body=`<div class="card"><p>Classe : <b>${lab}</b> (${L.length} étudiant(s)). Les étudiants sans appel de présence sur la période sont ignorés.</p><div class="row"><div><label for="ad_du">Du</label><input type="date" id="ad_du" value="${y}-09-01"></div><div><label for="ad_au">Au</label><input type="date" id="ad_au" value="${isoD(new Date())}"></div></div><label for="ad_st">Présentation</label><select id="ad_st"><option value="certif">Certificat (avec pourcentage)</option><option value="detail">Version détaillée (dates des absences)</option></select></div><p class="actions"><button type="button" class="btn" data-act="wzAssid">Émettre pour ${L.length} étudiant(s)</button></p>`}
+  else if(w.doc==='rel'){const ok=L.filter(a=>a.valide),ko=L.length-ok.length;
+    body=`<div class="card"><p>Classe : <b>${lab}</b> (${L.length} étudiant(s)).</p><p><b>${ok.length}</b> relevé(s) validé(s) à émettre${ko?`, et <b>${ko}</b> non validé(s), à valider d'abord dans « Validation »`:''}.</p><p class="muted">Chaque étudiant reçoit son propre PDF, regroupé dans un dossier ZIP.</p></div><p class="actions"><button type="button" class="btn" data-act="wzRel" ${ok.length?'':'disabled'}>Émettre les ${ok.length} relevé(s)</button></p>`}
+  return `<h2>${esc(d[1])}</h2>${head(3)}<p><b>Vérifier et émettre</b></p>${body}${nav(true)}`;
+}
+const wzShow=()=>openModal(wzHtml());
+async function zipDocs(docs,name){const files=[];for(let i=0;i<docs.length;i++){toast('PDF '+(i+1)+' sur '+docs.length+'…');const j=emisJob(docs[i]);files.push({name:j.name,blob:await makePdf(j.title,j.draw,j.opt)})}
+  await saveFile(files.length===1?files[0].blob:await zipFiles(files),files.length===1?files[0].name:name)}
 function pgFiche(u,id){
   const x=byId(db.users,id);
   const back=`<p class="actions noprint"><button class="btn sec" data-act="ecBack">← Retour à la liste</button></p>`;
@@ -3116,8 +3148,9 @@ function pgListe(u,kind){
   const th=cols.map(([k,t])=>`<th><button type="button" class="btn sm sec" style="padding:.15rem .5rem;font-weight:700" data-act="ecSort" data-k="${k}">${esc(t)}${s.k===k?(s.d==='desc'?' ▼':' ▲'):''}</button></th>`).join('');
   const body=l.map(r=>`<tr>${cols.map(([k])=>`<td>${k==='nom'?'<b>'+esc(r[k])+'</b>':k==='rel'?`<span class="tag ${r[k]==='Validé'?'valide':'en_attente'}">${esc(r[k])}</span>`:esc(r[k]||'—')}</td>`).join('')}<td class="actions"><button class="btn sm" data-act="ecFiche" data-id="${esc(r.u.id)}">Fiche</button>${adm&&tab==='etu'?`<button class="btn sm sec" data-act="ecRel" data-id="${esc(r.u.id)}">Relevé PDF</button>`:''}</td></tr>`).join('');
   const dv=tab==='etu'&&['admin','commercial','rh','autre'].includes(u.role),tabsBar=dv?`<div class="actions noprint" style="margin-bottom:.8rem"><button class="btn ${e.view==='docs'?'sec':''}" data-act="ecView" data-v="">Liste des étudiants (${apprenants().length})</button><button class="btn ${e.view==='docs'?'':'sec'}" data-act="ecView" data-v="docs">Documents des étudiants</button></div>`:'';
-  if(dv&&e.view==='docs')return banner(u,'Vie étudiante : documents')+tabsBar+pgDossiers(u,true);
-  return banner(u,tab==='etu'?'Vie étudiante':'Équipe pédagogique')+tabsBar+`<div class="card">
+  const wzb=tab==='etu'&&WZ_DOCS(u).length?'<p class="actions noprint" style="margin:.2rem 0 .8rem"><button class="btn" data-act="wzStart" style="font-size:1.05rem;padding:.8rem 1.5rem">＋ Émettre un document</button></p>':'';
+  if(dv&&e.view==='docs')return banner(u,'Vie étudiante : documents')+wzb+tabsBar+pgDossiers(u,true);
+  return banner(u,tab==='etu'?'Vie étudiante':'Équipe pédagogique')+wzb+tabsBar+`<div class="card">
   <input placeholder="Rechercher un nom, un prénom, une classe, un e-mail…" data-change="ecq" value="${esc(e.q||'')}" style="margin-bottom:.6rem">
   ${tab==='etu'?`<div class="row">${sel('groupe','Classe (formation)',vals('groupe'))}${sel('annee','Année',vals('annee'))}${sel('mode','Mode de formation',vals('mode'))}${sel('sexe','Sexe',['Femme','Homme','Non renseigné'])}${sel('rel','Relevé',['Validé','En attente'])}</div>`:''}
   ${nf?`<p class="actions" style="margin-top:.6rem"><button class="btn sm sec" data-act="ecReset">Effacer les filtres (${nf})</button></p>`:''}
@@ -3763,6 +3796,27 @@ const A={
   dfReset(){ui.df={};ui.dq2='';render()},
   ecFiche(t){ui.fiche=t.dataset.id;render();window.scrollTo(0,0)},
   ecBack(){ui.fiche='';render();window.scrollTo(0,0)},
+  wzStart(){if(!WZ_DOCS(me()).length)return;ui.wz={step:1,doc:'',mode:'one',q:'',g:'',y:''};wzShow()},
+  wzDoc(t){const w=ui.wz;w.doc=t.dataset.d;w.mode='one';w.step=2;wzShow()},
+  wzMode(t){ui.wz.mode=t.dataset.m;wzShow()},
+  wzBack(){const w=ui.wz;if(w.step<=1)return closeModal();w.step--;wzShow()},
+  wzGo(){const w=ui.wz;if(!wzClass().length)return;w.step=3;wzShow()},
+  wzPick(t){const w=ui.wz,id=t.dataset.id,u=me();closeModal();
+    if(w.doc==='att')A.attest({dataset:{id}});else if(w.doc==='assid')A.assidDoc({dataset:{id}});else if(w.doc==='rel'&&u.role==='admin')A.viewRel({dataset:{id}});
+    else if(w.doc==='stage'||w.doc==='alt')A.convModal({dataset:{id,t:w.doc==='stage'?'stage':'alternance'}})},
+  wzAtt(){const ids=wzClass().filter(a=>!emisFor(a.id,'attestation',x=>x.contenu&&x.contenu.ay===curAy())).map(a=>a.id).join(',');closeModal();A.attAll({dataset:{ids}})},
+  async wzAssid(){const m=me();if(!['admin','rh','commercial','autre'].includes(m.role)||ui.attBusy)return;const L=wzClass(),du=$('#ad_du').value,au=$('#ad_au').value;
+    if(!du||!au||du>au)return toast('Choisissez une période valide.');const style=($('#ad_st')||{}).value==='detail'?'detail':'certif';
+    closeModal();ui.attBusy=true;const docs=[],skip=[];
+    for(let i=0;i<L.length;i++){const a=L[i],c=assidCalc(a.id,du,au);if(!c){skip.push(a.nom);continue}toast('Attestation '+(i+1)+' sur '+L.length+'…');
+      try{docs.push(await emitDoc({type:'assiduite',apprenant:a.id,contenu:{nom:a.nom,groupe:a.groupe||'',annee:a.annee||'',mode:a.mode||'',ay:curAy(),du,au,style,intro:attIntro(),stats:c.stats,modules:style==='detail'?c.modules:[],detail:style==='detail'?c.detail.slice(0,60):[],plus:style==='detail'?Math.max(0,c.detail.length-60):0}}))}catch(e){skip.push(a.nom)}}
+    try{if(docs.length){logAct("Attestations d'assiduité émises en lot",docs.length+' attestation(s)');await zipDocs(docs,'Assiduite_'+fslug(curAy())+'_'+docs.length+'.zip')}}catch(e){console.error(e);toast("Les attestations sont émises, mais le fichier n'a pas pu être créé : retrouvez-les dans la liste.")}
+    ui.attBusy=false;ui.msg=docs.length+" attestation(s) d'assiduité émise(s)."+(skip.length?' Ignorés (aucun appel ou erreur) : '+skip.join(', ')+'.':'');render()},
+  async wzRel(){if(me().role!=='admin'||ui.attBusy)return;const L=wzClass().filter(a=>a.valide);closeModal();ui.attBusy=true;const docs=[];let bad=0;
+    for(let i=0;i<L.length;i++){const a=L[i];toast('Relevé '+(i+1)+' sur '+L.length+'…');let d=emisFor(a.id,'releve',x=>x.contenu&&x.contenu.ay===curAy());
+      if(!d){try{d=await emitDoc({type:'releve',apprenant:a.id,contenu:relData(a.id)})}catch(e){bad++;continue}}docs.push(d)}
+    try{if(docs.length){logAct('Relevés émis en lot',docs.length+' relevé(s)');await zipDocs(docs,'Releves_'+fslug(curAy())+'_'+docs.length+'.zip')}}catch(e){console.error(e);toast("Les relevés sont émis, mais le fichier n'a pas pu être créé.")}
+    ui.attBusy=false;ui.msg=docs.length+' relevé(s) officiel(s) prêt(s)'+(bad?' ; '+bad+' échec(s)':'')+'.';render()},
   vieTab(t){ui.vie=t.dataset.t;render()},
   ecView(t){const e=ui.ec=ui.ec||{};e.view=t.dataset.v;render()},
   ecSort(t){const e=ui.ec=ui.ec||{},k=t.dataset.k;e.sort=e.sort&&e.sort.k===k?{k,d:e.sort.d==='asc'?'desc':'asc'}:{k,d:'asc'};render()},
@@ -4198,6 +4252,9 @@ document.addEventListener('change',e=>{
   else if(c==='newrole'){const g=$('#newmods');if(g)g.style.display=t.value==='formateur'?'':'none'}
   else if(c==='jdec'){const x=byId(db.users,t.dataset.id);x.decision=t.value;logAct('Décision du jury',x.nom+' : '+(DEC[t.value]||'—'));save();render()}
   else if(c==='javis'){byId(db.users,t.dataset.id).avis=t.value.trim();save()}
+  else if(c==='wzq'){ui.wz.q=t.value;wzShow()}
+  else if(c==='wzg'){ui.wz.g=t.value;ui.wz.y='';wzShow()}
+  else if(c==='wzy'){ui.wz.y=t.value;wzShow()}
   else if(c==='usearch'){ui.q=t.value;render()}
   else if(c==='eq'){ui.eq=t.value;render()}
   else if(c==='convPick'){const x=prevComp()[+t.value];if(x)CONV_KEYS.forEach(k=>{const el=document.querySelector('#mbox [name='+k+']');if(el)el.value=x[k]||''})}
