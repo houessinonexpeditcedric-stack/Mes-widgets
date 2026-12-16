@@ -852,7 +852,7 @@ async function pull(){
   ks.forEach((k,i)=>colls[k].load(res[i]));
   if(!ks.includes('log'))db.log=[];
   if(!ks.includes('codes'))db.codes=[];
-  normalize();takeSnap();lastPull=Date.now();try{await pullInbox()}catch(e){}try{await pullPres()}catch(e){}try{await pullJustifs()}catch(e){}try{await pullEmis()}catch(e){}
+  normalize();takeSnap();lastPull=Date.now();try{await pullInbox()}catch(e){}try{await pullPres()}catch(e){}try{await pullJustifs()}catch(e){}try{await pullRetours()}catch(e){}try{await pullEmis()}catch(e){}
   return{ok:1};
 }
 function resetData(){['users','modules','evals','apps','codes','archives','docs','cours','seances','log','inbox','appels','emarg','docsEmis'].forEach(k=>db[k]=[]);snap={};dirty=false}
@@ -904,7 +904,7 @@ window.addEventListener('beforeunload',e=>{if(SB&&(dirty||pushing)){e.preventDef
 
 function save(){if(SB)return markDirty();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 function normalize(){
-  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.inbox)db.inbox=[];if(!db.appels)db.appels=[];if(!db.docsEmis)db.docsEmis=[];if(!db.emarg)db.emarg=[];if(!db.justifs)db.justifs=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
+  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.retours)db.retours=[];if(!db.inbox)db.inbox=[];if(!db.appels)db.appels=[];if(!db.docsEmis)db.docsEmis=[];if(!db.emarg)db.emarg=[];if(!db.justifs)db.justifs=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
 }
 async function sbRecovery(){
   const h=location.hash;
@@ -964,7 +964,7 @@ const NAV={
   rh:[['rh-personnel','Personnel'],['rh-ecole','Vie étudiante'],['rh-equipe','Équipe pédagogique'],['rh-annuaire','Équipe administrative'],['rh-docs','Documents'],['rh-profil','Mon profil']],
   commercial:[['com-etudiants','Étudiants & inscriptions'],['com-ecole','Vie étudiante'],['com-equipe','Équipe pédagogique'],['com-annuaire','Équipe administrative'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-ecole','Vie étudiante'],['aut-equipe','Équipe pédagogique'],['aut-annuaire','Équipe administrative'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-ecole','Vie étudiante'],['adm-equipe','Équipe pédagogique'],['adm-annuaire','Équipe administrative'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-ecole','Vie étudiante'],['adm-equipe','Équipe pédagogique'],['adm-annuaire','Équipe administrative'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-qualite','Qualité'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -1032,10 +1032,10 @@ async function render(){
   const app=$('#app');
   if(route.startsWith('verifier/')){const id=route.slice(9).replace(/[^0-9a-zA-Z-]/g,'').slice(0,64);if(!ui.vf||ui.vf.id!==id){ui.vf={id,st:'load'};ui.vc=null;verifyLoad(id)}app.innerHTML=pgVerify();document.title='Vérification d\'un document — '+APP;window.scrollTo(0,0);return}
   const ANCH=['formations','espace','contact'];
-  if(['','connexion','inscription','mdp-oublie','nouveau-mdp','confidentialite',...ANCH].includes(route)){
+  if(['','connexion','inscription','mdp-oublie','nouveau-mdp','confidentialite','indicateurs',...ANCH].includes(route)){
     if(u&&['connexion','inscription','mdp-oublie'].includes(route)){return go(home(u.role))}
     if(route==='nouveau-mdp'&&!ui.recovery)return go('connexion');
-    app.innerHTML=route==='confidentialite'?pgPrivacy(u):route==='mdp-oublie'?pgForgot():route==='nouveau-mdp'?pgNewPwd():route==='connexion'||(route==='inscription'&&isFirst())?pgLogin():route==='inscription'?pgSignup():pgHome(u);
+    app.innerHTML=route==='confidentialite'?pgPrivacy(u):route==='indicateurs'?pgIndicateurs(u):route==='mdp-oublie'?pgForgot():route==='nouveau-mdp'?pgNewPwd():route==='connexion'||(route==='inscription'&&isFirst())?pgLogin():route==='inscription'?pgSignup():pgHome(u);
     if(ANCH.includes(route))setTimeout(()=>document.getElementById(route)?.scrollIntoView({behavior:'smooth',block:'start'}),30);
     else window.scrollTo(0,0);
     return;
@@ -1047,7 +1047,7 @@ async function render(){
   const pages={'app-tableau':pgDash,'app-vie':pgVie,'app-profil':pgProfile,
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'adm-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
-  pages['adm-journal']=pgJournal;pages['adm-justifs']=pgJustifs;pages['adm-dossiers']=pages['com-dossiers']=pgDossiers;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
+  pages['adm-journal']=pgJournal;pages['adm-qualite']=pgQualite;pages['adm-justifs']=pgJustifs;pages['adm-dossiers']=pages['com-dossiers']=pgDossiers;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib;pages[x+'-ecole']=pgEcole;pages[x+'-equipe']=pgEquipe});['rh','com','aut'].forEach(x=>{pages[x+'-attestations']=pgAtt;pages[x+'-signature']=pgSign});['app','for','adm','rh','com','aut'].forEach(x=>{pages[x+'-planning']=pgPlanning;pages[x+'-messages']=pgMessages});['app','for','adm'].forEach(x=>pages[x+'-presence']=pgPresence);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;ui.res=undefined;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
@@ -1148,7 +1148,7 @@ function pgHome(u){
   <section class="hp-band"><div class="h-in"><h2>Prêt à consulter votre espace ?</h2><p>${u?'Retrouvez vos résultats et vos documents.':'Connectez-vous, ou créez votre compte avec le code remis par l\'école.'}</p><a class="btn cta" href="${go2}">${u?'Accéder à mon espace':'Se connecter'}</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}${(liv)?`<a class="btn h-ghost" href="${esc(liv)}" target="_blank" rel="noopener">Livret d'accueil</a>`:''}</div></section>
   <footer class="h-foot" id="contact"><div class="h-in h-fg"><div><div class="brand">${logo()}<span>${APP}</span></div><p class="op">${esc(s.slogan||'')}</p></div>
    <div><h3>Nous contacter</h3><p><span class="fi">${ico('pin',16)}</span>${esc(s.adresse)}</p><p><span class="fi">${ico('phone',16)}</span><a href="tel:${esc((s.tel||'').replace(/\s/g,''))}">${esc(s.tel)}</a></p><p><span class="fi">${ico('mail',16)}</span><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p></div>
-   <div><h3>Liens utiles</h3>${site?`<p><a href="${esc(site)}" rel="noopener">Site de l'école</a></p>`:''}${liv?`<p><a href="${esc(liv)}" target="_blank" rel="noopener">Livret d'accueil</a></p>`:''}<p><a href="${go2}">${u?'Mon espace':'Se connecter'}</a></p>${u?'':'<p><a href="#inscription">Créer un compte</a></p>'}<p><a href="#confidentialite">Confidentialité et données personnelles</a></p></div></div>
+   <div><h3>Liens utiles</h3>${site?`<p><a href="${esc(site)}" rel="noopener">Site de l'école</a></p>`:''}${liv?`<p><a href="${esc(liv)}" target="_blank" rel="noopener">Livret d'accueil</a></p>`:''}<p><a href="${go2}">${u?'Mon espace':'Se connecter'}</a></p>${u?'':'<p><a href="#inscription">Créer un compte</a></p>'}<p><a href="#indicateurs">Indicateurs de résultats</a></p><p><a href="#confidentialite">Confidentialité et données personnelles</a></p></div></div>
    <div class="h-in h-legal">${s.mentions?`<p>${esc(s.mentions)}</p>`:''}<p>© ${new Date().getFullYear()} ${esc(s.nom)} — ${APP}, espace en ligne de l'école</p></div></footer>`;
 }
 function pgPrivacy(u){
@@ -1290,9 +1290,9 @@ function pgDash(u){
 }
 /* ===== Ma vie étudiante : notes, relevé et documents de l'étudiant sur une seule page ===== */
 function pgVie(u){
-  const t=['notes','releve','docs'].includes(ui.vie)?ui.vie:'notes',g=general(u.id);
-  const tabs=[['notes','Mes notes'],['releve','Mon relevé'],['docs','Mes documents']];
-  const sub=(t==='notes'?pgMyNotes(u):t==='releve'?pgMyReleve(u):pgDocs(u)).replace(/^\s*<h1>[\s\S]*?<\/h1>/,'');
+  const t=['notes','releve','docs','avis'].includes(ui.vie)?ui.vie:'notes',g=general(u.id);
+  const tabs=[['notes','Mes notes'],['releve','Mon relevé'],['docs','Mes documents'],['avis','Mon avis · Réclamation']];
+  const sub=(t==='notes'?pgMyNotes(u):t==='releve'?pgMyReleve(u):t==='avis'?pgAvis(u):pgDocs(u)).replace(/^\s*<h1>[\s\S]*?<\/h1>/,'');
   return `<h1>Ma vie étudiante</h1><p class="muted">${esc(u.groupe||'')} ${esc(u.annee||'')}${g==null?'':' · Moyenne à ce jour : <b>'+fmtN(g)+' / 20</b>'} · Relevé : ${u.valide?'validé par l\'établissement':'en attente de validation'}</p>
   <div class="actions noprint" style="margin:.6rem 0">${tabs.map(x=>`<button class="btn ${x[0]===t?'':'sec'}" data-act="vieTab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>`+sub;
 }
@@ -2806,6 +2806,11 @@ async function presMark(a,uid,retard){
 const MOTIFS=['Maladie','Rendez-vous médical','Transport (grève, panne)','Convocation officielle','Raison familiale','Entreprise / stage','Autre'];
 const justifOf=(appelId,uid)=>(db.justifs||[]).find(j=>j.appel_id===appelId&&j.user_id===uid);
 const justifOk=(appelId,uid)=>{const j=justifOf(appelId,uid);return !!j&&j.statut==='accepte'};
+async function pullRetours(){
+  if(!SB||!tok)return;
+  try{db.retours=await restAll('retours','select=id,user_id,user_nom,type,module_id,note,texte,statut,reponse,traite_par_nom,created_at,traite_at&order=created_at.desc')}
+  catch(e){db.retours=db.retours||[]}
+}
 async function pullJustifs(){
   if(!SB||!tok)return;
   try{db.justifs=await restAll('justifs','select=id,user_id,user_nom,appel_id,date,module_id,motif,commentaire,file_name,file_type,statut,reponse,decide_par_nom,created_at,decided_at&order=created_at.desc');ui.justOff=false}
@@ -3102,6 +3107,61 @@ function wzHtml(){
 const wzShow=()=>openModal(wzHtml());
 async function zipDocs(docs,name){const files=[];for(let i=0;i<docs.length;i++){toast('PDF '+(i+1)+' sur '+docs.length+'…');const j=emisJob(docs[i]);files.push({name:j.name,blob:await makePdf(j.title,j.draw,j.opt)})}
   await saveFile(files.length===1?files[0].blob:await zipFiles(files),files.length===1?files[0].name:name)}
+/* ===== Qualité (Qualiopi) : avis des étudiants, réclamations, indicateurs publics ===== */
+const STARS=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const satStats=()=>{const l=(db.retours||[]).filter(r=>r.type==='avis'&&r.note>0),n=l.length;return{n,moy:n?l.reduce((a,r)=>a+r.note,0)/n:null,pct:n?Math.round(l.filter(r=>r.note>=4).length/n*100):null,l}};
+async function sendRetour(rec){const u=me();
+  try{
+    if(SB){await rpc('submit_retour',{p_type:rec.type,p_module:rec.module_id||null,p_note:rec.note||null,p_texte:rec.texte||''});await pullRetours()}
+    else{db.retours=db.retours||[];const ex=rec.type==='avis'&&db.retours.find(r=>r.user_id===u.id&&r.type==='avis'&&(r.module_id||'')===(rec.module_id||''));
+      if(ex)Object.assign(ex,{note:rec.note,texte:rec.texte,created_at:new Date().toISOString()});
+      else db.retours.push({id:uid(),user_id:u.id,user_nom:u.nom,type:rec.type,module_id:rec.module_id||'',note:rec.note||null,texte:rec.texte||'',statut:'recu',reponse:'',created_at:new Date().toISOString()});
+      save()}
+    toast(rec.type==='avis'?'Merci, votre avis est enregistré':'Votre réclamation est envoyée à la Direction');render();return true
+  }catch(e){toast(e.msg||e.message||'Envoi impossible');return false}
+}
+function pgAvis(u){
+  const mine=(db.retours||[]).filter(r=>r.user_id===u.id).sort((a,b)=>a.created_at<b.created_at?1:-1),av=mine.filter(r=>r.type==='avis'),rc=mine.filter(r=>r.type==='reclamation'),mods=db.modules.filter(m=>applies(m,u));
+  const nm=id=>id?(byId(db.modules,id)||{}).nom||'Matière':"L'école en général",lab={5:'très satisfait(e)',4:'satisfait(e)',3:'moyen',2:'peu satisfait(e)',1:'pas satisfait(e)'};
+  return `<div class="card"><h2>Donner mon avis</h2><p class="muted">Votre avis aide l'école à s'améliorer. Vous pouvez le modifier quand vous voulez : un seul avis est gardé par matière.</p>
+  <form data-form="retourAvis"><div class="row"><div><label for="ra_m">Sur quoi ?</label><select id="ra_m" name="mod"><option value="">L'école en général</option>${mods.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join('')}</select></div><div><label for="ra_n">Votre note</label><select id="ra_n" name="note">${[5,4,3,2,1].map(n=>`<option value="${n}">${n} sur 5 — ${lab[n]}</option>`).join('')}</select></div></div>
+  <label for="ra_t">Un commentaire (facultatif)</label><textarea id="ra_t" name="txt" rows="3" maxlength="1000"></textarea><p class="actions"><button class="btn">Envoyer mon avis</button></p></form>
+  ${av.length?`<h3>Mes avis</h3><div class="tw"><table class="vt"><tr><th>Sur</th><th>Note</th><th>Commentaire</th><th>Date</th></tr>${av.map(r=>`<tr><td>${esc(nm(r.module_id))}</td><td>${STARS(r.note)}</td><td>${esc(r.texte||'—')}</td><td>${esc(fmtIso(r.created_at))}</td></tr>`).join('')}</table></div>`:''}</div>
+  <div class="card"><h2>Faire une réclamation</h2><p class="muted">Un problème ? Expliquez-le simplement. La Direction vous répondra ici.</p>
+  <form data-form="retourRec"><label for="rr_t">Votre réclamation</label><textarea id="rr_t" name="txt" rows="4" maxlength="1000" required></textarea><p class="actions"><button class="btn">Envoyer la réclamation</button></p></form>
+  ${rc.length?`<h3>Mes réclamations</h3>${rc.map(r=>`<div class="card" style="margin:.5rem 0"><p><span class="tag ${r.statut==='traite'?'valide':'en_attente'}">${r.statut==='traite'?'Traitée':'Reçue'}</span> <small class="muted">${esc(fmtIso(r.created_at))}</small></p><p>${esc(r.texte)}</p>${r.reponse?`<p><b>Réponse de la Direction :</b> ${esc(r.reponse)}</p>`:''}</div>`).join('')}`:''}</div>`;
+}
+function pgQualite(u){
+  if(u.role!=='admin')return banner(u,'Qualité')+'<div class="card muted">Page réservée à la Direction.</div>';
+  const ss=satStats(),rc=(db.retours||[]).filter(r=>r.type==='reclamation').sort((a,b)=>a.statut===b.statut?(a.created_at<b.created_at?1:-1):a.statut==='recu'?-1:1),I=S().indic||{},nm=id=>id?(byId(db.modules,id)||{}).nom||'Matière supprimée':"L'école en général";
+  const byMod={};ss.l.forEach(r=>{const k=r.module_id||'';(byMod[k]=byMod[k]||[]).push(r.note)});
+  const preuves=[['1. Information du public','Page d\'accueil (formations, contacts), page publique « Indicateurs de résultats », livret d\'accueil.','Oui'],
+   ['2. Objectifs et adaptation des prestations','Modules avec coefficients, cours et ressources déposés par les enseignants.','Oui'],
+   ['3. Accueil, suivi et évaluation des étudiants','Notes, relevés, présences et justificatifs, attestations, conventions et contrats, messagerie.','Oui'],
+   ['4. Moyens à disposition','Emploi du temps, cours en ligne, annuaire des équipes pédagogique et administrative.','Oui'],
+   ['5. Compétences des intervenants','Fiche de chaque enseignant (fonction, matières). Les diplômes et CV sont à conserver par l\'école.','Partielle'],
+   ['6. Environnement professionnel','Conventions de stage, contrats d\'alternance, entreprises d\'accueil. La veille et les partenariats sont à tenir par l\'école.','Partielle'],
+   ['7. Avis et réclamations','Avis des étudiants, registre des réclamations avec réponse, historique des actions (cette page).','Oui']];
+  return banner(u,'Qualité')+`${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
+  <div class="card"><h2>Réclamations <small class="muted">${rc.filter(r=>r.statut==='recu').length} à traiter sur ${rc.length}</small></h2>${rc.length?`<div class="tw"><table class="vt"><tr><th>Date</th><th>Étudiant</th><th>Réclamation</th><th>État</th><th></th></tr>${rc.map(r=>`<tr><td>${esc(fmtIso(r.created_at))}</td><td>${esc(r.user_nom||'')}</td><td>${esc(r.texte)}${r.reponse?`<br><small class="muted">Réponse : ${esc(r.reponse)}</small>`:''}</td><td><span class="tag ${r.statut==='traite'?'valide':'en_attente'}">${r.statut==='traite'?'Traitée':'Reçue'}</span></td><td><button class="btn sm ${r.statut==='recu'?'':'sec'}" data-act="retourOpen" data-id="${esc(r.id)}">${r.statut==='recu'?'Répondre':'Voir'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">Aucune réclamation pour le moment.</p>'}</div>
+  <div class="card"><h2>Avis des étudiants</h2>${ss.n?`<p><b>${ss.n}</b> avis · note moyenne <b>${fmtN(ss.moy)} / 5</b> · <b>${ss.pct} %</b> de satisfaits (4 ou 5 sur 5)</p><div class="tw"><table class="vt"><tr><th>Sur</th><th>Avis</th><th>Moyenne</th></tr>${Object.keys(byMod).map(k=>`<tr><td>${esc(nm(k))}</td><td class="n">${byMod[k].length}</td><td class="n">${fmtN(byMod[k].reduce((a,b)=>a+b,0)/byMod[k].length)} / 5</td></tr>`).join('')}</table></div>
+  ${ss.l.filter(r=>r.texte).slice(0,8).map(r=>`<p style="margin:.4rem 0">« ${esc(r.texte)} » <small class="muted">— ${esc(nm(r.module_id))}, ${STARS(r.note)} (anonyme)</small></p>`).join('')}`:'<p class="muted">Aucun avis pour le moment. Les étudiants le donnent depuis « Ma vie étudiante » › « Mon avis · Réclamation ».</p>'}</div>
+  <div class="card"><h2>Page publique « Indicateurs de résultats »</h2><p class="muted">Qualiopi demande que le public puisse consulter vos résultats. Remplissez ce que vous savez : le taux de satisfaction est repris des avis ci-dessus. Les cases vides ne sont pas affichées.</p>
+  <form data-form="indicSave"><div class="row"><div><label>Année concernée</label><input name="ay" value="${esc(I.ay||curAy())}"></div><div><label>Taux de réussite aux examens (%)</label><input name="reussite" inputmode="numeric" value="${esc(I.reussite||'')}"></div><div><label>Taux d'insertion ou poursuite d'études (%)</label><input name="insertion" inputmode="numeric" value="${esc(I.insertion||'')}"></div><div><label>Nombre d'étudiants formés</label><input name="effectif" inputmode="numeric" value="${esc(I.effectif||'')}"></div></div>
+  <div class="row"><div><label>Référent handicap (nom, contact)</label><input name="handicap" value="${esc(I.handicap||'')}"></div><div><label>Référent réclamations (nom, contact)</label><input name="reclam" value="${esc(I.reclam||'')}"></div></div>
+  <p class="actions"><button class="btn">Enregistrer et publier</button><a class="btn sec" href="#indicateurs" target="_blank" rel="noopener">Voir la page publique</a></p></form></div>
+  <div class="card"><h2>Preuves pour Qualiopi</h2><p class="muted">Ce que le site apporte pour chacun des 7 critères du référentiel. Ce tableau aide à préparer l'audit : il ne remplace pas les procédures et documents de l'école. Vérifiez la version du référentiel en vigueur auprès de votre certificateur.</p>
+  <div class="tw"><table class="vt"><tr><th>Critère</th><th>Ce que le site apporte</th><th>Couverture</th></tr>${preuves.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td><span class="tag ${x[2]==='Oui'?'valide':'en_attente'}">${x[2]}</span></td></tr>`).join('')}</table></div></div>`;
+}
+function pgIndicateurs(u){
+  const s=S(),I=s.indic||{},has=v=>v!==undefined&&v!==null&&String(v).trim()!=='',back=u?home(u.role):'';
+  const cell=(n,t)=>`<div class="card" style="text-align:center;margin:0"><div style="font-size:2rem;font-weight:800;color:var(--p)">${esc(n)}</div><div class="muted">${esc(t)}</div></div>`;
+  const cells=[has(I.effectif)&&cell(I.effectif,'étudiants formés'),has(I.reussite)&&cell(I.reussite+' %','de réussite aux examens'),has(I.insertion)&&cell(I.insertion+' %',"d'insertion ou de poursuite d'études"),I.sat&&I.sat.n>0&&cell(I.sat.pct+' %','de satisfaction ('+I.sat.n+' avis)')].filter(Boolean);
+  return `${brandTop()}<div class="auth" style="align-items:flex-start"><div class="card" style="max-width:780px;width:100%;line-height:1.6"><p><a href="#${back}">← Retour</a></p><h1>Indicateurs de résultats</h1><p class="muted">${esc(s.nom||'')}${I.ay?' · année '+esc(I.ay):''}</p>
+  ${cells.length?`<div class="grid" style="margin:1rem 0">${cells.join('')}</div>`:'<p class="muted">Les indicateurs de résultats seront publiés prochainement.</p>'}
+  ${has(I.handicap)?`<h2>Accueil des personnes en situation de handicap</h2><p>Référent : ${esc(I.handicap)}</p>`:''}${has(I.reclam)?`<h2>Une réclamation ?</h2><p>Référent : ${esc(I.reclam)}. Les étudiants peuvent aussi écrire leur réclamation depuis leur espace.</p>`:''}
+  ${I.maj?`<p class="muted" style="font-size:.85rem">Dernière mise à jour : ${esc(fmtIso(I.maj))}</p>`:''}</div></div>`;
+}
 function pgFiche(u,id){
   const x=byId(db.users,id);
   const back=`<p class="actions noprint"><button class="btn sec" data-act="ecBack">← Retour à la liste</button></p>`;
@@ -3463,7 +3523,7 @@ function taskCounts(u){
   const today=isoD(new Date()),pend=(db.users||[]).filter(x=>x.statut==='en_attente');
   const sign=(db.docs||[]).filter(d=>isDos(d)&&d.statut==='À signer').length;
   if(u.role==='admin'){add('adm-utilisateurs',pend.length,'inscription(s) à traiter');add('adm-utilisateurs',sign,'document(s) à signer');
-    add('adm-validation',apprenants().filter(a=>!a.valide&&general(a.id)!=null).length,'relevé(s) à valider');add('adm-justifs',(db.justifs||[]).filter(j=>j.statut==='attente').length,"justificatif(s) d'absence à examiner")}
+    add('adm-validation',apprenants().filter(a=>!a.valide&&general(a.id)!=null).length,'relevé(s) à valider');add('adm-justifs',(db.justifs||[]).filter(j=>j.statut==='attente').length,"justificatif(s) d'absence à examiner");add('adm-qualite',(db.retours||[]).filter(r=>r.type==='reclamation'&&r.statut==='recu').length,'réclamation(s) à traiter')}
   else if(u.role==='rh')add('rh-personnel',pend.filter(x=>canManage(u,x.demande||x.role)).length,'demande(s) du personnel');
   else if(u.role==='commercial'){add('com-etudiants',pend.filter(x=>canManage(u,x.demande||x.role)).length,'inscription(s) à traiter');add('com-etudiants',sign,'document(s) à signer')}
   else if(u.role==='formateur'){const ids=myMods(u).map(m=>m.id);add('for-saisie',db.evals.filter(e=>inCur(e)&&e.pub===false&&ids.includes(e.moduleId)).length,'note(s) en brouillon à publier');add('for-presence',presTodo(u),'signature(s) de présence à faire')}
@@ -3817,6 +3877,8 @@ const A={
       if(!d){try{d=await emitDoc({type:'releve',apprenant:a.id,contenu:relData(a.id)})}catch(e){bad++;continue}}docs.push(d)}
     try{if(docs.length){logAct('Relevés émis en lot',docs.length+' relevé(s)');await zipDocs(docs,'Releves_'+fslug(curAy())+'_'+docs.length+'.zip')}}catch(e){console.error(e);toast("Les relevés sont émis, mais le fichier n'a pas pu être créé.")}
     ui.attBusy=false;ui.msg=docs.length+' relevé(s) officiel(s) prêt(s)'+(bad?' ; '+bad+' échec(s)':'')+'.';render()},
+  retourOpen(t){if(me().role!=='admin')return;const r=(db.retours||[]).find(x=>x.id===t.dataset.id);if(!r)return;
+    openModal(`<h2>Réclamation de ${esc(r.user_nom||'')}</h2><p class="muted">${esc(fmtIso(r.created_at))}</p><p>${esc(r.texte)}</p><form data-form="retourReply" data-id="${esc(r.id)}"><label for="rp_t">Votre réponse</label><textarea id="rp_t" name="rep" rows="4" maxlength="1000" ${r.statut==='traite'?'':'required'}>${esc(r.reponse||'')}</textarea><p class="actions"><button class="btn">${r.statut==='traite'?'Modifier la réponse':'Répondre et marquer traitée'}</button><button type="button" class="btn sec" data-act="close">Fermer</button></p></form>`)},
   vieTab(t){ui.vie=t.dataset.t;render()},
   ecView(t){const e=ui.ec=ui.ec||{};e.view=t.dataset.v;render()},
   ecSort(t){const e=ui.ec=ui.ec||{},k=t.dataset.k;e.sort=e.sort&&e.sort.k===k?{k,d:e.sort.d==='asc'?'desc':'asc'}:{k,d:'asc'};render()},
@@ -4507,6 +4569,16 @@ const F={
     try{await sbRaw('/auth/v1/user',{method:'PUT',body:{password:f.pwd.value}})}catch(e){ui.err=e.msg;return render()}
     setTok(null);setS(null);ui.recovery=false;ui.err='';ui.msg='Mot de passe modifié : vous pouvez vous connecter.';ui.keep=true;go('connexion');
   },
+  async retourAvis(f){const ok=await sendRetour({type:'avis',module_id:f.mod.value,note:+f.note.value,texte:f.txt.value.trim()});if(ok)ui.vie='avis'},
+  async retourRec(f){if(!f.txt.value.trim())return toast('Expliquez votre réclamation.');const ok=await sendRetour({type:'reclamation',texte:f.txt.value.trim()});if(ok)ui.vie='avis'},
+  async retourReply(f){if(me().role!=='admin')return;const id=f.dataset.id,rep=f.rep.value.trim();
+    try{if(SB){await rpc('traiter_retour',{p_id:id,p_reponse:rep});await pullRetours()}
+      else{const r=(db.retours||[]).find(x=>x.id===id);if(!r)return;Object.assign(r,{statut:'traite',reponse:rep,traite_par_nom:me().nom,traite_at:new Date().toISOString()});save()}
+      logAct('Réclamation traitée',(byId(db.users,((db.retours||[]).find(x=>x.id===id)||{}).user_id)||{}).nom||'');closeModal();ui.msg='Réponse enregistrée : l\'étudiant la voit dans son espace.';render()}
+    catch(e){toast(e.msg||e.message||'Enregistrement impossible')}},
+  indicSave(f){if(me().role!=='admin')return;const v=n=>f[n].value.trim(),ss=satStats(),num=x=>x.replace(/[^0-9.,]/g,'').replace(',','.');
+    S().indic={ay:v('ay'),reussite:num(v('reussite')),insertion:num(v('insertion')),effectif:num(v('effectif')),handicap:v('handicap'),reclam:v('reclam'),sat:ss.n?{pct:ss.pct,n:ss.n}:null,maj:new Date().toISOString()};
+    save();logAct('Indicateurs de résultats publiés','');ui.msg='Indicateurs enregistrés : ils sont visibles sur la page publique.';render()},
   async resetPwd(f){
     const x=byId(db.users,f.dataset.id);if(!x||!canManage(me(),x.role))return;const pw=f.pw.value;{const pe=pwError(pw,f);if(pe){toast(pe);return}}
     if(SB){try{await rpc('admin_set_password',{p_user:x.id,p_password:pw})}catch(e){toast(e.msg);return}}else{x.pwd=await hash(pw);save()}
