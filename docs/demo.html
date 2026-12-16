@@ -960,11 +960,11 @@ function classAvg(mid,aids){
 /* ========== Navigation ========== */
 const NAV={
   apprenant:[['app-tableau','Tableau de bord'],['app-notes','Mes notes'],['app-cours','Mes cours'],['app-planning','Emploi du temps'],['app-presence','Présence'],['app-releve','Mon relevé'],['app-documents','Mes documents'],['app-profil','Mon profil']],
-  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-planning','Mon emploi du temps'],['for-presence','Présences'],['for-ecole','Étudiants & enseignants'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
-  rh:[['rh-personnel','Personnel'],['rh-attestations','Attestations'],['rh-ecole','Étudiants & enseignants'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
-  commercial:[['com-etudiants','Étudiants & inscriptions'],['com-dossiers','Tous les dossiers'],['com-attestations','Attestations'],['com-ecole','Étudiants & enseignants'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
-  autre:[['aut-accueil','Accueil'],['aut-attestations','Attestations'],['aut-ecole','Étudiants & enseignants'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-dossiers','Tous les dossiers'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-ecole','Étudiants & enseignants'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
+  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-planning','Mon emploi du temps'],['for-presence','Présences'],['for-ecole','Vie étudiante'],['for-annuaire','Annuaire'],['for-docs','Documents'],['for-profil','Mon profil']],
+  rh:[['rh-personnel','Personnel'],['rh-attestations','Attestations'],['rh-ecole','Vie étudiante'],['rh-annuaire','Annuaire'],['rh-docs','Documents'],['rh-profil','Mon profil']],
+  commercial:[['com-etudiants','Étudiants & inscriptions'],['com-dossiers','Tous les dossiers'],['com-attestations','Attestations'],['com-ecole','Vie étudiante'],['com-annuaire','Annuaire'],['com-docs','Documents'],['com-profil','Mon profil']],
+  autre:[['aut-accueil','Accueil'],['aut-attestations','Attestations'],['aut-ecole','Vie étudiante'],['aut-annuaire','Annuaire'],['aut-docs','Documents'],['aut-profil','Mon profil']],
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-dossiers','Tous les dossiers'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-ecole','Vie étudiante'],['adm-annuaire','Annuaire'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -1061,7 +1061,7 @@ async function render(){
   navGlass();
   const nv=document.querySelector('.side nav');if(nv){nv.scrollTop=navTop;const on=nv.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),q=nv.getBoundingClientRect();if(r.bottom>q.bottom||r.top<q.top)nv.scrollTop+=r.top-q.top-(q.height-r.height)/2}}
 }
-window.addEventListener('hashchange',()=>{ui.open=false;if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
+window.addEventListener('hashchange',()=>{ui.open=false;if(ui.ec)ui.ec.fiche='';if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
 
 /* ========== Pages publiques ========== */
 const ICO={
@@ -3052,15 +3052,48 @@ function ecRows(){
   l.sort((x,y)=>d*String(x[k]||'').localeCompare(String(y[k]||''),'fr',{numeric:true,sensitivity:'base'})||String(x.nom).localeCompare(String(y.nom),'fr')||String(x.prenom).localeCompare(String(y.prenom),'fr'));
   return{tab,l};
 }
+/* ===== Fiche d'une personne : tout ce que l'on sait sur un étudiant ou un enseignant, au même endroit ===== */
+function pgFiche(u,id){
+  const x=byId(db.users,id);
+  const back=`<p class="actions noprint"><button class="btn sec" data-act="ecBack">← Retour à la liste</button></p>`;
+  if(!x)return banner(u,'Fiche')+back+'<div class="card muted">Personne introuvable.</div>';
+  const adm=u.role==='admin',stu=x.role==='apprenant',tch=x.role==='formateur',doc=['admin','rh','commercial','autre'].includes(u.role);
+  const kv=(k,v)=>v?`<tr><th style="width:11rem;text-align:left">${esc(k)}</th><td>${esc(v)}</td></tr>`:'';
+  const st={actif:'Actif',inactif:'Inactif'};
+  let h=banner(u,stu?'Fiche étudiant':tch?'Fiche enseignant':'Fiche du personnel')+back;
+  h+=`<div class="card"><div style="display:flex;gap:.8rem;align-items:center;margin-bottom:.6rem">${avatar(x)}<div><h2 style="margin:0">${esc(x.nom)}</h2><span class="muted">${stu?esc([x.groupe,x.annee,x.mode].filter(Boolean).join(' · ')):esc([ROLES[x.role],x.fonction,x.service].filter(Boolean).join(' · '))}</span></div></div>
+  <div class="tw"><table class="vt">${kv('E-mail',x.email)}${kv('Téléphone',x.tel)}${stu?kv('Date de naissance',x.naissance?fmtDate(x.naissance):''):''}${kv('Sexe',x.sexe)}${kv('Adresse',x.adr)}${kv('Statut',st[x.statut]||x.statut)}</table></div>
+  <p class="actions" style="margin-top:.6rem">${stu&&canDos(u)?`<button class="btn sm sec" data-act="dossier" data-id="${esc(x.id)}">Ouvrir le dossier (ajouter un fichier)</button>`:''}${stu&&doc&&x.statut==='actif'?`<button class="btn sm sec" data-act="attest" data-id="${esc(x.id)}">Émettre une attestation</button>`:''}${stu&&adm?`<button class="btn sm sec" data-act="ecRel" data-id="${esc(x.id)}">Relevé de notes (PDF)</button>`:''}</p></div>`;
+  if(stu&&(adm||u.role==='formateur')){
+    const ma=moduleAvgs(x.id).filter(r=>adm||r.m.formateurId===u.id),g=adm?general(x.id):null;
+    h+=`<div class="card"><h2>Notes ${adm?'':'<small class="muted">(vos matières)</small>'}</h2>${adm?`<p>Moyenne générale à ce jour : <b>${g==null?'—':fmtN(g)+' / 20'}</b> · Relevé : <span class="tag ${x.valide?'valide':'en_attente'}">${x.valide?'Validé':'En attente'}</span></p>`:''}
+    <div class="tw"><table class="vt"><tr><th>Matière</th><th>Coef.</th><th>Notes</th><th>Moyenne</th><th></th></tr>${ma.map(r=>`<tr><td>${esc(r.m.nom)}</td><td class="n">${fmtN(r.m.coef)}</td><td class="n">${r.n}</td><td class="n">${r.avg==null?'—':fmtN(r.avg)}</td><td>${r.n?`<button class="btn sm sec" data-act="relMat" data-aid="${esc(x.id)}" data-mid="${esc(r.m.id)}">Relevé PDF</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Aucune matière.</td></tr>'}</table></div></div>`;
+    const as=assidOf(x.id),nj=(db.justifs||[]).filter(j=>j.user_id===x.id&&j.statut==='attente').length;
+    h+=`<div class="card"><h2>Assiduité</h2><p>${as?esc(assidTxt(as)):'Aucun appel de présence enregistré pour cette année.'}</p>${nj?`<p><span class="tag en_attente">${nj} justificatif(s) en attente d'examen</span></p>`:''}</div>`;
+  }
+  if(stu&&(doc||u.role==='apprenant')){
+    const ds=(db.docsEmis||[]).filter(d=>d.apprenant_id===x.id&&(adm||d.emis_par===u.id)).sort((a,b)=>a.emis_at<b.emis_at?1:-1);
+    h+=`<div class="card"><h2>Attestations et relevés émis</h2>${emisTable(ds,false,adm)}</div>`;
+  }
+  if(stu&&canDos(u)){
+    h+=`<div class="card"><h2>Dossier : conventions, contrats et autres pièces</h2>${dosTable(x.id,false)}</div>`;
+  }
+  if(tch){
+    const ms=db.modules.filter(m=>m.formateurId===x.id);
+    h+=`<div class="card"><h2>Matières enseignées</h2><div class="tw"><table class="vt"><tr><th>Matière</th><th>Classes</th><th>Année</th></tr>${ms.map(m=>`<tr><td>${esc(m.nom)}</td><td>${esc(mForms(m).join(', ')||'—')}</td><td>${esc(m.annee||'—')}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">Aucune matière attribuée.</td></tr>'}</table></div></div>`;
+  }
+  return h;
+}
 function pgEcole(u){
+  if(ui.ec&&ui.ec.fiche)return pgFiche(u,ui.ec.fiche);
   const e=ui.ec=ui.ec||{tab:'etu',f:{},q:'',sort:{k:'nom',d:'asc'}},{tab,l}=ecRows(),F=e.f||{},adm=u.role==='admin',cols=EC_COLS[tab];
   const all=tab==='etu'?apprenants():db.users.filter(x=>x.role==='formateur'&&x.statut==='actif');
   const vals=k=>[...new Set(apprenants().map(a=>a[k]).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr'));
   const sel=(k,lab,list)=>`<div><label>${lab}</label><select data-change="ecf" data-k="${k}"><option value="">Tous</option>${list.map(v=>`<option ${F[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
   const nf=Object.values(F).filter(Boolean).length+(e.q?1:0),s=e.sort||{};
   const th=cols.map(([k,t])=>`<th><button type="button" class="btn sm sec" style="padding:.15rem .5rem;font-weight:700" data-act="ecSort" data-k="${k}">${esc(t)}${s.k===k?(s.d==='desc'?' ▼':' ▲'):''}</button></th>`).join('');
-  const body=l.map(r=>`<tr>${cols.map(([k])=>`<td>${k==='nom'?'<b>'+esc(r[k])+'</b>':k==='rel'?`<span class="tag ${r[k]==='Validé'?'valide':'en_attente'}">${esc(r[k])}</span>`:esc(r[k]||'—')}</td>`).join('')}${adm&&tab==='etu'?`<td><button class="btn sm sec" data-act="ecRel" data-id="${esc(r.u.id)}">Relevé PDF</button></td>`:''}</tr>`).join('');
-  return banner(u,"Étudiants et enseignants de l'école")+`<div class="card"><div class="actions" style="margin-bottom:.6rem"><button class="btn ${tab==='etu'?'':'sec'}" data-act="ecTab" data-t="etu">Étudiants (${apprenants().length})</button><button class="btn ${tab==='ens'?'':'sec'}" data-act="ecTab" data-t="ens">Enseignants (${db.users.filter(x=>x.role==='formateur'&&x.statut==='actif').length})</button></div>
+  const body=l.map(r=>`<tr>${cols.map(([k])=>`<td>${k==='nom'?'<b>'+esc(r[k])+'</b>':k==='rel'?`<span class="tag ${r[k]==='Validé'?'valide':'en_attente'}">${esc(r[k])}</span>`:esc(r[k]||'—')}</td>`).join('')}<td class="actions"><button class="btn sm" data-act="ecFiche" data-id="${esc(r.u.id)}">Fiche</button>${adm&&tab==='etu'?`<button class="btn sm sec" data-act="ecRel" data-id="${esc(r.u.id)}">Relevé PDF</button>`:''}</td></tr>`).join('');
+  return banner(u,"Vie étudiante : étudiants et enseignants")+`<div class="card"><div class="actions" style="margin-bottom:.6rem"><button class="btn ${tab==='etu'?'':'sec'}" data-act="ecTab" data-t="etu">Étudiants (${apprenants().length})</button><button class="btn ${tab==='ens'?'':'sec'}" data-act="ecTab" data-t="ens">Enseignants (${db.users.filter(x=>x.role==='formateur'&&x.statut==='actif').length})</button></div>
   <input placeholder="Rechercher un nom, un prénom, une classe, un e-mail…" data-change="ecq" value="${esc(e.q||'')}" style="margin-bottom:.6rem">
   ${tab==='etu'?`<div class="row">${sel('groupe','Classe (formation)',vals('groupe'))}${sel('annee','Année',vals('annee'))}${sel('mode','Mode de formation',vals('mode'))}${sel('sexe','Sexe',['Femme','Homme','Non renseigné'])}${sel('rel','Relevé',['Validé','En attente'])}</div>`:''}
   ${nf?`<p class="actions" style="margin-top:.6rem"><button class="btn sm sec" data-act="ecReset">Effacer les filtres (${nf})</button></p>`:''}
@@ -3068,7 +3101,7 @@ function pgEcole(u){
   ${adm&&tab==='etu'?`<div class="card"><h2>Relevés de notes</h2><p class="muted">Réservé à l'administration. Vous obtenez un dossier ZIP avec le relevé de chacun des <b>${l.length} étudiant(s)</b> de la liste affichée, en un PDF par étudiant. Ce sont des relevés intermédiaires ; les relevés définitifs s'émettent depuis « Validation ».</p><p class="actions"><button class="btn" data-act="ecRels" ${l.length?'':'disabled'}>Télécharger les ${l.length} relevé(s) (ZIP)</button><button class="btn sec" data-act="ecCsv" ${l.length?'':'disabled'}>Exporter la liste (Excel)</button></p>
   <h3 style="margin-top:1rem">Relevé d'une seule matière</h3><p class="muted">Un dossier ZIP avec un PDF par étudiant de la liste affichée qui a des notes dans la matière choisie.</p><div class="row"><div><label for="ecm">Matière</label><select id="ecm">${db.modules.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}${m.annee?' · '+esc(m.annee):''}</option>`).join('')}</select></div></div><p class="actions"><button class="btn sec" data-act="ecMats" ${l.length&&db.modules.length?'':'disabled'}>Télécharger les relevés de cette matière (ZIP)</button></p></div>`:''}
   <div class="card"><h2>${l.length} ${tab==='etu'?'étudiant(s)':'enseignant(s)'} <small class="muted">sur ${all.length}</small></h2>
-  <div class="tw"><table class="vt"><tr>${th}${adm&&tab==='etu'?'<th></th>':''}</tr>${body||`<tr><td colspan="${cols.length+1}" class="muted">Aucun résultat.</td></tr>`}</table></div></div>`;
+  <div class="tw"><table class="vt"><tr>${th}<th></th></tr>${body||`<tr><td colspan="${cols.length+1}" class="muted">Aucun résultat.</td></tr>`}</table></div></div>`;
 }
 function pgDossiers(u){
   const q=(ui.dq2||'').toLowerCase().trim(),F=ui.df||{};
@@ -3704,7 +3737,9 @@ const A={
       $('#mbox .actions').insertAdjacentHTML('afterbegin','<button class="btn ok" data-act="convBack">Retour au formulaire</button>')}catch(e){console.error(e);toast('Erreur lors de la génération du PDF')}},
   convBack(){const d=ui.convDraft;if(!d)return closeModal();convModal(d.c.uid);Object.entries(d.c).forEach(([k,v])=>{const el=document.querySelector('#mbox [name='+k+']');if(el&&el.type!=='hidden')el.value=v})},
   dfReset(){ui.df={};ui.dq2='';render()},
-  ecTab(t){const e=ui.ec=ui.ec||{};e.tab=t.dataset.t;e.f={};e.q='';e.sort={k:'nom',d:'asc'};render()},
+  ecFiche(t){const e=ui.ec=ui.ec||{};e.fiche=t.dataset.id;render();window.scrollTo(0,0)},
+  ecBack(){const e=ui.ec=ui.ec||{};e.fiche='';render();window.scrollTo(0,0)},
+  ecTab(t){const e=ui.ec=ui.ec||{};e.tab=t.dataset.t;e.fiche='';e.f={};e.q='';e.sort={k:'nom',d:'asc'};render()},
   ecSort(t){const e=ui.ec=ui.ec||{},k=t.dataset.k;e.sort=e.sort&&e.sort.k===k?{k,d:e.sort.d==='asc'?'desc':'asc'}:{k,d:'asc'};render()},
   ecReset(){const e=ui.ec=ui.ec||{};e.f={};e.q='';render()},
   async ecRel(t){if(me().role!=='admin')return;const a=byId(db.users,t.dataset.id);if(!a||a.role!=='apprenant')return;toast('Génération du PDF…');
