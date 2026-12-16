@@ -18,7 +18,7 @@ ok('le bouton annonce le nombre filtré',(await p.locator('[data-act=ecRels]').i
 const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=ecRels]')]);ok('ZIP des relevés téléchargé',/\.zip$/.test(d.suggestedFilename()));
 const f='/tmp/ecole_rel.zip';await d.saveAs(f);const ex=require('child_process').execSync;ex('rm -rf /tmp/ecz && mkdir /tmp/ecz && cd /tmp/ecz && unzip -q '+f);const fl=ex('ls /tmp/ecz').toString().trim().split('\n');ok('un PDF par étudiant ('+fl.length+')',fl.length===r3.length&&fl.every(x=>/\.pdf$/.test(x)&&+ex('pdfinfo /tmp/ecz/'+x+' | grep Pages').toString().trim().split(/\s+/).pop()===1));
 const [d2]=await Promise.all([p.waitForEvent('download'),p.locator('[data-act=ecRel]').first().click()]);ok('relevé individuel',/\.pdf$/.test(d2.suggestedFilename()));
-await p.click('[data-act=ecTab][data-t=ens]');await p.waitForTimeout(300);let r4=await rows();ok('onglet enseignants ('+r4.length+')',r4.length>=1);
+await p.evaluate(()=>{go(location.hash.replace('-ecole','-equipe').replace(/^#/,''))});await p.waitForTimeout(300);let r4=await rows();ok('onglet enseignants ('+r4.length+')',r4.length>=1);
 ok('pas de bouton relevé dans l\'onglet enseignants',await p.locator('[data-act=ecRels]').count()===0);
 // autres rôles
 for(const em of ['formateur@ecole.fr','rh@ecole.fr','commercial@ecole.fr']){

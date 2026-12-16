@@ -15,7 +15,7 @@ for(const [em,pre] of [['admin@ecole.fr','adm'],['formateur@ecole.fr','for'],['r
   if(pre==='rh'){ok('RH : pas de notes',!/Notes/i.test(t)&&!/Assiduité/i.test(t));ok('RH : documents émis visibles',/Attestations et relevés émis/i.test(t));ok('RH : pas de dossier',!/Dossier : conventions/i.test(t))}
   if(pre==='com'){ok('commercial : dossier visible, pas de notes',/Dossier : conventions/i.test(t)&&!/Moyenne/.test(t))}
   await p.click('[data-act=ecBack]');await p.waitForTimeout(300);ok('retour à la liste',(await p.locator('[data-change=ecq]').count())===1);
-  await p.click('[data-act=ecTab][data-t=ens]');await p.waitForTimeout(300);await p.click('[data-act=ecFiche]');await p.waitForTimeout(300);
+  await p.evaluate(h=>go(h),pre+'-equipe');await p.waitForTimeout(300);await p.click('[data-act=ecFiche]');await p.waitForTimeout(300);
   t=await txt(p);ok('fiche enseignant : matières enseignées',/matières enseignées/i.test(t)&&/fiche enseignant/i.test(t));
   await p.context().close()}
 {const p=await open('admin@ecole.fr');await p.evaluate(()=>go('adm-ecole'));await p.waitForTimeout(400);await p.click('[data-act=ecFiche]');await p.waitForTimeout(300);await p.evaluate(()=>go('adm-accueil'));await p.waitForTimeout(300);await p.evaluate(()=>go('adm-ecole'));await p.waitForTimeout(300);ok('quitter la page referme la fiche',(await p.locator('[data-change=ecq]').count())===1)}
