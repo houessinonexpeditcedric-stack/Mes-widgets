@@ -30,7 +30,7 @@ const cases=[
  ['admin@ecole.fr',"comment donner des droits à quelqu'un",/Droits étendus/],
  ['admin@ecole.fr',"comment clôturer l'année",/Clôturer l'année/],
  ['admin@ecole.fr',"comment utiliser les filtres des dossiers",/classe, année, mode/],
- ['commercial@ecole.fr',"comment émettre une attestation",/Attestations/],
+ ['commercial@ecole.fr',"comment émettre une attestation",/Vie étudiante/],
  ['rh@ecole.fr',"comment créer un compte",/RH : personnel/]
 ];
 let cur='';

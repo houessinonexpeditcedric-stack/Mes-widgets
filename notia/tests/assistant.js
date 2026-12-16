@@ -16,12 +16,12 @@ ok('réponse sur l\'attestation',/émet votre attestation/i.test(await p.innerTe
 await p.fill('#aip input[name=q]','Comment vérifier un document avec le QR code ?');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(1000);
 ok('réponse sur la vérification',/page publique/i.test(await p.innerText('#aimsgs')));
 await p.fill('#aip input[name=q]','Quelle est ma moyenne en gestion ?');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(900);
-ok('question sur les notes : lien cliquable vers « Mes notes »',await p.locator('#aimsgs .ailink').count()>=1&&/notes/i.test(await p.locator('#aimsgs .ailink').last().innerText()));
+ok('question sur les notes : lien cliquable vers « Ma vie étudiante »',await p.locator('#aimsgs .ailink').count()>=1&&/vie étudiante/i.test(await p.locator('#aimsgs .ailink').last().innerText()));
 await p.fill('#aip input[name=q]','blablabla');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(1000);
 ok('question inconnue : réponse honnête',/Messagerie/i.test(await p.innerText('#aimsgs')));
 await p.fill('#aip input[name=q]','Quelle est ma moyenne ?');await p.press('#aip input[name=q]','Enter');await p.waitForTimeout(900);
 await p.locator('#aimsgs .ailink').last().click();await p.waitForTimeout(500);
-ok('clic sur le lien : redirigé vers les notes ('+await p.evaluate(()=>location.hash)+')',/notes/.test(await p.evaluate(()=>location.hash))&&await p.locator('#aip').count()===0);
+ok('clic sur le lien : redirigé vers Ma vie étudiante ('+await p.evaluate(()=>location.hash)+')',/app-vie/.test(await p.evaluate(()=>location.hash))&&await p.locator('#aip').count()===0);
 await p.click('#aib');await p.waitForTimeout(300);
 await p.setViewportSize({width:390,height:760});await p.waitForTimeout(200);
 const box=await p.locator('#aip').boundingBox();ok('panneau tient sur mobile',box.x>=0&&box.x+box.width<=390&&box.y>=0);

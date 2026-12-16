@@ -119,7 +119,7 @@ ok('Direction : document annulé avec motif',(await p.innerText('.page')).includ
 await login('rh@ecole.fr');
 ok('RH : ne peut pas émettre de relevé',await p.evaluate(async()=>{try{await emitDoc({type:'releve',apprenant:db.users.find(x=>x.role==='apprenant').id,contenu:{}});return false}catch(e){return /Direction/.test(e.msg)}}));
 await p.evaluate(()=>go('rh-attestations'));await p.waitForTimeout(400);
-ok('RH : page d\'émission des attestations',(await p.innerText('.page')).includes('Émettez'));
+await p.evaluate(()=>go('rh-attestations'));await p.waitForTimeout(500);ok('RH : émission des attestations (Vie étudiante › Documents)',(await p.locator('[data-act=attest], [data-act=attAll]').count())>0);
 /* Enseignant : rien */
 await login('formateur@ecole.fr');
 ok('Enseignant : ne peut rien émettre',await p.evaluate(async()=>{try{await emitDoc({type:'attestation',apprenant:db.users.find(x=>x.role==='apprenant').id,contenu:{}});return false}catch(e){return true}}));
