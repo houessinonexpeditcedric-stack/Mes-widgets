@@ -3178,6 +3178,7 @@ const hLab=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?m[1].padStart(
 const dLong=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
 function convocFields(){const s=S(),adr=(s.adresse||'').replace(/\s*\n\s*/g,', ');
   return `<datalist id="cv_objets">${CONV_OBJETS.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+  <label for="cv_style">Présentation</label><select id="cv_style"><option value="fiche">Fiche (informations bien séparées)</option><option value="lettre">Courrier (lettre formelle)</option></select>
   <label for="cv_objet">Objet de la convocation</label><input id="cv_objet" list="cv_objets" maxlength="120" placeholder="Ex. : Examen, Réunion, Entretien…">
   <div class="row"><div><label for="cv_date">Date</label><input type="date" id="cv_date"></div><div><label for="cv_heure">Heure</label><input type="time" id="cv_heure"></div></div>
   <label for="cv_lieu">Lieu</label><input id="cv_lieu" maxlength="200" value="${esc(adr)}">
@@ -3185,9 +3186,23 @@ function convocFields(){const s=S(),adr=(s.adresse||'').replace(/\s*\n\s*/g,', '
   <label for="cv_apporter">À apporter (facultatif)</label><input id="cv_apporter" maxlength="200" placeholder="Ex. : pièce d'identité, calculatrice">
   <p style="margin:.6rem 0"><label style="display:flex;gap:.5rem;align-items:center;font-weight:400"><input type="checkbox" id="cv_oblig" checked style="width:auto"> Présence obligatoire (avec la phrase d'absence)</label></p>
   <p style="margin:.2rem 0"><label style="display:flex;gap:.5rem;align-items:center;font-weight:400"><input type="checkbox" id="cv_msg" checked style="width:auto"> Prévenir aussi l'étudiant dans la messagerie</label></p>`}
-function convocRead(){const v=i=>(($('#'+i)||{}).value||'').trim(),c={objet:v('cv_objet'),date:v('cv_date'),heure:v('cv_heure'),lieu:v('cv_lieu'),motif:v('cv_motif'),apporter:v('cv_apporter'),oblig:!!($('#cv_oblig')||{}).checked,msg:!!($('#cv_msg')||{}).checked};
+function convocRead(){const v=i=>(($('#'+i)||{}).value||'').trim(),c={objet:v('cv_objet'),date:v('cv_date'),heure:v('cv_heure'),lieu:v('cv_lieu'),motif:v('cv_motif'),apporter:v('cv_apporter'),style:v('cv_style')==='lettre'?'lettre':'fiche',oblig:!!($('#cv_oblig')||{}).checked,msg:!!($('#cv_msg')||{}).checked};
   if(!c.objet){toast("Indiquez l'objet de la convocation.");return null}if(!c.date){toast('Choisissez la date.');return null}if(!c.heure){toast("Indiquez l'heure.");return null}if(!c.lieu){toast('Indiquez le lieu.');return null}return c}
+function drawConvocLettre(doc,A,c){
+  let y=pdfHeader(doc,A,'Convocation',c.objet);const W=doc.W-30,s=S(),P=(t,o={})=>{doc.wrap(t,W-(o.ind||0),11,!!o.bold).forEach(l=>{doc.text(l,15+(o.ind||0),y,{size:11,bold:!!o.bold});y+=6.2});y+=o.gap===undefined?3.5:o.gap};
+  y+=10;doc.text((ville()?ville()+', le ':'Le ')+(doc.dateStr||new Date().toLocaleDateString('fr-FR')),doc.W-15,y,{size:10.5,align:'r'});y+=12;
+  doc.text(c.nom,15,y,{size:12,bold:true});y+=6;if(c.groupe||c.annee){doc.text([c.groupe,c.annee].filter(Boolean).join(' · '),15,y,{size:10,color:'#667085'});y+=6}y+=8;
+  P('Objet : convocation - '+c.objet,{bold:true,gap:7});
+  P(c.sexe==='Femme'?'Madame,':c.sexe==='Homme'?'Monsieur,':'Madame, Monsieur,',{gap:5});
+  P('Je vous prie de bien vouloir vous présenter le '+dLong(c.date)+' à '+hLab(c.heure)+', à l\'adresse suivante : '+c.lieu+', dans le cadre de : '+c.objet.toLowerCase()+'.');
+  if(c.motif)P(c.motif);
+  if(c.apporter)P('Nous vous remercions de vous munir de : '+c.apporter+'.');
+  if(c.oblig)P("Votre présence est obligatoire. En cas d'empêchement, merci de nous prévenir dès que possible"+((s.tel||s.email)?' ('+[s.tel,s.email].filter(Boolean).join(' · ')+')':'')+" et de nous fournir un justificatif.");
+  P("Dans l'attente, je vous prie d'agréer, "+(c.sexe==='Femme'?'Madame':c.sexe==='Homme'?'Monsieur':'Madame, Monsieur')+", l'expression de mes salutations distinguées.",{gap:6});
+  pdfSignature(doc,A,y+4,s.signataire||'La Direction');
+}
 function drawConvoc(doc,A,c){
+  if(c.style==='lettre')return drawConvocLettre(doc,A,c);
   let y=pdfHeader(doc,A,'Convocation',c.objet);y+=10;const W=doc.W-30,s=S();
   doc.text(c.nom,15,y,{size:18,bold:true,color:'#176e6a'});y+=8;
   if(c.groupe||c.annee){doc.text([c.groupe,c.annee].filter(Boolean).join(' · '),15,y,{size:10,color:'#667085'});y+=8}y+=4;
@@ -3199,7 +3214,7 @@ function drawConvoc(doc,A,c){
     doc.wrap(t,W,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=4}
   pdfSignature(doc,A,y+8,s.signataire||'La Direction');
 }
-const convocData=(a,c)=>({...c,nom:a.nom,groupe:a.groupe||'',annee:a.annee||''});
+const convocData=(a,c)=>({...c,nom:a.nom,groupe:a.groupe||'',annee:a.annee||'',sexe:a.sexe||''});
 async function convocNotify(a,c){try{await sendMsg([{t:'user',id:a.id}],'Convocation : '+c.objet,'Bonjour,\n\nVous êtes convoqué(e) : '+c.objet+'\nLe '+dLong(c.date)+' à '+hLab(c.heure)+'\nLieu : '+c.lieu+(c.motif?'\n'+c.motif:'')+(c.apporter?'\nÀ apporter : '+c.apporter:'')+(c.oblig?'\n\nVotre présence est obligatoire.':'')+'\n\nLa convocation en PDF vous est remise par l\'école.',null);return true}catch(e){return false}}
 function pgFiche(u,id){
   const x=byId(db.users,id);

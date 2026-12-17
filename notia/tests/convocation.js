@@ -19,6 +19,11 @@ ok('PDF : informations, à apporter, présence obligatoire',/Épreuve écrite/.t
 ok('PDF : sans numéro de document',!/DOC-\d{4}/.test(t));
 ok('étudiant prévenu dans la messagerie',await p.evaluate(()=>(db.inbox||[]).some(x=>/Convocation/.test(JSON.stringify(x.data||{})))));
 ok('action enregistrée dans l\'historique',await p.evaluate(()=>db.log.some(l=>/Convocation générée/.test(l.act||l.action||JSON.stringify(l)))));
+// style courrier
+await p.evaluate(()=>go('adm-ecole'));await p.waitForTimeout(300);await p.click('[data-act=wzStart]');await p.waitForTimeout(200);await p.click('[data-act=wzDoc][data-d=conv]');await p.waitForTimeout(200);await p.click('[data-act=wzPick] >> nth=0');await p.waitForTimeout(300);
+await p.selectOption('#cv_style','lettre');await p.fill('#cv_objet','Entretien');await p.fill('#cv_date','2027-02-03');await p.fill('#cv_heure','10:15');
+const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.click('[data-act=convocPdf]')]);await dl.saveAs('/tmp/conv2.pdf');const tl=execSync('pdftotext /tmp/conv2.pdf -').toString();
+ok('style courrier : lettre formelle',/Objet : convocation/i.test(tl)&&/salutations distinguées/.test(tl)&&/mercredi 3 février 2027/.test(tl)&&/10h15/.test(tl));
 // classe
 const g=await p.evaluate(()=>apprenants().filter(a=>a.statut==='actif')[0].groupe),n=await p.evaluate(()=>apprenants().filter(a=>a.statut==='actif'&&a.groupe===apprenants().filter(x=>x.statut==='actif')[0].groupe).length);
 await p.waitForTimeout(500);await p.evaluate(()=>go('adm-ecole'));await p.waitForTimeout(300);
