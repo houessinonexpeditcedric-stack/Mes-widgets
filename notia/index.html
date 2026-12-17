@@ -943,11 +943,11 @@ const whoNom=id=>(byId(db.users,id)||{}).nom||'';
 function invalidate(aid){const u=byId(db.users,aid);if(u)u.valide=false}
 
 /* ========== Calculs ========== */
-const NIV={acquis:'Acquis',cours:"En cours d'acquisition",non:'Non acquis'};
+const NIV={acquis:'Notion maîtrisée',cours:'Notion partiellement maîtrisée',non:'Notion non maîtrisée'};
 const NIVC={acquis:'g',cours:'o',non:'r'};
 const isComp=m=>!!m&&m.evalType==='competence';
 const nivChip=n=>NIV[n]?`<span class="note ${NIVC[n]}" style="white-space:normal">${NIV[n]}</span>`:'<span class="muted">—</span>';
-/* résultat d'une matière par compétences : acquis si tout est acquis, non acquis si au moins un non acquis, sinon en cours */
+/* résultat d'une matière par compétences : maîtrisée si tout est maîtrisé, non maîtrisée si au moins une notion ne l'est pas, sinon partiellement maîtrisée */
 const nivOf=es=>{const l=es.map(e=>e.niveau).filter(x=>NIV[x]);return !l.length?null:l.some(x=>x==='non')?'non':l.every(x=>x==='acquis')?'acquis':'cours'};
 const evShow=e=>e.niveau?NIV[e.niveau]||'—':fmtN(e.note)+'/'+fmtN(e.max);
 const evChip=e=>e.niveau?nivChip(e.niveau):chip(e.note20);
@@ -1131,24 +1131,24 @@ const siteUrl=()=>{const u=(S().siteUrl||SITE_DEF).trim();return /^https?:\/\//i
 const livretUrl=()=>{const u=(S().livretUrl||'').trim();return /^https?:\/\//i.test(u)?u:''};
 function pgHome(u){
   const s=S(),go2=u?`#${home(u.role)}`:'#connexion',site=siteUrl(),liv=livretUrl(),ini=s.nom.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-  const F=[['award','Notes et moyennes','Toutes vos notes publiées par les enseignants, avec la moyenne par module et la moyenne générale.'],['book','Relevé de notes officiel','Un relevé validé par la direction, à télécharger en PDF à tout moment, avec le cachet de l\'école.'],['cal','Emploi du temps','Vos séances de la semaine, les annulations et un export vers l\'agenda de votre téléphone.'],['grid','Cours en ligne','Les supports déposés par vos enseignants, module par module, disponibles partout.'],['briefcase','Documents et dossier','Attestations, conventions de stage ou d\'alternance et documents de l\'école au même endroit.'],['lock','Accès personnel et sécurisé','Un compte par personne, des droits selon le rôle et un historique des actions.']];
+  const F=[['award','Résultats et compétences','Vos notes et vos niveaux de compétences publiés par les enseignants, avec la moyenne par module et la moyenne générale.'],['book','Relevé de notes officiel','Un relevé validé par la direction, à télécharger en PDF à tout moment, avec le cachet de l\'école.'],['cal','Emploi du temps','Vos séances de la semaine, les annulations et un export vers l\'agenda de votre téléphone.'],['grid','Cours en ligne','Les supports déposés par vos enseignants, module par module, disponibles partout.'],['briefcase','Documents et dossier','Attestations, conventions de stage ou d\'alternance et documents de l\'école au même endroit.'],['lock','Accès personnel et sécurisé','Un compte par personne, des droits selon le rôle et un historique des actions.']];
   return `<header class="hp-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a>
    <nav class="hp-nav"><a href="#espace">Fonctions</a><a href="#formations">Comment ça marche</a><a href="#contact">Contact</a>${site?`<a href="${esc(site)}" rel="noopener">Site de l'école</a>`:''}<a class="btn" href="${go2}">${u?'Mon espace':'Se connecter'}</a></nav></div></header>
   <section class="hp-hero"><div class="h-in hp-hg"><div>
    <span class="hp-pill"><i></i>${esc(s.nom)}</span>
    <h1>Votre scolarité, <em>claire et officielle</em>, dans votre poche.</h1>
-   <p class="hp-lead">Consultez vos notes, votre relevé, votre emploi du temps et vos documents d'école, à tout moment, depuis votre téléphone ou votre ordinateur.</p>
+   <p class="hp-lead">Consultez vos résultats, vos présences, votre emploi du temps, vos documents officiels et votre messagerie, à tout moment, depuis votre téléphone ou votre ordinateur.</p>
    <div class="hp-cta"><a class="btn cta" href="${go2}">${u?'Accéder à mon espace':'Se connecter'}</a>${u?'':'<a class="btn h-ghost" href="#inscription">Créer mon compte</a>'}</div>
    ${u?'':'<p class="hp-note">Première visite ? Munissez-vous du code d\'inscription remis par l\'école.</p>'}
-   <div class="hp-stats"><div><b>24 h/24</b><span>accès à vos résultats</span></div><div><b>PDF</b><span>relevé et attestations</span></div><div><b>100 %</b><span>adapté au mobile</span></div></div>
+   <div class="hp-stats"><div><b>24 h/24</b><span>accès à votre scolarité</span></div><div><b>PDF</b><span>relevés et documents officiels</span></div><div><b>100 %</b><span>adapté au mobile</span></div></div>
   </div>
   <div class="hp-vis" aria-hidden="true"><div class="hp-win"><div class="hp-bar"><i></i><i></i><i></i><span>${APP}</span></div><div class="hp-body">
     <div class="hp-hi"><span class="hp-av">${esc(ini)}</span><div><b>Bonjour 👋</b><small>Votre tableau de bord</small></div></div>
-    <div class="hp-kpis"><div class="hp-kpi"><small>Moyenne générale</small><b>14,2</b></div><div class="hp-kpi"><small>Relevé</small><b class="o">Validé</b></div></div>
-    <div class="hp-rows"><div class="hp-row"><span>Gestion de projet</span><div class="bar"><i style="width:78%;background:var(--g)"></i></div><b style="color:var(--g)">15,5</b></div><div class="hp-row"><span>Anglais professionnel</span><div class="bar"><i style="width:66%;background:var(--g)"></i></div><b style="color:var(--g)">13,2</b></div><div class="hp-row"><span>Communication</span><div class="bar"><i style="width:52%;background:var(--o)"></i></div><b style="color:var(--o)">10,4</b></div></div>
+    <div class="hp-kpis"><div class="hp-kpi"><small>Moyenne générale</small><b>14,2</b></div><div class="hp-kpi"><small>Présence</small><b class="o">96 %</b></div></div>
+    <div class="hp-rows"><div class="hp-row"><span>Gestion de projet</span><div class="bar"><i style="width:78%;background:var(--g)"></i></div><b style="color:var(--g)">15,5</b></div><div class="hp-row"><span>Anglais professionnel</span><div class="bar"><i style="width:66%;background:var(--g)"></i></div><b style="color:var(--g)">13,2</b></div><div class="hp-row"><span>Savoir-être professionnel</span><div class="bar"><i style="width:100%;background:var(--g)"></i></div><b style="color:var(--g);font-size:.7rem;white-space:nowrap">Maîtrisée</b></div></div>
    </div></div>
    <div class="hp-chip hp-c1"><span class="ico">${ico('cal',18)}</span><div><b>Prochaine séance</b><small>Demain, 09:00 – 12:00</small></div></div>
-   <div class="hp-chip hp-c2"><span class="ico">${ico('award',18)}</span><div><b>Nouvelle note publiée</b><small>Consultez-la dès maintenant</small></div></div>
+   <div class="hp-chip hp-c2"><span class="ico">${ico('award',18)}</span><div><b>Nouveau document</b><small>Votre attestation est disponible</small></div></div>
   </div></div></section>
   <section class="hp-sec" id="espace"><div class="h-in"><span class="hp-eye">Votre espace</span><h2>Tout ce qu'il faut, au même endroit</h2><p class="hp-sub">Fini les fichiers dispersés et les relevés illisibles : chaque information officielle est là, à jour, et à portée de main.</p>
    <div class="hp-grid">${F.map(f=>`<div class="hp-f"><span class="ico">${ico(f[0],22)}</span><h3>${f[1]}</h3><p>${f[2]}</p></div>`).join('')}</div></div></section>
@@ -3738,7 +3738,7 @@ function pgSaisie(u){
   <div><label>Apprenant</label><select name="apprenantId" required>${apprenants().filter(a=>applies(byId(db.modules,ui.fmod),a)).map(a=>`<option value="${a.id}">${esc(a.nom)}${a.annee?' — '+esc(a.annee):''}</option>`).join('')}</select></div></div>
   <div class="row"><div><label>Nom de l'évaluation</label><input name="nom" placeholder="Contrôle 1" required></div>
   ${isComp(byId(db.modules,ui.fmod))?`<div><label>Niveau</label>${nivSel('')}</div></div>
-  <p class="muted">Matière évaluée par compétences : choisissez Acquis, En cours d'acquisition ou Non acquis.</p><button class="btn">Enregistrer l'évaluation</button>`:`<div><label>Note</label><input name="note" inputmode="decimal" placeholder="15,5" required></div>
+  <p class="muted">Matière évaluée par compétences : choisissez Notion maîtrisée, partiellement maîtrisée ou non maîtrisée.</p><button class="btn">Enregistrer l'évaluation</button>`:`<div><label>Note</label><input name="note" inputmode="decimal" placeholder="15,5" required></div>
   <div><label>Note maximale</label><input name="max" inputmode="decimal" value="20" required></div></div>
   <p class="muted" id="conv">La note sur 20 = note ÷ note maximale × 20.</p><button class="btn">Enregistrer la note</button>`}</form></div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap"><h2>Notes du module « ${esc(byId(db.modules,ui.fmod).nom)} »</h2><span class="actions">${nd?`<button class="btn sm ok" data-act="pubMod" data-mod="${ui.fmod}">Publier les ${nd} note(s) en brouillon</button>`:''}<button class="btn sm sec" data-act="exportNotes" data-mod="${ui.fmod}">Exporter (Excel)</button></span></div>${evalTable(es,true,true,false)}</div>
@@ -3808,7 +3808,7 @@ function pgModules(){
   const fs=db.users.filter(u=>u.role==='formateur'&&u.statut==='actif');
   return `<h1>Modules</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
   <div class="card"><h2>Nouveau module</h2><form data-form="addModule"><div class="row"><div><label>Nom du module</label><input name="nom" required></div><div><label>Coefficient</label><input name="coef" inputmode="decimal" value="1" required></div>
-  <div><label>Type d'évaluation</label><select name="evalType"><option value="note">Note sur 20</option><option value="competence">Compétences (acquis / en cours / non acquis)</option></select></div>
+  <div><label>Type d'évaluation</label><select name="evalType"><option value="note">Note sur 20</option><option value="competence">Compétences (notion maîtrisée / partiellement / non maîtrisée)</option></select></div>
   <div><label>Année</label><select name="annee"><option value="">Toutes</option>${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div><label>Formateur</label><select name="fid"><option value="">— Aucun —</option>${fs.map(f=>`<option value="${f.id}">${esc(f.nom)}</option>`).join('')}</select></div></div><label>Formations concernées <span class="muted" style="font-weight:400">(aucune cochée = toutes les formations)</span></label><div>${S().formations.map(f=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="formations" value="${esc(f)}" style="width:auto">${esc(f)}</label>`).join('')}</div><p><button class="btn">Créer le module</button></p></form></div>
   <div class="card"><h2>Liste des modules</h2><div class="tw"><table class="vt"><tr><th>Module</th><th>Coef.</th><th>Évaluation</th><th>Année</th><th>Formation</th><th>Formateur</th><th></th></tr>
   ${db.modules.map(m=>`<tr><td>${esc(m.nom)}</td><td><input data-change="coef" data-id="${m.id}" value="${fmtN(m.coef)}" style="width:80px"></td><td><select data-change="mtype" data-id="${m.id}"><option value="note">Note /20</option><option value="competence" ${isComp(m)?'selected':''}>Compétences</option></select></td><td><select data-change="mannee" data-id="${m.id}"><option value="">Toutes</option>${ANNEES().map(a=>`<option ${a===m.annee?'selected':''}>${esc(a)}</option>`).join('')}</select></td>

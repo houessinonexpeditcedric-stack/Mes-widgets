@@ -33,13 +33,13 @@ ok('changement de type refusé (évaluations existantes)',await p.evaluate(m=>db
 await p.evaluate(m=>{db.evals.filter(e=>e.moduleId===m).forEach(e=>e.pub=true)},mid);
 await p.evaluate(()=>{});
 const html=await p.evaluate(a=>{const d=relData(a);return JSON.stringify(d.comp)+'|'+relHtml(d,false)},aid);
-ok('relevé général : matière par compétences listée',/Savoir-être professionnel/.test(html)&&/Non acquis/.test(html));
+ok('relevé général : matière par compétences listée',/Savoir-être professionnel/.test(html)&&/Notion non maîtrisée/.test(html));
 // PDF relevé par matière
 await p.evaluate(()=>{});
 const pdf=await p.evaluate(async([a,m])=>{const d=relMatData(a,m);const doc=await makePdf('t',(dd,A)=>drawRelMat(dd,A,d),{date:'01/01/2027'});const buf=new Uint8Array(await doc.arrayBuffer());let s='';for(const c of buf)s+=String.fromCharCode(c);return btoa(s)},[aid,mid]);
 require('fs').writeFileSync('/tmp/comp.pdf',Buffer.from(pdf,'base64'));
 const t=execSync('pdftotext /tmp/comp.pdf -').toString();
-ok('PDF matière : niveaux, résultat, sans moyenne',/Ponctualité/.test(t)&&/Acquis/.test(t)&&/Résultat de la matière/.test(t)&&/Non acquis/.test(t)&&!/Coefficient/.test(t));
+ok('PDF matière : niveaux, résultat, sans moyenne',/Ponctualité/.test(t)&&/Notion maîtrisée/.test(t)&&/Résultat de la matière/.test(t)&&/Notion non maîtrisée/.test(t)&&!/Coefficient/.test(t));
 const rows=await p.evaluate(a=>{const x=apprenants().find(y=>y.id===a);return evalTable(evs().filter(e=>e.apprenantId===a),true,true,true)},aid);
-ok('tableau des évaluations : niveaux affichés',/Non acquis/.test(rows)&&/En cours d'acquisition/.test(rows));
+ok('tableau des évaluations : niveaux affichés',/Notion non maîtrisée/.test(rows)&&/partiellement maîtrisée/.test(rows));
 console.log('errs',errs);ok('aucune erreur JS',!errs.length);console.log('FAIL='+F);await b.close()})();
