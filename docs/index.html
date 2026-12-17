@@ -3079,6 +3079,7 @@ function ecRows(){
 const WZ_DOCS=u=>{const o=['admin','rh','commercial','autre'].includes(u.role);return [
   o&&['att',"Attestation d'inscription","Atteste l'inscription de l'étudiant pour l'année en cours.",true],
   o&&['assid',"Attestation d'assiduité","Présences, retards et absences sur la période de votre choix.",true],
+  o&&['conv','Convocation',"Convoque un étudiant (ou toute une classe) à un examen, une réunion ou un rendez-vous.",true],
   u.role==='admin'&&['rel','Relevé de notes',"Relevé officiel. Seuls les relevés validés sont émis.",true],
   canConv(u)&&['stage','Convention de stage',"Pour un étudiant : vous la remplissez avec son entreprise.",false],
   canConv(u)&&['alt',"Contrat d'alternance","Pour un étudiant en alternance.",false]].filter(Boolean)};
@@ -3100,6 +3101,7 @@ function wzHtml(){
     body=`<div class="card"><p>Classe : <b>${lab}</b> (${L.length} étudiant(s)).</p><p>${mq.length?`<b>${mq.length}</b> attestation(s) à émettre pour ${esc(curAy())}`+(L.length-mq.length?` (${L.length-mq.length} étudiant(s) en ont déjà une).`:'.'):'Tous les étudiants de cette classe ont déjà leur attestation.'}</p><p class="muted">Chaque étudiant reçoit son propre PDF, regroupé dans un dossier ZIP.</p></div><p class="actions"><button type="button" class="btn" data-act="wzAtt" ${mq.length?'':'disabled'}>Émettre les ${mq.length} attestation(s)</button></p>`}
   else if(w.doc==='assid'){const y=parseInt(curAy(),10)||new Date().getFullYear();
     body=`<div class="card"><p>Classe : <b>${lab}</b> (${L.length} étudiant(s)). Les étudiants sans appel de présence sur la période sont ignorés.</p><div class="row"><div><label for="ad_du">Du</label><input type="date" id="ad_du" value="${y}-09-01"></div><div><label for="ad_au">Au</label><input type="date" id="ad_au" value="${isoD(new Date())}"></div></div><label for="ad_st">Présentation</label><select id="ad_st"><option value="certif">Certificat (avec pourcentage)</option><option value="detail">Version détaillée (dates des absences)</option></select></div><p class="actions"><button type="button" class="btn" data-act="wzAssid">Émettre pour ${L.length} étudiant(s)</button></p>`}
+  else if(w.doc==='conv'){body=`<div class="card"><p>Classe : <b>${lab}</b> (${L.length} étudiant(s)).</p>${convocFields()}<p class="muted">Chaque étudiant reçoit son propre PDF, regroupé dans un dossier ZIP.</p></div><p class="actions"><button type="button" class="btn" data-act="wzConvoc">Générer ${L.length} convocation(s)</button></p>`}
   else if(w.doc==='rel'){const ok=L.filter(a=>a.valide),ko=L.length-ok.length;
     body=`<div class="card"><p>Classe : <b>${lab}</b> (${L.length} étudiant(s)).</p><p><b>${ok.length}</b> relevé(s) validé(s) à émettre${ko?`, et <b>${ko}</b> non validé(s), à valider d'abord dans « Validation »`:''}.</p><p class="muted">Chaque étudiant reçoit son propre PDF, regroupé dans un dossier ZIP.</p></div><p class="actions"><button type="button" class="btn" data-act="wzRel" ${ok.length?'':'disabled'}>Émettre les ${ok.length} relevé(s)</button></p>`}
   return `<h2>${esc(d[1])}</h2>${head(3)}<p><b>Vérifier et émettre</b></p>${body}${nav(true)}`;
@@ -3170,6 +3172,35 @@ function pgIndicateurs(u){
   ${has(I.handicap)?`<h2>Accueil des personnes en situation de handicap</h2><p>Référent : ${esc(I.handicap)}</p>`:''}${has(I.reclam)?`<h2>Une réclamation ?</h2><p>Référent : ${esc(I.reclam)}. Les étudiants peuvent aussi écrire leur réclamation depuis leur espace.</p>`:''}
   ${I.maj?`<p class="muted" style="font-size:.85rem">Dernière mise à jour : ${esc(fmtIso(I.maj))}</p>`:''}</div></div>`;
 }
+/* ===== Convocations (examen, réunion, rendez-vous…) : un PDF par étudiant, sans numéro ni QR code ===== */
+const CONV_OBJETS=['Examen','Rattrapage','Réunion','Entretien avec la Direction','Rendez-vous administratif','Conseil de classe','Réunion de rentrée'];
+const hLab=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?m[1].padStart(2,'0')+'h'+m[2]:(t||'')};
+const dLong=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
+function convocFields(){const s=S(),adr=(s.adresse||'').replace(/\s*\n\s*/g,', ');
+  return `<datalist id="cv_objets">${CONV_OBJETS.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+  <label for="cv_objet">Objet de la convocation</label><input id="cv_objet" list="cv_objets" maxlength="120" placeholder="Ex. : Examen, Réunion, Entretien…">
+  <div class="row"><div><label for="cv_date">Date</label><input type="date" id="cv_date"></div><div><label for="cv_heure">Heure</label><input type="time" id="cv_heure"></div></div>
+  <label for="cv_lieu">Lieu</label><input id="cv_lieu" maxlength="200" value="${esc(adr)}">
+  <label for="cv_motif">Informations pour l'étudiant (facultatif)</label><textarea id="cv_motif" rows="3" maxlength="800" placeholder="Ex. : Épreuve de gestion, durée 2 h."></textarea>
+  <label for="cv_apporter">À apporter (facultatif)</label><input id="cv_apporter" maxlength="200" placeholder="Ex. : pièce d'identité, calculatrice">
+  <p style="margin:.6rem 0"><label style="display:flex;gap:.5rem;align-items:center;font-weight:400"><input type="checkbox" id="cv_oblig" checked style="width:auto"> Présence obligatoire (avec la phrase d'absence)</label></p>
+  <p style="margin:.2rem 0"><label style="display:flex;gap:.5rem;align-items:center;font-weight:400"><input type="checkbox" id="cv_msg" checked style="width:auto"> Prévenir aussi l'étudiant dans la messagerie</label></p>`}
+function convocRead(){const v=i=>(($('#'+i)||{}).value||'').trim(),c={objet:v('cv_objet'),date:v('cv_date'),heure:v('cv_heure'),lieu:v('cv_lieu'),motif:v('cv_motif'),apporter:v('cv_apporter'),oblig:!!($('#cv_oblig')||{}).checked,msg:!!($('#cv_msg')||{}).checked};
+  if(!c.objet){toast("Indiquez l'objet de la convocation.");return null}if(!c.date){toast('Choisissez la date.');return null}if(!c.heure){toast("Indiquez l'heure.");return null}if(!c.lieu){toast('Indiquez le lieu.');return null}return c}
+function drawConvoc(doc,A,c){
+  let y=pdfHeader(doc,A,'Convocation',c.objet);y+=10;const W=doc.W-30,s=S();
+  doc.text(c.nom,15,y,{size:18,bold:true,color:'#176e6a'});y+=8;
+  if(c.groupe||c.annee){doc.text([c.groupe,c.annee].filter(Boolean).join(' · '),15,y,{size:10,color:'#667085'});y+=8}y+=4;
+  doc.wrap("Vous êtes convoqué(e) pour : "+c.objet+'.',W,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=5;
+  const L=(a,b)=>{if(!b)return;const ls=doc.wrap(b,W-36,11,true);doc.text(a,15,y,{size:10,color:'#667085'});ls.forEach(l=>{doc.text(l,52,y,{size:11,bold:true});y+=6.5});y+=1.5};
+  L('Date :',dLong(c.date));L('Heure :',hLab(c.heure));L('Lieu :',c.lieu);L('Informations :',c.motif);L('À apporter :',c.apporter);
+  y+=6;
+  if(c.oblig){const t="Votre présence est obligatoire. En cas d'empêchement, merci de prévenir l'école dès que possible"+((s.tel||s.email)?' ('+[s.tel,s.email].filter(Boolean).join(' · ')+')':'')+" et de fournir un justificatif.";
+    doc.wrap(t,W,11,false).forEach(l=>{doc.text(l,15,y,{size:11});y+=6.5});y+=4}
+  pdfSignature(doc,A,y+8,s.signataire||'La Direction');
+}
+const convocData=(a,c)=>({...c,nom:a.nom,groupe:a.groupe||'',annee:a.annee||''});
+async function convocNotify(a,c){try{await sendMsg([{t:'user',id:a.id}],'Convocation : '+c.objet,'Bonjour,\n\nVous êtes convoqué(e) : '+c.objet+'\nLe '+dLong(c.date)+' à '+hLab(c.heure)+'\nLieu : '+c.lieu+(c.motif?'\n'+c.motif:'')+(c.apporter?'\nÀ apporter : '+c.apporter:'')+(c.oblig?'\n\nVotre présence est obligatoire.':'')+'\n\nLa convocation en PDF vous est remise par l\'école.',null);return true}catch(e){return false}}
 function pgFiche(u,id){
   const x=byId(db.users,id);
   const back=`<p class="actions noprint"><button class="btn sec" data-act="ecBack">← Retour à la liste</button></p>`;
@@ -3864,13 +3895,29 @@ const A={
   dfReset(){ui.df={};ui.dq2='';render()},
   ecFiche(t){ui.fiche=t.dataset.id;render();window.scrollTo(0,0)},
   ecBack(){ui.fiche='';render();window.scrollTo(0,0)},
+  convocOpen(t){const a=byId(db.users,t.dataset.id);if(!a||!['admin','rh','commercial','autre'].includes(me().role))return;
+    openModal(`<h2>Convocation — ${esc(a.nom)}</h2><p class="muted">${esc([a.groupe,a.annee].filter(Boolean).join(' · '))}</p>${convocFields()}<p class="actions" style="margin-top:1rem"><button type="button" class="btn" data-act="convocPdf" data-id="${esc(a.id)}">Télécharger la convocation (PDF)</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`)},
+  async convocPdf(t){const a=byId(db.users,t.dataset.id),c=convocRead();if(!a||!c||!['admin','rh','commercial','autre'].includes(me().role))return;
+    closeModal();toast('Création de la convocation…');
+    try{await savePdf(await makePdf('Convocation',(doc,A)=>drawConvoc(doc,A,convocData(a,c)),{date:new Date().toLocaleDateString('fr-FR')}),'Convocation_'+fslug(a.nom)+'_'+c.date+'.pdf');
+      logAct('Convocation générée',a.nom+' · '+c.objet);if(c.msg){const ok=await convocNotify(a,c);ui.msg=ok?'Convocation créée, '+a.nom+' est prévenu(e) dans la messagerie.':"Convocation créée. Le message à l'étudiant n'a pas pu être envoyé : remettez-lui le PDF.";render()}}
+    catch(e){console.error(e);toast('Erreur lors de la création du PDF')}},
+  async wzConvoc(){const m=me();if(!['admin','rh','commercial','autre'].includes(m.role)||ui.attBusy)return;const c=convocRead();if(!c)return;const L=wzClass();if(!L.length)return;
+    if(L.length>40&&!await ask('Générer '+L.length+' convocations ? Cela peut prendre un moment.'))return;
+    closeModal();ui.attBusy=true;const files=[];let sent=0,fail=0;
+    try{for(let i=0;i<L.length;i++){const a=L[i];toast('Convocation '+(i+1)+' sur '+L.length+'…');files.push({name:'Convocation_'+fslug(a.nom)+'_'+c.date+'.pdf',blob:await makePdf('Convocation',(doc,A)=>drawConvoc(doc,A,convocData(a,c)),{date:new Date().toLocaleDateString('fr-FR')})});
+        if(c.msg){if(await convocNotify(a,c))sent++;else fail++}}
+      await saveFile(files.length===1?files[0].blob:await zipFiles(files),files.length===1?files[0].name:'Convocations_'+fslug(c.objet)+'_'+c.date+'.zip');logAct('Convocations générées (lot)',c.objet+' · '+files.length+' étudiant(s)');
+      ui.msg=files.length+' convocation(s) créée(s)'+(c.msg?(fail?' ; '+sent+' étudiant(s) prévenu(s), '+fail+' message(s) non envoyé(s)':', tous les étudiants sont prévenus dans la messagerie'):'')+'.'}
+    catch(e){console.error(e);toast('Erreur lors de la création des PDF')}
+    ui.attBusy=false;render()},
   wzStart(){if(!WZ_DOCS(me()).length)return;ui.wz={step:1,doc:'',mode:'one',q:'',g:'',y:''};wzShow()},
   wzDoc(t){const w=ui.wz;w.doc=t.dataset.d;w.mode='one';w.step=2;wzShow()},
   wzMode(t){ui.wz.mode=t.dataset.m;wzShow()},
   wzBack(){const w=ui.wz;if(w.step<=1)return closeModal();w.step--;wzShow()},
   wzGo(){const w=ui.wz;if(!wzClass().length)return;w.step=3;wzShow()},
   wzPick(t){const w=ui.wz,id=t.dataset.id,u=me();closeModal();
-    if(w.doc==='att')A.attest({dataset:{id}});else if(w.doc==='assid')A.assidDoc({dataset:{id}});else if(w.doc==='rel'&&u.role==='admin')A.viewRel({dataset:{id}});
+    if(w.doc==='att')A.attest({dataset:{id}});else if(w.doc==='assid')A.assidDoc({dataset:{id}});else if(w.doc==='conv')A.convocOpen({dataset:{id}});else if(w.doc==='rel'&&u.role==='admin')A.viewRel({dataset:{id}});
     else if(w.doc==='stage'||w.doc==='alt')A.convModal({dataset:{id,t:w.doc==='stage'?'stage':'alternance'}})},
   wzAtt(){const ids=wzClass().filter(a=>!emisFor(a.id,'attestation',x=>x.contenu&&x.contenu.ay===curAy())).map(a=>a.id).join(',');closeModal();A.attAll({dataset:{ids}})},
   async wzAssid(){const m=me();if(!['admin','rh','commercial','autre'].includes(m.role)||ui.attBusy)return;const L=wzClass(),du=$('#ad_du').value,au=$('#ad_au').value;

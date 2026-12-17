@@ -9,7 +9,7 @@ const modal=p=>p.locator('#mbox').innerText();
 let p=await open('admin@ecole.fr');await p.evaluate(()=>go('adm-ecole'));await p.waitForTimeout(400);
 ok('bouton « Émettre un document »',(await p.locator('[data-act=wzStart]').count())===1);
 await p.click('[data-act=wzStart]');await p.waitForTimeout(300);let t=await modal(p);
-ok('étape 1 : 5 documents proposés',(await p.locator('[data-act=wzDoc]').count())===5&&/étape 1 sur 3/i.test(t));
+ok('étape 1 : 6 documents proposés',(await p.locator('[data-act=wzDoc]').count())===6&&/étape 1 sur 3/i.test(t));
 // un étudiant : attestation
 await p.click('[data-act=wzDoc][data-d=att]');await p.waitForTimeout(200);t=await modal(p);ok('étape 2 : pour qui',/pour qui/i.test(t)&&/Toute une classe/.test(t));
 await p.click('[data-act=wzPick] >> nth=0');await p.waitForTimeout(400);t=await modal(p);ok('attestation individuelle ouverte (vérifier et émettre)',/Attestation d'inscription/i.test(t)&&(await p.locator('[data-act=pdf]').count())===1);
@@ -40,7 +40,7 @@ const [d2]=await Promise.all([p.waitForEvent('download',{timeout:90000}),p.click
 await d2.saveAs('/tmp/wz_rel.zip');execSync('rm -rf /tmp/wzr && mkdir /tmp/wzr && cd /tmp/wzr && unzip -q /tmp/wz_rel.zip');
 const fr=execSync('ls /tmp/wzr').toString().trim().split('\n');ok('relevés : un PDF par étudiant ('+fr.length+')',fr.length===n);
 // ----- autres rôles
-for(const [em,pre,docs] of [['rh@ecole.fr','rh',['att','assid']],['commercial@ecole.fr','com',['att','assid']],['formateur@ecole.fr','for',null]]){
+for(const [em,pre,docs] of [['rh@ecole.fr','rh',['att','assid','conv']],['commercial@ecole.fr','com',['att','assid','conv']],['formateur@ecole.fr','for',null]]){
   const q=await open(em);await q.evaluate(h=>go(h),pre+'-ecole');await q.waitForTimeout(400);
   if(!docs){ok(em+' : pas de bouton',(await q.locator('[data-act=wzStart]').count())===0)}
   else{await q.click('[data-act=wzStart]');await q.waitForTimeout(300);const ds=await q.locator('[data-act=wzDoc]').evaluateAll(a=>a.map(x=>x.dataset.d));ok(em+' : documents autorisés '+ds.join(','),docs.every(x=>ds.includes(x))&&!ds.includes('rel'))}
