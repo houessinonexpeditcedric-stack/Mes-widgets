@@ -366,8 +366,9 @@ html:not([data-look=sobre]) #toast{background:rgba(23,110,106,.72)!important;col
 }
 /* Vraie réfraction (déformation de l'eau) sur les surfaces, Chrome / Android ; sur iPhone : flou simple */
 @supports(backdrop-filter:url(#lqd)){
-html:not([data-look=sobre]) .card,html:not([data-look=sobre]) .stats>div,html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) .aipan,html:not([data-look=sobre]) .bellbar,html:not([data-look=sobre]) .mbar,html:not([data-look=sobre]) .btn.sec,html:not([data-look=sobre]) .tw{-webkit-backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06);backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06)}
+html:not([data-look=sobre]) .card,html:not([data-look=sobre]) .stats>div,html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) .aipan,html:not([data-look=sobre]) .btn.sec,html:not([data-look=sobre]) .tw{-webkit-backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06);backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06)}
 }
+html:not([data-look=sobre]) .bellbar,html:not([data-look=sobre]) .mbar{-webkit-backdrop-filter:blur(14px) saturate(1.9);backdrop-filter:blur(14px) saturate(1.9)}
 @media(prefers-reduced-motion:reduce){html:not([data-look=sobre]) .card{transition:none}html:not([data-look=sobre]) .card:hover{transform:none}}
 @media print{html:not([data-look=sobre]) .card,html:not([data-look=sobre]) #modal .box{background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Écran de chargement : pas de barre de défilement sur le côté */
