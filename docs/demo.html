@@ -366,9 +366,16 @@ html:not([data-look=sobre]) #toast{background:rgba(23,110,106,.72)!important;col
 }
 /* Vraie réfraction (déformation de l'eau) sur les surfaces, Chrome / Android ; sur iPhone : flou simple */
 @supports(backdrop-filter:url(#lqd)){
-html:not([data-look=sobre]) .card,html:not([data-look=sobre]) .stats>div,html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) .aipan,html:not([data-look=sobre]) .btn.sec,html:not([data-look=sobre]) .tw{-webkit-backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06);backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06)}
+html:not([data-look=sobre]) .card,html:not([data-look=sobre]) .stats>div,html:not([data-look=sobre]) .btn.sec,html:not([data-look=sobre]) .tw{-webkit-backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06);backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06)}
 }
 html:not([data-look=sobre]) .bellbar,html:not([data-look=sobre]) .mbar{-webkit-backdrop-filter:blur(14px) saturate(1.9);backdrop-filter:blur(14px) saturate(1.9)}
+html:not([data-look=sobre]) #modal .box .btn.sec{background-color:rgba(255,255,255,.62);color:#0f5753}
+/* Fenêtres et assistant : fond plus clair et textes plus foncés pour rester lisibles */
+html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) .aipan{background:linear-gradient(150deg,rgba(255,255,255,.84),rgba(225,242,240,.74) 55%,rgba(255,255,255,.80))!important;-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) #modal .box .muted,html:not([data-look=sobre]) #modal .box small,html:not([data-look=sobre]) #modal .box p,html:not([data-look=sobre]) .aipan .muted{color:#1f2a3a}
+html:not([data-look=sobre]) #modal .box .muted,html:not([data-look=sobre]) #modal .box small{color:#445066}
+html:not([data-look=sobre]) #modal .box h1,html:not([data-look=sobre]) #modal .box h2,html:not([data-look=sobre]) #modal .box h3{color:#0f5753}
+html:not([data-look=sobre]) #modal .box button:not(.btn),html:not([data-look=sobre]) #modal .box .wzc{color:#1f2a3a}
 @media(prefers-reduced-motion:reduce){html:not([data-look=sobre]) .card{transition:none}html:not([data-look=sobre]) .card:hover{transform:none}}
 @media print{html:not([data-look=sobre]) .card,html:not([data-look=sobre]) #modal .box{background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Écran de chargement : pas de barre de défilement sur le côté */
