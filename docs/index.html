@@ -370,12 +370,14 @@ html:not([data-look=sobre]) .card,html:not([data-look=sobre]) .stats>div,html:no
 }
 html:not([data-look=sobre]) .bellbar,html:not([data-look=sobre]) .mbar{-webkit-backdrop-filter:blur(14px) saturate(1.9);backdrop-filter:blur(14px) saturate(1.9)}
 html:not([data-look=sobre]) #modal .box .btn.sec{background-color:rgba(255,255,255,.62);color:#0f5753}
-/* Fenêtres et assistant : fond plus clair et textes plus foncés pour rester lisibles */
-html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) .aipan{background:linear-gradient(150deg,rgba(255,255,255,.84),rgba(225,242,240,.74) 55%,rgba(255,255,255,.80))!important;-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
-html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) #modal .box .muted,html:not([data-look=sobre]) #modal .box small,html:not([data-look=sobre]) #modal .box p,html:not([data-look=sobre]) .aipan .muted{color:#1f2a3a}
-html:not([data-look=sobre]) #modal .box .muted,html:not([data-look=sobre]) #modal .box small{color:#445066}
+/* Fenêtres et assistant : verre liquide lisible (fond translucide assez clair, textes foncés, bords brillants, fond légèrement réfracté) */
+html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) .aipan{background:linear-gradient(150deg,rgba(255,255,255,.64),rgba(200,235,230,.42) 50%,rgba(255,255,255,.52))!important;-webkit-backdrop-filter:blur(12px) saturate(2) brightness(1.05);backdrop-filter:blur(12px) saturate(2) brightness(1.05);border:1px solid rgba(255,255,255,.75);box-shadow:0 26px 60px rgba(10,50,50,.38),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -14px 28px rgba(110,210,185,.22),inset 3px 0 6px rgba(255,255,255,.4),inset -3px 0 6px rgba(255,255,255,.25)}
+html:not([data-look=sobre]) #modal .box{position:relative;isolation:isolate}html:not([data-look=sobre]) #modal .box::before{content:"";z-index:-1;position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 55% at 20% -8%,rgba(255,255,255,.55),transparent 60%),linear-gradient(120deg,transparent 55%,rgba(255,215,150,.20) 72%,transparent 86%)}
+html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) #modal .box p,html:not([data-look=sobre]) #modal .box button:not(.btn){color:#142030}
+html:not([data-look=sobre]) #modal .box .muted,html:not([data-look=sobre]) #modal .box small{color:#3b475b}
 html:not([data-look=sobre]) #modal .box h1,html:not([data-look=sobre]) #modal .box h2,html:not([data-look=sobre]) #modal .box h3{color:#0f5753}
-html:not([data-look=sobre]) #modal .box button:not(.btn),html:not([data-look=sobre]) #modal .box .wzc{color:#1f2a3a}
+html:not([data-look=sobre]) #modal .box .btn.sec{background-color:rgba(255,255,255,.55);color:#0f5753;box-shadow:0 6px 16px rgba(15,87,83,.16),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -8px 12px rgba(110,210,185,.22)}
+@supports(backdrop-filter:url(#lqd2)){html:not([data-look=sobre]) #modal .box,html:not([data-look=sobre]) .aipan{-webkit-backdrop-filter:url(#lqd2) blur(8px) saturate(2) brightness(1.05);backdrop-filter:url(#lqd2) blur(8px) saturate(2) brightness(1.05)}}
 @media(prefers-reduced-motion:reduce){html:not([data-look=sobre]) .card{transition:none}html:not([data-look=sobre]) .card:hover{transform:none}}
 @media print{html:not([data-look=sobre]) .card,html:not([data-look=sobre]) #modal .box{background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Écran de chargement : pas de barre de défilement sur le côté */
@@ -557,7 +559,7 @@ html[data-look=sobre] body{background:var(--bg)!important}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lqd" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lqd" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="lqd2" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div id="app" aria-busy="true"><div class="ldg"><div class="ldg-w"><img class="ldg-l" src="logo.png" alt="" onerror="this.style.display='none'"></div><div class="ldg-t">Chargement<span>.</span><span>.</span><span>.</span></div></div></div>
 <div id="nbar"><i></i></div><div id="nslow"><span class="spin"></span>Connexion lente… patientez</div>
 <div id="modal"><div class="box" id="mbox"></div></div>
