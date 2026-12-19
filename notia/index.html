@@ -917,7 +917,7 @@ setInterval(refreshNow,300000);
   let on=false,H=0,h=56,max=0,raf=0,drag=null;
   /* mesures : seulement quand la taille change (jamais pendant le défilement ni le glissement) */
   function measure(){
-    max=de.scrollHeight-de.clientHeight;const was=on;on=max>40&&!native()&&!document.body.classList.contains('mopen');
+    max=de.scrollHeight-de.clientHeight;const was=on;on=max>40&&!native()&&!document.body.classList.contains('mopen')&&!document.querySelector('.ldg');
     if(on!==was)bar.classList.toggle('on',on);
     if(!on)return;H=bar.clientHeight;h=Math.max(56,H*de.clientHeight/de.scrollHeight);th.style.height=h+'px';place()
   }
