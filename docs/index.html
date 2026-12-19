@@ -291,7 +291,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @media print{.side,.bellbar,.mbar,.stats>div,#modal .box{-webkit-backdrop-filter:none;backdrop-filter:none}#modal .box{background:#fff}}
 }
 /* ===== Verre poussé : fond animé + cartes translucides ===== */
-body::before{background:radial-gradient(640px 460px at 86% -6%,rgba(23,110,106,.40),transparent 70%),radial-gradient(560px 480px at 2% 98%,rgba(255,159,28,.34),transparent 70%),radial-gradient(560px 460px at 60% 58%,rgba(66,140,255,.24),transparent 70%),radial-gradient(460px 400px at 18% 28%,rgba(190,90,255,.15),transparent 70%);background-size:140% 140%;animation:bgDrift 26s ease-in-out infinite alternate}
+body::before{background:radial-gradient(640px 460px at 86% -6%,rgba(23,110,106,.40),transparent 70%),radial-gradient(560px 480px at 2% 98%,rgba(255,159,28,.34),transparent 70%),radial-gradient(560px 460px at 60% 58%,rgba(66,140,255,.24),transparent 70%),radial-gradient(460px 400px at 18% 28%,rgba(190,90,255,.15),transparent 70%);background-size:140% 140%;animation:none}
 @keyframes bgDrift{0%{background-position:0% 0%}100%{background-position:100% 100%}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 @supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -365,9 +365,7 @@ html:not([data-look=sobre]) #toast,html:not([data-look=sobre]) #nslow,html:not([
 html:not([data-look=sobre]) #toast{background:rgba(23,110,106,.72)!important;color:#fff}
 }
 /* Vraie réfraction (déformation de l'eau) sur les surfaces, Chrome / Android ; sur iPhone : flou simple */
-@supports(backdrop-filter:url(#lqd)){
-html:not([data-look=sobre]) .card,html:not([data-look=sobre]) .stats>div,html:not([data-look=sobre]) .btn.sec,html:not([data-look=sobre]) .tw{-webkit-backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06);backdrop-filter:url(#lqd) blur(5px) saturate(1.9) brightness(1.06)}
-}
+/* La déformation n'est pas appliquée aux cartes et tableaux (elle clignotait au défilement) */
 html:not([data-look=sobre]) .bellbar,html:not([data-look=sobre]) .mbar{-webkit-backdrop-filter:blur(14px) saturate(1.9);backdrop-filter:blur(14px) saturate(1.9)}
 html:not([data-look=sobre]) #modal .box .btn.sec{background-color:rgba(255,255,255,.62);color:#0f5753}
 /* Fenêtres et assistant : verre liquide lisible (fond translucide assez clair, textes foncés, bords brillants, fond légèrement réfracté) */
