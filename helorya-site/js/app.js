@@ -123,6 +123,7 @@
   H.initials = function (n) { var w = String(n || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean); if (!w.length) return "?"; return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };
   function setBtn(t, ready) {
     var b = $("#account-btn"); if (!b) return;
+    var sig = (H.user ? H.user.id : "") + "|" + t + "|" + (H.profile && H.profile.full_name || ""); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
     b.classList.toggle("btn-outline", !ready);
     if (H.user) { b.classList.remove("icon-only"); b.removeAttribute("title"); b.innerHTML = '<span class="avatar" aria-hidden="true">' + H.esc(H.initials(H.profile && H.profile.full_name || H.user.email)) + '</span><span class="acc-label">' + H.esc(t === "Mon compte" ? "Mon compte" : t) + "</span>"; b.classList.add("has-avatar"); b.setAttribute("aria-label", t); }
     else { b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>'; b.classList.remove("has-avatar"); b.classList.add("icon-only"); b.setAttribute("aria-label", "Mon compte : se connecter ou créer un compte"); b.title = "Mon compte"; }

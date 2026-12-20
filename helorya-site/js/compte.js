@@ -24,8 +24,9 @@
   async function load() {
     if (!H.sb) { root.innerHTML = '<div class="acc-guest"><h2>Service en cours de réglage</h2><p>L\'espace client sera bientôt disponible.</p></div>'; return; }
     if (H.loadSession && !H.user) await H.loadSession();
-    if (!H.user) return guest();
-    root.innerHTML = '<p class="acc-loading">Chargement de votre espace…</p>';
+    if (!H.user) { state.key = "guest"; return guest(); }
+    state.key = H.user.id;
+    if (!state.data) root.innerHTML = '<p class="acc-loading">Chargement de votre espace…</p>';
     var r = await H.sb.from("bookings").select("*, booking_files(*), booking_messages(*)").order("created_at", { ascending: false });
     state.data = r.error ? null : r.data;
     draw();
@@ -230,6 +231,6 @@
     }
   }
 
-  document.addEventListener("helorya:session", function () { if (!state.loading) { state.loading = true; load().then(function () { state.loading = false; }); } });
+  document.addEventListener("helorya:session", function () { var k = H.user ? H.user.id : "guest"; if (k === state.key) return; if (!state.loading) { state.loading = true; load().then(function () { state.loading = false; }); } });
   state.loading = true; load().then(function () { state.loading = false; });
 })();
