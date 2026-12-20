@@ -23,7 +23,7 @@
 
   async function load() {
     if (!H.sb) { root.innerHTML = '<div class="acc-guest"><h2>Service en cours de réglage</h2><p>L\'espace client sera bientôt disponible.</p></div>'; return; }
-    if (H.loadSession && !H.user) await H.loadSession();
+    if (H.loadSession && (!H.user || !H.profile)) await H.loadSession();
     if (!H.user) { state.key = "guest"; return guest(); }
     state.key = H.user.id;
     if (!state.data) root.innerHTML = '<p class="acc-loading">Chargement de votre espace…</p>';
