@@ -169,7 +169,7 @@
       if (login) {
         var r = await H.sb.auth.signInWithPassword({ email: d.email.trim(), password: d.password });
         if (r.error) return msg(m, r.error.message.indexOf("not confirmed") >= 0 ? "Confirmez d'abord votre e-mail (lien reçu par e-mail)." : "E-mail ou mot de passe incorrect.");
-        await loadSession(); if (then) then(); else accountView();
+        await loadSession(); closeModal(); if (then) then(); else accountView();
       } else {
         var s = await H.sb.auth.signUp({ email: d.email.trim(), password: d.password, options: { data: { full_name: d.full_name.replace(/\s+/g, " ").trim() }, emailRedirectTo: location.origin + "/index.html" } });
         if (s.error) return msg(m, "Création impossible : " + s.error.message);
