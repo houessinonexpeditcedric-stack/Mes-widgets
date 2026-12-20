@@ -392,3 +392,5 @@ h1{letter-spacing:-.02em;line-height:1.1}
 @media(min-width:1000px){.pf-grid{grid-template-columns:repeat(4,1fr)}}
 #account-btn.icon-only{width:44px;height:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
 #account-btn.icon-only svg{display:block}
+#account-btn{white-space:nowrap}
+@media(min-width:960px) and (max-width:1239px){#account-btn.has-avatar .acc-label{display:none}#account-btn.has-avatar{padding:4px}}
