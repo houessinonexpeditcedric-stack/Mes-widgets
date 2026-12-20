@@ -394,3 +394,4 @@ h1{letter-spacing:-.02em;line-height:1.1}
 #account-btn.icon-only svg{display:block}
 #account-btn{white-space:nowrap}
 @media(min-width:960px) and (max-width:1239px){#account-btn.has-avatar .acc-label{display:none}#account-btn.has-avatar{padding:4px}}
+.pw-wrap .pw-eye{color:#101A4A;opacity:.85}
