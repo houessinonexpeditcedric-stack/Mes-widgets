@@ -13,6 +13,7 @@ window.HELORYA_CONFIG = {
   // Remplir avec les vrais numéros (laisser vide tant qu'ils ne sont pas confirmés).
   PAYMENT: {
     momo: [
+      { op: "Celtiis Cash", number: "+229 01 44 13 01 62", name: "Gaëlle Lawson" },
       { op: "MTN MoMo", number: "", name: "" },
       { op: "Moov Money", number: "", name: "" }
     ],
