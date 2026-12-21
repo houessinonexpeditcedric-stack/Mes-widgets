@@ -31,3 +31,10 @@ create policy quotes_admin_all on public.quotes
 
 -- Langue du devis (français / anglais) — ajoutée plus tard, sans danger si relancée
 alter table public.quotes add column if not exists lang text not null default 'fr';
+
+-- Factures et contrats (même table que les devis) — sans danger si relancée
+alter table public.quotes add column if not exists kind text not null default 'devis';
+alter table public.quotes add column if not exists client_address text;
+alter table public.quotes add column if not exists due_date date;
+alter table public.quotes add column if not exists paid numeric not null default 0;
+alter table public.quotes add column if not exists link_number text;

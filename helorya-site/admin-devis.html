@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Devis — Espace Gaëlle — HELORYA SERVICES</title><meta name="robots" content="noindex,nofollow">
+<title>Devis, factures, contrats — Espace Gaëlle — HELORYA SERVICES</title><meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -23,7 +23,7 @@ input,select,textarea{font:14px Inter,Arial,sans-serif;color:var(--n)}
 .hq .a{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#eef0f6}
 .pill.Envoyé{background:#dbe7ff}.pill.Accepté{background:#d6f3df}.pill.Refusé{background:#fadcdc}
-.page{width:794px;max-width:100%;min-height:1123px;margin:0 auto;background:#fff;padding:44px 48px;position:relative;box-shadow:0 2px 10px #0003}
+.page{width:794px;max-width:100%;min-height:1123px;margin:0 auto;background:#fff;padding:44px 48px 96px;position:relative;box-shadow:0 2px 10px #0003}
 .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid var(--g);padding-bottom:18px;gap:10px}
 .brand{display:flex;gap:14px;align-items:center}.brand img{width:70px}
 .brand b{font:800 20px Arial Black,Arial,sans-serif;display:block;line-height:1;letter-spacing:.5px}.brand span{font-size:11px;letter-spacing:3px;color:#8a6a1c;font-weight:600}
@@ -45,10 +45,14 @@ td.x{width:26px;padding:0}td.x button{background:none;color:#b33;padding:4px 6px
 .acc{margin-top:22px;border:2px solid var(--g);border-radius:8px;padding:12px 16px;font-size:13px}
 .ft{position:absolute;left:48px;right:48px;bottom:30px;border-top:1px solid #e3e6ee;padding-top:10px;font-size:11.5px;color:#5a6170;text-align:center}
 .modal,#modal{display:none!important}
+.pill.kdevis{background:#e7ecff}.pill.kfacture{background:#fff0cf}.pill.kcontrat{background:#e9e1f7}.pill.sPayée,.pill.sSigné{background:#d6f3df}.pill.sEnvoyée{background:#dbe7ff}.pill.sAnnulée,.pill.sAnnulé{background:#fadcdc}
+.clauses{margin-top:22px;columns:2;column-gap:24px;font-size:12.5px}.clauses .cl{break-inside:avoid;margin-bottom:10px}.clauses h4{font-size:11px;letter-spacing:2px;color:#8a6a1c;margin-bottom:3px}
+.sig{display:flex;gap:40px;margin-top:26px;break-inside:avoid}.sig div{flex:1;border-top:1px solid var(--n);padding-top:6px;min-height:84px}
+.tot .g+div,.tot div+.g{margin-top:6px}
 .msg{max-width:820px;margin:0 auto 10px;padding:10px 14px;border-radius:8px;background:#d6f3df;display:none}.msg.err{background:#fadcdc}
 .help{max-width:794px;margin:10px auto;font-size:12.5px;color:#5a6170}
 @media(max-width:700px){.page{padding:22px 16px}.meta,.cond{grid-template-columns:1fr}.tot{width:100%}.ft{position:static;margin-top:20px}.th-d,.td-d{display:none}}
-@media print{body{background:#fff;padding:0}.bar,.help,.x,.nop,.msg,#hist{display:none!important}.page{box-shadow:none;width:auto;min-height:0;padding:0}
+@media print{body{background:#fff;padding:0}.bar,.help,.x,.nop,.msg,#hist{display:none!important}.page{box-shadow:none;width:auto;min-height:0;padding:0 0 16mm}
  input.f,select.f,.tot input{border:0!important;background:none!important;padding:0}.ft{position:fixed;left:0;right:0;bottom:0}
  @page{size:A4;margin:14mm}th,.tot .g,.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
