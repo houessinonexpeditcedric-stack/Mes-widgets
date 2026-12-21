@@ -141,4 +141,3 @@
 /* pied de page : fond noir à vagues */
 .th footer{background:#141414 url(../assets/fond-noir.webp) center/cover no-repeat;color:#e4e4e4}
 .th footer .footer-links a,.th footer p{color:#d8d8d8}
-.th .hero-e .hero-portrait img{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18%);mask-image:linear-gradient(to right,transparent 0,#000 18%)}
