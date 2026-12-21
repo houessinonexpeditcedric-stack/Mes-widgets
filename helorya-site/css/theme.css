@@ -115,3 +115,4 @@
 .about-e .portrait2::before{display:none}
 .about-e .portrait2{max-width:380px}
 .about-e .portrait2 img{aspect-ratio:auto;height:auto;object-fit:initial;border-radius:26px;box-shadow:none}
+.about-e .portrait2 img{border-radius:0}
