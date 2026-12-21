@@ -291,7 +291,7 @@
   loadReviews();
   function reviewView() {
     var p = H.profile || {};
-    openModal('<h3>Laisser un avis</h3><p class="muted">Votre avis sera publié directement sur le site.</p>' +
+    openModal('<h3>Laisser un avis</h3><p class="muted">Dites-nous ce que vous avez pensé de votre expérience.</p>' +
       '<form id="rv"><label>Nom affiché<input name="author" required minlength="2" maxlength="60" value="' + H.esc(p.full_name || "") + '"></label>' +
       '<label>Note<select name="rating"><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Très bien</option><option value="3">★★★☆☆ — Bien</option><option value="2">★★☆☆☆ — Moyen</option><option value="1">★☆☆☆☆ — Décevant</option></select></label>' +
       '<label>Votre commentaire<textarea name="body" rows="4" required minlength="5" maxlength="800" placeholder="Votre expérience avec HELORYA SERVICES…"></textarea></label>' +
@@ -302,7 +302,7 @@
       if (!f.checkValidity()) { f.reportValidity(); return; }
       var r = await H.sb.from("reviews").insert({ user_id: H.user.id, author: f.author.value.trim(), rating: +f.rating.value, body: f.body.value.trim(), approved: true });
       if (r.error) return msg(m, r.error.code === "23505" ? "Vous avez déjà laissé un avis. Merci !" : "Envoi impossible. Réessayez.", false);
-      mb.innerHTML = "<h3>Merci !</h3><p>Votre avis est publié sur le site.</p>";
+      mb.innerHTML = "<h3>Merci !</h3><p>Votre avis a bien été envoyé.</p>";
     });
   }
   document.addEventListener("click", function (e) {
