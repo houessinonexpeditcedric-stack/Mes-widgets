@@ -76,8 +76,8 @@ Deno.serve(async (req) => {
         }
       }
     } else if (table === "reviews" && type === "INSERT") {
-      await send(ADMIN, `Nouvel avis à valider : ${r.author}`, layout("Nouvel avis à valider",
-        `<p><strong>${esc(r.author)}</strong> — ${esc(r.rating)}/5</p><p style="white-space:pre-wrap">${esc(r.body)}</p><p>Il sera visible sur le site après votre validation.</p>`, adminLink));
+      await send(ADMIN, `Nouvel avis publié : ${r.author}`, layout("Nouvel avis publié",
+        `<p><strong>${esc(r.author)}</strong> — ${esc(r.rating)}/5</p><p style="white-space:pre-wrap">${esc(r.body)}</p><p>Il est déjà visible sur le site. Vous pouvez y répondre, le masquer ou le supprimer depuis votre espace.</p>`, adminLink));
     } else if (table === "quotes" && type === "UPDATE" && r.signed_at) {
       const contrat = r.kind === "contrat";
       const who = r.company || r.client_name || "Un client";

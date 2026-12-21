@@ -148,7 +148,7 @@
       '<label>E-mail<input value="' + esc(H.user.email || "") + '" disabled></label><button class="btn btn-small" type="submit">Enregistrer</button><p class="form-msg" id="pfm"></p></form>' +
       '<form class="pcard" id="pw"><h3>Changer le mot de passe</h3><label>Nouveau mot de passe<input name="p" type="password" required autocomplete="new-password"></label>' + H.PW_HINT +
       '<label>Confirmez le mot de passe<input name="p2" type="password" required autocomplete="new-password"></label><button class="btn btn-small" type="submit">Changer le mot de passe</button><p class="form-msg" id="pwm"></p></form>' +
-      '<div class="pcard"><h3>Votre avis compte</h3><p class="muted">Dites ce que vous avez pensé de votre expérience. Il sera publié après validation.</p><button class="btn btn-small btn-outline" type="button" data-review>Laisser un avis</button></div>' +
+      '<div class="pcard"><h3>Votre avis compte</h3><p class="muted">Dites ce que vous avez pensé de votre expérience. Il sera publié directement sur le site.</p><button class="btn btn-small btn-outline" type="button" data-review>Laisser un avis</button></div>' +
       '<p><button class="btn btn-small btn-outline" type="button" id="out">Me déconnecter</button></p>';
   }
 
