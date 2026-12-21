@@ -37,6 +37,7 @@
   /* ---------- calculs ---------- */
   function money(usd, cur, rate) {
     if (cur === "USD") return (Math.round(usd * 100) / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " $";
+    if (cur === "EUR") return (Math.round(usd * (rate || 600) / 655.957 * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
     return (Math.round(usd * (rate || 600) / 50) * 50).toLocaleString("fr-FR") + " FCFA";
   }
   function totals(d) {
@@ -98,7 +99,7 @@
     var lg = (window.HS_ASSETS || {}).logoNavy || "assets/logo-navy.png";
     root.innerHTML =
       '<div class="bar"><button class="o" id="back" type="button">← Historique</button><button id="save" type="button">Enregistrer</button><button class="s" id="print" type="button">Enregistrer et imprimer / PDF</button>' +
-      '<label>Devise <select id="cur"><option value="USD">Dollars ($)</option><option value="XOF">FCFA</option></select></label><label>1 $ = <input id="rate" type="number" style="width:70px"> FCFA</label><label><input type="checkbox" id="urg"> Urgence (+50 %)</label><label>État <select id="stt">' + STAT.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></label></div>" +
+      '<label>Devise <select id="cur"><option value="XOF">FCFA</option><option value="EUR">Euros (€)</option><option value="USD">Dollars ($)</option></select></label><label>1 $ = <input id="rate" type="number" style="width:70px"> FCFA <small id="eur" style="color:#5a6170"></small></label><label><input type="checkbox" id="urg"> Urgence (+50 %)</label><label>État <select id="stt">' + STAT.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></label></div>" +
       '<div class="msg" id="msg"></div><div class="help">Choisissez un service dans chaque ligne : le prix du site se remplit tout seul, vous pouvez le modifier. « Enregistrer » garde le devis dans l\'historique.</div>' +
       '<div class="page"><div class="top"><div class="brand"><img src="' + lg + '" alt=""><div><b>HELORYA SERVICES</b><span>GRAPHISME · SECRÉTARIAT VIRTUEL</span></div></div><div class="doc"><h1>DEVIS</h1><div>N° <input class="f" id="num" style="width:150px;text-align:right"></div><div>Date : <span id="dt"></span></div></div></div>' +
       '<div class="meta"><div class="box"><h3>PRESTATAIRE</h3><b>Gaëlle Lawson</b><br>HELORYA SERVICES<br>Cotonou, Bénin · à distance<br>' + esc(C.ADMIN_EMAIL) + '<br>heloryaservices.com</div>' +
@@ -108,7 +109,7 @@
       '<div class="cond"><div><h3>DÉLAI ET VALIDITÉ</h3><ul><li>Délai de livraison : <input class="f" id="delay" style="width:140px"></li><li>Devis valable <input class="f" id="valid" type="number" style="width:46px;text-align:center"> jours.</li><li>Retouches incluses dans le prix.</li></ul></div>' +
       '<div><h3>PAIEMENT</h3><select class="f" id="terms">' + TERMS.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + '</select><ul style="margin-top:6px"><li>Les moyens de paiement sont indiqués à l\'acceptation du devis.</li></ul></div></div>' +
       '<div class="acc"><b>Pour accepter ce devis</b>, répondez simplement à l\'e-mail qui l\'accompagne en écrivant « Devis accepté ». Nous commençons dès la confirmation du paiement convenu.</div>' +
-      '<div class="ft">HELORYA SERVICES · Cotonou, Bénin · heloryaservices.com · Tarifs en dollars US (équivalent FCFA au taux indiqué)</div></div>';
+      '<div class="ft">HELORYA SERVICES · Cotonou, Bénin · heloryaservices.com · <span id="fnote"></span></div></div>';
 
     q("#cur").value = cur.currency; q("#rate").value = cur.rate; q("#urg").checked = !!cur.urgent; q("#stt").value = cur.status;
     q("#num").value = cur.number; q("#dt").textContent = frDate(cur.created_at);
@@ -162,6 +163,8 @@
     var d = collect(), t = totals(d), cu = d.currency, r = d.rate;
     qa("#rows tr").forEach(function (tr) { var v = (+q(".qt", tr).value || 0) * (+q(".pr", tr).value || 0); q(".tt", tr).textContent = v ? money(v, cu, r) : ""; });
     q("#sub").textContent = money(t.sub, cu, r); q("#exr").style.display = t.ex ? "flex" : "none"; q("#exa").textContent = "+ " + money(t.ex, cu, r);
+    q("#eur").textContent = "(= " + (Math.round(r / 655.957 * 1000) / 1000).toLocaleString("fr-FR") + " €)";
+    q("#fnote").textContent = cu === "USD" ? "Prix en dollars US" : cu === "EUR" ? "Prix en euros (1 € = 655,957 FCFA, taux fixe)" : "Prix en FCFA, convertis des tarifs en dollars US au taux de " + r + " FCFA pour 1 $";
     q("#dsa").textContent = d.discount ? "− " + money(t.ds, cu, r) : "—"; q("#tot").textContent = money(t.total, cu, r);
   }
   async function save() {
