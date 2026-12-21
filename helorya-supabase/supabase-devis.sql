@@ -28,3 +28,6 @@ alter table public.quotes enable row level security;
 drop policy if exists quotes_admin_all on public.quotes;
 create policy quotes_admin_all on public.quotes
   for all using (public.is_admin()) with check (public.is_admin());
+
+-- Langue du devis (français / anglais) — ajoutée plus tard, sans danger si relancée
+alter table public.quotes add column if not exists lang text not null default 'fr';
