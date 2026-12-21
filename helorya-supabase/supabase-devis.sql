@@ -38,3 +38,72 @@ alter table public.quotes add column if not exists client_address text;
 alter table public.quotes add column if not exists due_date date;
 alter table public.quotes add column if not exists paid numeric not null default 0;
 alter table public.quotes add column if not exists link_number text;
+
+-- =====================================================================
+-- Lien de signature (devis et contrats) — sans danger si relancée
+-- Le client ouvre signer.html?t=<jeton>, relit le document et le signe.
+-- =====================================================================
+alter table public.quotes add column if not exists sign_token uuid not null default gen_random_uuid();
+create unique index if not exists quotes_sign_token_idx on public.quotes (sign_token);
+alter table public.quotes add column if not exists signed_at timestamptz;
+alter table public.quotes add column if not exists signed_name text;
+alter table public.quotes add column if not exists signature_data text;
+alter table public.quotes add column if not exists signed_hash text;
+alter table public.quotes add column if not exists signed_meta text;
+
+-- Lecture d'UN document par son jeton (le jeton est un identifiant secret, impossible à deviner)
+create or replace function public.get_signing_doc(p_token uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.quotes;
+begin
+  select * into r from public.quotes
+   where sign_token = p_token and kind in ('devis','contrat') and status not in ('Annulé','Refusé','Annulée');
+  if not found then return null; end if;
+  return jsonb_build_object('number', r.number, 'kind', r.kind, 'created_at', r.created_at,
+    'client_name', r.client_name, 'company', r.company, 'client_email', r.client_email, 'client_address', r.client_address,
+    'project', r.project, 'lines', r.lines, 'currency', r.currency, 'rate', r.rate, 'urgent', r.urgent, 'discount', r.discount,
+    'delay', r.delay, 'valid_days', r.valid_days, 'terms', r.terms, 'lang', r.lang, 'link_number', r.link_number,
+    'signed_at', r.signed_at, 'signed_name', r.signed_name, 'signature_data', r.signature_data);
+end $$;
+
+-- Enregistre la signature (une seule fois) : date, nom, dessin, empreinte du contenu signé
+create or replace function public.sign_document(p_token uuid, p_name text, p_signature text) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare r public.quotes; hdr jsonb; ts timestamptz := now();
+begin
+  select * into r from public.quotes where sign_token = p_token and kind in ('devis','contrat') for update;
+  if not found or r.status in ('Annulé','Refusé') then raise exception 'Document introuvable'; end if;
+  if r.signed_at is not null then raise exception 'Document déjà signé'; end if;
+  if length(trim(coalesce(p_name,''))) < 2 or length(p_name) > 120 then raise exception 'Nom invalide'; end if;
+  if p_signature is not null and (length(p_signature) > 300000 or p_signature not like 'data:image/png;base64,%') then raise exception 'Signature invalide'; end if;
+  if r.kind = 'devis' and now() > r.created_at + make_interval(days => coalesce(r.valid_days, 30)) then raise exception 'Devis expiré'; end if;
+  begin hdr := nullif(current_setting('request.headers', true), '')::jsonb; exception when others then hdr := null; end;
+  update public.quotes set
+    signed_at = ts, signed_name = trim(p_name), signature_data = p_signature,
+    signed_hash = md5(jsonb_build_object('n', r.number, 'l', r.lines, 'c', r.currency, 'r', r.rate, 'u', r.urgent, 'd', r.discount, 't', r.terms, 'dl', r.delay, 'co', r.company, 'cn', r.client_name)::text),
+    signed_meta = left(coalesce(hdr ->> 'x-forwarded-for', '') || ' | ' || coalesce(hdr ->> 'user-agent', ''), 400),
+    status = case r.kind when 'contrat' then 'Signé' else 'Accepté' end,
+    updated_at = ts
+   where id = r.id;
+  return ts;
+end $$;
+
+grant execute on function public.get_signing_doc(uuid) to anon, authenticated;
+grant execute on function public.sign_document(uuid, text, text) to anon, authenticated;
+
+-- Un document signé ne peut plus être modifié (seul le statut peut changer)
+create or replace function public.quotes_lock_signed() returns trigger
+language plpgsql as $$
+begin
+  if old.signed_at is not null and (
+       new.number is distinct from old.number or new.lines is distinct from old.lines or new.currency is distinct from old.currency
+    or new.rate is distinct from old.rate or new.urgent is distinct from old.urgent or new.discount is distinct from old.discount
+    or new.terms is distinct from old.terms or new.delay is distinct from old.delay or new.company is distinct from old.company
+    or new.client_name is distinct from old.client_name or new.signed_at is distinct from old.signed_at
+    or new.signed_name is distinct from old.signed_name or new.signature_data is distinct from old.signature_data) then
+    raise exception 'Document signé : non modifiable';
+  end if;
+  return new;
+end $$;
+drop trigger if exists quotes_lock_signed_t on public.quotes;
+create trigger quotes_lock_signed_t before update on public.quotes for each row execute function public.quotes_lock_signed();

@@ -74,6 +74,11 @@ var KINDS = {
 
   /* ---------- historique ---------- */
   var KL = { devis: "Devis", facture: "Facture", contrat: "Contrat" };
+  var signUrl = function (x) { return "https://heloryaservices.com/signer.html?t=" + x.sign_token; };
+  async function copyLink(x) {
+    var u = signUrl(x);
+    try { await navigator.clipboard.writeText(u); note("Lien de signature copié. Collez-le dans votre e-mail."); } catch (e) { window.prompt("Copiez ce lien (Ctrl+C) :", u); }
+  }
   function remaining(x) { var t = conv(totals(x).total, x.currency, x.rate); return Math.max(0, t - (+x.paid || 0)); }
   function showHistory() {
     cur = null;
@@ -96,16 +101,18 @@ var KINDS = {
     });
     box.innerHTML = rows.length ? rows.map(function (x) {
       var k = kindOf(x), st = KINDS[k].stat;
-      var conv2 = k === "devis" ? '<button class="sm o" data-a="tofac">→ Facture</button><button class="sm o" data-a="toctr">→ Contrat</button>' : "";
+      var lien = k !== "facture" && x.sign_token ? '<button class="sm o" data-a="link">🔗 Lien de signature</button>' : "";
+      var conv2 = lien + (k === "devis" ? '<button class="sm o" data-a="tofac">→ Facture</button><button class="sm o" data-a="toctr">→ Contrat</button>' : "");
       return '<div class="hq" data-id="' + x.id + '"><div class="t"><div><span class="pill k' + k + '">' + KL[k] + "</span> <b>" + esc(x.number) + "</b> · " + esc(x.company || x.client_name || "Sans nom") + '</div><div><b>' + esc(money(totals(x).total, x.currency, x.rate, x.lang)) + "</b></div></div>" +
-        '<div class="m">' + frDate(x.created_at) + (x.project ? " · " + esc(x.project) : "") + (k === "facture" && x.due_date ? " · échéance " + frDate(x.due_date) : "") + ' · <span class="pill s' + esc(x.status) + '">' + esc(x.status) + '</span></div>' +
+        '<div class="m">' + frDate(x.created_at) + (x.project ? " · " + esc(x.project) : "") + (k === "facture" && x.due_date ? " · échéance " + frDate(x.due_date) : "") + ' · <span class="pill s' + esc(x.status) + '">' + esc(x.status) + '</span>' + (x.signed_at ? ' · <span style="color:#1f7a45">✔ signé en ligne par ' + esc(x.signed_name) + " le " + frDate(x.signed_at) + "</span>" : "") + '</div>' +
         '<div class="a"><button class="sm" data-a="open">Ouvrir / imprimer</button><button class="sm o" data-a="dup">Dupliquer</button>' + conv2 + '<select data-a="st">' + st.map(function (s) { return "<option" + (s === x.status ? " selected" : "") + ">" + s + "</option>"; }).join("") + '</select><button class="sm o" data-a="del" style="margin-left:auto;color:#b33">Supprimer</button></div></div>';
     }).join("") : '<p style="color:#5a6170">Rien pour le moment. Utilisez les boutons « + Devis », « + Facture » ou « + Contrat ».</p>';
     qa(".hq", box).forEach(function (el) {
       var id = el.getAttribute("data-id"), x = quotes.filter(function (y) { return y.id === id; })[0];
-      var copy = function (kind) { var c = JSON.parse(JSON.stringify(x)); delete c.id; c.kind = kind; c.number = nextNumber(kind); c.status = "Brouillon"; c.created_at = new Date().toISOString(); c.paid = 0; c.link_number = kind !== kindOf(x) ? x.number : ""; edit(c, true, kind); };
+      var copy = function (kind) { var c = JSON.parse(JSON.stringify(x)); delete c.id; delete c.sign_token; delete c.signed_at; delete c.signed_name; delete c.signature_data; delete c.signed_hash; delete c.signed_meta; c.kind = kind; c.number = nextNumber(kind); c.status = "Brouillon"; c.created_at = new Date().toISOString(); c.paid = 0; c.link_number = kind !== kindOf(x) ? x.number : ""; edit(c, true, kind); };
       q("[data-a=open]", el).addEventListener("click", function () { edit(x); });
       q("[data-a=dup]", el).addEventListener("click", function () { copy(kindOf(x)); });
+      var lk = q("[data-a=link]", el); if (lk) lk.addEventListener("click", function () { copyLink(x); });
       var tf = q("[data-a=tofac]", el), tc = q("[data-a=toctr]", el);
       if (tf) tf.addEventListener("click", function () { copy("facture"); });
       if (tc) tc.addEventListener("click", function () { copy("contrat"); });
@@ -177,10 +184,10 @@ var KINDS = {
     var restRow = k === "facture" ? '<div class="g" id="restrow" style="display:none"><span>' + X.rest + '</span><span id="rest"></span></div>' : "";
     var svcTitle = k === "contrat" ? '<h3 style="font-size:11px;letter-spacing:3px;color:#8a6a1c;margin:18px 0 0">' + X.svcs + '</h3>' : "";
     root.innerHTML =
-      '<div class="bar"><button class="o" id="back" type="button">← Historique</button><button id="save" type="button">Enregistrer</button><button class="s" id="print" type="button">Enregistrer et imprimer / PDF</button>' +
+      '<div class="bar"><button class="o" id="back" type="button">← Historique</button><button id="save" type="button">Enregistrer</button><button class="s" id="print" type="button">Enregistrer et imprimer / PDF</button>' + (cur.id && k !== "facture" && cur.sign_token ? '<button class="o" id="lnk" type="button">🔗 Lien de signature</button>' : "") +
       '<label>Devise <select id="cur"><option value="XOF">FCFA</option><option value="EUR">Euros (€)</option><option value="USD">Dollars ($)</option></select></label><label>1 $ = <input id="rate" type="number" style="width:70px" readonly title="Taux verrouillé pour éviter les erreurs"> FCFA <button class="o sm" id="unlock" type="button">🔒 Modifier</button> <small id="eur" style="color:#5a6170"></small></label>' +
       '<label>Langue <select id="lang"><option value="fr">Français</option><option value="en">English</option></select></label><label><input type="checkbox" id="urg"> Urgence (+50 %)</label><label>État <select id="stt">' + KINDS[k].stat.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></label></div>" +
-      '<div class="msg" id="msg"></div><div class="help">' + (k === "devis" ? "Choisissez un service dans chaque ligne : le prix du site se remplit tout seul, vous pouvez le modifier. " : k === "facture" ? "Pour facturer un devis : dans l'historique, bouton « → Facture » (les lignes sont reprises). Notez ce qui a déjà été payé dans « Déjà payé ». " : "Pour faire un contrat à partir d'un devis : dans l'historique, bouton « → Contrat ». ") + "« Enregistrer » garde le document dans l'historique.</div>" +
+      (cur.signed_at ? '<div class="msg" style="display:block;background:#d6f3df">✔ Signé en ligne par <b>' + esc(cur.signed_name) + "</b> le " + frDate(cur.signed_at) + " : le contenu n'est plus modifiable (dupliquez le document pour en faire une nouvelle version).</div>" : "") + '<div class="msg" id="msg"></div><div class="help">' + (k === "devis" ? "Choisissez un service dans chaque ligne : le prix du site se remplit tout seul, vous pouvez le modifier. " : k === "facture" ? "Pour facturer un devis : dans l'historique, bouton « → Facture » (les lignes sont reprises). Notez ce qui a déjà été payé dans « Déjà payé ». " : "Pour faire un contrat à partir d'un devis : dans l'historique, bouton « → Contrat ». ") + "« Enregistrer » garde le document dans l'historique.</div>" +
       '<div class="page"><div class="top"><div class="brand"><img src="' + lg + '" alt=""><div><b>HELORYA SERVICES</b><span>' + L.tag + '</span></div></div><div class="doc"><h1 style="' + (k === "contrat" ? "font-size:18px;max-width:300px" : "") + '">' + title + '</h1><div>' + L.no + ' <input class="f" id="num" style="width:150px;text-align:right"></div><div>' + L.date + ' : <span id="dt"></span></div></div></div>' +
       '<div class="meta"><div class="box"><h3>' + (k === "contrat" ? X.pr : L.prov) + '</h3><b>Gaëlle Lawson</b><br>HELORYA SERVICES<br>' + L.where + '<br>' + esc(C.ADMIN_EMAIL) + '<br>heloryaservices.com' + (((C.COMPANY || {}).ifu) ? "<br>IFU : " + esc(C.COMPANY.ifu) : "") + (((C.COMPANY || {}).rccm) ? "<br>RCCM : " + esc(C.COMPANY.rccm) : "") + '</div>' +
       '<div class="box"><h3>' + (k === "contrat" ? X.cl : L.client) + '</h3><div class="r"><span>' + L.name + '</span><input class="f" id="cn" placeholder="' + L.ph1 + '"></div><div class="r"><span>' + L.co + '</span><input class="f" id="co" placeholder="' + L.ph2 + '"></div>' + addr + '<div class="r"><span>' + L.email + '</span><input class="f" id="ce" placeholder="' + L.ph3 + '"></div><div class="r"><span>' + L.proj + '</span><input class="f" id="pj" placeholder="' + L.ph4 + '"></div></div></div>' + svcTitle +
@@ -199,6 +206,7 @@ var KINDS = {
     (cur.lines && cur.lines.length ? cur.lines : [{}, {}]).forEach(addRow);
     q("#back").addEventListener("click", async function () { document.title = "Devis, factures, contrats — HELORYA SERVICES"; await load(); showHistory(); });
     q("#add").addEventListener("click", function () { addRow({}); });
+    if (q("#lnk")) q("#lnk").addEventListener("click", function () { copyLink(cur); });
     q("#save").addEventListener("click", function () { save(); });
     q("#print").addEventListener("click", async function () { if (await save()) window.print(); });
     ["cur", "rate", "urg", "disc", "paid", "terms", "cn", "co", "delay"].forEach(function (i) { var e = q("#" + i); if (e) { e.addEventListener("input", calc); e.addEventListener("change", calc); } });
@@ -274,6 +282,7 @@ var KINDS = {
     r = await run(d);
     if (r.error && /lang/i.test(r.error.message)) { var d2 = Object.assign({}, d); delete d2.lang; r = await run(d2); if (!r.error) { fell = true; note("Enregistré, mais la langue n'est pas mémorisée : lancez la mise à jour SQL des devis (supabase-devis.sql).", 1); } }
     if (r.error && /kind|due_date|paid|client_address|link_number/i.test(r.error.message)) { note("La base n'est pas à jour : lancez le fichier supabase-devis.sql (SQL Editor), puis réessayez.", 1); return false; }
+    if (r.error && /sign/i.test(r.error.message) && /modifiable/i.test(r.error.message)) { note("Ce document est signé : il n'est plus modifiable. Dupliquez-le pour faire une nouvelle version.", 1); return false; }
     if (r.error) { note(/duplicate|unique/i.test(r.error.message) ? "Ce numéro existe déjà : changez-le." : "Erreur : " + r.error.message, 1); return false; }
     cur = r.data; cur.lang = d.lang; cur.kind = d.kind; if (!fell) note(KN + " " + d.number + " enregistré dans l'historique."); return true;
   }
