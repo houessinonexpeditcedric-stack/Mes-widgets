@@ -69,7 +69,16 @@
         '<button class="btn btn-small btn-outline" data-rvdel="' + v.id + '" type="button">Supprimer</button></div></div>';
     }).join("") : '<p class="muted">Aucun avis pour le moment.</p>';
     qa("[data-rv]", box).forEach(function (b) { b.addEventListener("click", async function () { await sb.from("reviews").update({ approved: b.getAttribute("data-ok") === "1" }).eq("id", b.getAttribute("data-rv")); await reload(); renderRevs(); }); });
-    qa("[data-rrep]", box).forEach(function (b) { b.addEventListener("click", async function () { var id = b.getAttribute("data-rrep"); var t = q('[data-rtext="' + id + '"]').value.trim(); var r = await sb.from("reviews").update({ reply: t || null }).eq("id", id); if (r.error) { alert("Réponse non enregistrée : lancez d'abord le SQL « supabase-avis-reponse.sql » dans Supabase."); return; } await reload(); renderRevs(); }); });
+    qa("[data-rrep]", box).forEach(function (b) { b.addEventListener("click", async function () {
+      var id = b.getAttribute("data-rrep"); var t = q('[data-rtext="' + id + '"]').value.trim(); var old = b.textContent;
+      b.disabled = true; b.textContent = "Enregistrement…";
+      var r = await sb.from("reviews").update({ reply: t || null }).eq("id", id).select("id, reply");
+      b.disabled = false;
+      if (r.error) { b.textContent = old; alert("Réponse non enregistrée.\n\nDétail : " + (r.error.message || r.error.code || "erreur inconnue")); return; }
+      if (!r.data || !r.data.length) { b.textContent = old; alert("Réponse non enregistrée : la base a refusé la modification (aucune ligne modifiée). Déconnectez-vous puis reconnectez-vous avec l'e-mail de Gaëlle."); return; }
+      var rv = revs.filter(function (x) { return String(x.id) === String(id); })[0]; if (rv) rv.reply = r.data[0].reply;
+      b.textContent = "✓ Réponse enregistrée"; setTimeout(function () { b.textContent = old; }, 2500);
+    }); });
     qa("[data-rvdel]", box).forEach(function (b) { b.addEventListener("click", async function () { if (!confirm("Supprimer cet avis ?")) return; await sb.from("reviews").delete().eq("id", b.getAttribute("data-rvdel")); await reload(); renderRevs(); }); });
   }
   async function addCode(e) {
