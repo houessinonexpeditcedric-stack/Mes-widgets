@@ -112,3 +112,5 @@
 
 .th .hero-e .hp2 img{height:660px;width:100%;max-height:none;object-fit:cover;object-position:35% 30%;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 30%,#000 70%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 22%,#000 60%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 30%,#000 70%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 22%,#000 60%,transparent 100%);mask-composite:intersect}
 @media(max-width:959px){.th .hero-e .hp2 img{height:480px}}
+.about-e .portrait2::before{display:none}
+.about-e .portrait2 img{aspect-ratio:3/4;object-fit:cover;object-position:38% 28%;border-radius:999px 999px 30px 30px;box-shadow:0 18px 40px rgba(16,26,74,.18)}
