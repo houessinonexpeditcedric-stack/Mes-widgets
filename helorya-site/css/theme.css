@@ -142,7 +142,10 @@
 .th footer{background:#141414 url(../assets/fond-noir.webp) center/cover no-repeat;color:#e4e4e4}
 .th footer .footer-links a,.th footer p{color:#d8d8d8}
 
-/* admin : zone de travail bleu nuit dans le nouveau cadre */
-.th .admin-panel{background:#101A4A;color:#fff;margin:24px 18px;border-radius:44px;padding:44px 0 50px}
+/* admin : le bleu nuit n'entoure que le contenu (formulaire / tableau de bord) */
+.th .admin-panel{background:none;margin:0;padding:34px 0 50px;color:#fff}
+.th #admin-root{background:#101A4A;border-radius:30px;padding:26px;width:fit-content;max-width:min(1120px,92%);margin:0 auto 0 max(4%,calc((100% - 1120px)/2));box-shadow:0 14px 34px rgba(16,26,74,.22)}
+.th #admin-root>.panel:only-child{margin-bottom:0}
 .th .acc-page{background:transparent}
-@media(max-width:700px){.th .admin-panel{margin:16px 8px;border-radius:30px}}
+@media(max-width:700px){.th #admin-root{max-width:96%;margin:0 auto;padding:18px;border-radius:24px}}
+.th #admin-root:has(> :nth-child(2)){width:min(1120px,92%)}
