@@ -59,13 +59,13 @@ h2{font-size:clamp(34px,4.6vw,58px);line-height:1.04;margin:0 0 34px;letter-spac
 .case dt:first-child{margin-top:0}
 .case dd{margin:4px 0 0;font-size:19px;max-width:30em}
 /* galerie */
-.gal{background:var(--ink);color:#fff}
-.gal .label{color:#aab}
+.gal{background:var(--sand);color:var(--ink);border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+.gal .label{color:var(--grey)}
 .rail{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;align-items:end}
 .rail figure{margin:0}
 .rail img{width:100%;height:auto}
-.rail figcaption{font-size:13px;color:#c8cbe0;margin-top:8px}
-.rail figcaption b{color:var(--gold);margin-right:8px;font-family:"DM Serif Display",serif;font-weight:400;font-size:17px}
+.rail figcaption{font-size:13px;color:var(--grey);margin-top:8px}.rail img{box-shadow:6px 6px 0 var(--green)}
+.rail figcaption b{color:var(--brick);margin-right:8px;font-family:"DM Serif Display",serif;font-weight:400;font-size:17px}
 .r1{grid-column:1/5}.r2{grid-column:5/9;margin-bottom:50px}.r3{grid-column:9/13}
 .r4{grid-column:1/6}.r5{grid-column:6/9}.r6{grid-column:9/13;margin-bottom:30px}
 /* lettre */
@@ -151,7 +151,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px}
  </div>
 </div></section>
 
-<section style="background:var(--sand)"><div class="wrap letter">
+<section><div class="wrap letter">
  <img src="assets/gaelle.jpg" alt="Gaëlle Lawson" loading="lazy">
  <div>
   <div class="label">Un mot de Gaëlle</div>
@@ -162,7 +162,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px}
  </div>
 </div></section>
 
-<section><div class="wrap two">
+<section style="background:var(--sand);border-top:1.5px solid var(--line)"><div class="wrap two">
  <div>
   <div class="label">Ce qu'en dit un client</div>
   <blockquote>« J'ai été très surpris de la rapidité et du professionnalisme de Gaëlle. J'ai reçu mes commandes à temps et je n'hésiterai pas à revenir en cas de besoin.&nbsp;»<cite>Yvan</cite></blockquote>
