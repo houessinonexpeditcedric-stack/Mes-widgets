@@ -107,3 +107,52 @@ begin
 end $$;
 drop trigger if exists quotes_lock_signed_t on public.quotes;
 create trigger quotes_lock_signed_t before update on public.quotes for each row execute function public.quotes_lock_signed();
+
+-- =====================================================================
+-- Réglages (signature de Gaëlle), signature prestataire, alerte e-mail
+-- =====================================================================
+create table if not exists public.app_settings (key text primary key, value text);
+alter table public.app_settings enable row level security;
+drop policy if exists app_settings_admin on public.app_settings;
+create policy app_settings_admin on public.app_settings for all using (public.is_admin()) with check (public.is_admin());
+
+alter table public.quotes add column if not exists provider_signed boolean not null default false;
+
+create or replace function public.get_signing_doc(p_token uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.quotes;
+begin
+  select * into r from public.quotes
+   where sign_token = p_token and kind in ('devis','contrat') and status not in ('Annulé','Refusé','Annulée');
+  if not found then return null; end if;
+  return jsonb_build_object('number', r.number, 'kind', r.kind, 'created_at', r.created_at,
+    'client_name', r.client_name, 'company', r.company, 'client_email', r.client_email, 'client_address', r.client_address,
+    'project', r.project, 'lines', r.lines, 'currency', r.currency, 'rate', r.rate, 'urgent', r.urgent, 'discount', r.discount,
+    'delay', r.delay, 'valid_days', r.valid_days, 'terms', r.terms, 'lang', r.lang, 'link_number', r.link_number,
+    'signed_at', r.signed_at, 'signed_name', r.signed_name, 'signature_data', r.signature_data,
+    'provider_signed', r.provider_signed,
+    'provider_signature', case when r.provider_signed and r.kind = 'contrat' then (select value from public.app_settings where key = 'provider_signature') end);
+end $$;
+grant execute on function public.get_signing_doc(uuid) to anon, authenticated;
+
+-- La signature du prestataire ne change plus une fois le client signé
+create or replace function public.quotes_lock_signed() returns trigger
+language plpgsql as $$
+begin
+  if old.signed_at is not null and (
+       new.number is distinct from old.number or new.lines is distinct from old.lines or new.currency is distinct from old.currency
+    or new.rate is distinct from old.rate or new.urgent is distinct from old.urgent or new.discount is distinct from old.discount
+    or new.terms is distinct from old.terms or new.delay is distinct from old.delay or new.company is distinct from old.company
+    or new.client_name is distinct from old.client_name or new.signed_at is distinct from old.signed_at
+    or new.signed_name is distinct from old.signed_name or new.signature_data is distinct from old.signature_data
+    or new.provider_signed is distinct from old.provider_signed) then
+    raise exception 'Document signé : non modifiable';
+  end if;
+  return new;
+end $$;
+
+-- Alerte e-mail à Gaëlle (et confirmation au client) quand un document est signé.
+-- Utilise la même fonction notify_edge() que le reste du site (déjà configurée avec votre secret).
+drop trigger if exists notify_quote_signed on public.quotes;
+create trigger notify_quote_signed after update of signed_at on public.quotes
+  for each row when (old.signed_at is null and new.signed_at is not null) execute function public.notify_edge();

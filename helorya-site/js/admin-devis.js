@@ -3,7 +3,7 @@
   "use strict";
   var C = window.HELORYA_CONFIG, H = window.HELORYA, sb = H && H.sb, esc = H && H.esc;
   var root = document.getElementById("root");
-  var S = [{"n":"01","name":"Affiche d'événement","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Event poster","den":"24 h"},{"n":"02","name":"Flyer promotionnel","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Promotional flyer","den":"24 h"},{"n":"03","name":"Affiche de formation","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Training poster","den":"24 h"},{"n":"04","name":"Flyer mode et couture","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Fashion and tailoring flyer","den":"24 h"},{"n":"05","name":"Invitation et faire-part","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Invitation card","den":"24 h"},{"n":"06","name":"Post Instagram ou Facebook","cat":"Réseaux sociaux","price":5.0,"delay":"24 h","en":"Instagram or Facebook post","den":"24 h"},{"n":"07","name":"Pack 3 visuels réseaux sociaux","cat":"Réseaux sociaux","price":25.0,"delay":"48 h","en":"Pack of 3 social media visuals","den":"48 h"},{"n":"08","name":"Statut et story WhatsApp","cat":"Réseaux sociaux","price":5.0,"delay":"24 h","en":"WhatsApp status and story","den":"24 h"},{"n":"09","name":"Bannière de page","cat":"Réseaux sociaux","price":5.0,"delay":"24 h","en":"Page banner","den":"24 h"},{"n":"10","name":"Logo simple","cat":"Identité visuelle","price":35.0,"delay":"3 jours","en":"Simple logo","den":"3 days"},{"n":"11","name":"Carte de visite recto-verso","cat":"Identité visuelle","price":13.0,"delay":"48 h","en":"Double-sided business card","den":"48 h"},{"n":"12","name":"Kit identité : logo et carte","cat":"Identité visuelle","price":48.0,"delay":"4 jours","en":"Identity kit: logo and card","den":"4 days"},{"n":"13","name":"Menu de restaurant","cat":"Print et mise en page","price":15.0,"delay":"48 h","en":"Restaurant menu","den":"48 h"},{"n":"14","name":"Dépliant 3 volets","cat":"Print et mise en page","price":30.0,"delay":"3 jours","en":"Tri-fold brochure","den":"3 days"},{"n":"15","name":"Liste de prix de boutique","cat":"Print et mise en page","price":15.0,"delay":"48 h","en":"Shop price list","den":"48 h"},{"n":"16","name":"Détourage de produit","cat":"Retouche et IA","price":3.0,"delay":"24 h","en":"Product cut-out","den":"24 h"},{"n":"17","name":"Retouche de portrait","cat":"Retouche et IA","price":3.0,"delay":"24 h","en":"Portrait retouching","den":"24 h"},{"n":"18","name":"Retouche photo avant / après","cat":"Retouche et IA","price":10.0,"delay":"48 h","en":"Before / after photo retouching","den":"48 h"},{"n":"19","name":"Montage photo publicitaire","cat":"Retouche et IA","price":10.0,"delay":"48 h","en":"Advertising photo composite","den":"48 h"},{"n":"20","name":"Mise en page de CV","cat":"Secrétariat","price":11.0,"delay":"24 h","en":"CV layout","den":"24 h"},{"n":"21","name":"Mise en forme de document","cat":"Secrétariat","price":11.0,"delay":"24 h","en":"Document formatting","den":"24 h"},{"n":"22","name":"Saisie de données","cat":"Secrétariat","price":10.0,"delay":"48 h","en":"Data entry","den":"48 h"},{"n":"23","name":"Assistance virtuelle","cat":"Secrétariat","price":12.0,"delay":"Selon besoin","en":"Virtual assistance","den":"As needed"}];
+  var S = [{"n":"01","name":"Affiche d'événement","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Event poster","den":"24 h","xof":6000,"eur":9.0},{"n":"02","name":"Flyer promotionnel","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Promotional flyer","den":"24 h","xof":6000,"eur":9.0},{"n":"03","name":"Affiche de formation","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Training poster","den":"24 h","xof":6000,"eur":9.0},{"n":"04","name":"Flyer mode et couture","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Fashion and tailoring flyer","den":"24 h","xof":6000,"eur":9.0},{"n":"05","name":"Invitation et faire-part","cat":"Affiches et flyers","price":10.0,"delay":"24 h","en":"Invitation card","den":"24 h","xof":6000,"eur":9.0},{"n":"06","name":"Post Instagram ou Facebook","cat":"Réseaux sociaux","price":5.0,"delay":"24 h","en":"Instagram or Facebook post","den":"24 h","xof":3000,"eur":4.5},{"n":"07","name":"Pack 3 visuels réseaux sociaux","cat":"Réseaux sociaux","price":25.0,"delay":"48 h","en":"Pack of 3 social media visuals","den":"48 h","xof":15000,"eur":23.0},{"n":"08","name":"Statut et story WhatsApp","cat":"Réseaux sociaux","price":5.0,"delay":"24 h","en":"WhatsApp status and story","den":"24 h","xof":3000,"eur":4.5},{"n":"09","name":"Bannière de page","cat":"Réseaux sociaux","price":5.0,"delay":"24 h","en":"Page banner","den":"24 h","xof":3000,"eur":4.5},{"n":"10","name":"Logo simple","cat":"Identité visuelle","price":35.0,"delay":"3 jours","en":"Simple logo","den":"3 days","xof":21000,"eur":32.0},{"n":"11","name":"Carte de visite recto-verso","cat":"Identité visuelle","price":13.0,"delay":"48 h","en":"Double-sided business card","den":"48 h","xof":8000,"eur":12.0},{"n":"12","name":"Kit identité : logo et carte","cat":"Identité visuelle","price":48.0,"delay":"4 jours","en":"Identity kit: logo and card","den":"4 days","xof":29000,"eur":44.0},{"n":"13","name":"Menu de restaurant","cat":"Print et mise en page","price":15.0,"delay":"48 h","en":"Restaurant menu","den":"48 h","xof":9000,"eur":13.5},{"n":"14","name":"Dépliant 3 volets","cat":"Print et mise en page","price":30.0,"delay":"3 jours","en":"Tri-fold brochure","den":"3 days","xof":18000,"eur":27.5},{"n":"15","name":"Liste de prix de boutique","cat":"Print et mise en page","price":15.0,"delay":"48 h","en":"Shop price list","den":"48 h","xof":9000,"eur":13.5},{"n":"16","name":"Détourage de produit","cat":"Retouche et IA","price":3.0,"delay":"24 h","en":"Product cut-out","den":"24 h","xof":2000,"eur":3.0},{"n":"17","name":"Retouche de portrait","cat":"Retouche et IA","price":3.0,"delay":"24 h","en":"Portrait retouching","den":"24 h","xof":2000,"eur":3.0},{"n":"18","name":"Retouche photo avant / après","cat":"Retouche et IA","price":10.0,"delay":"48 h","en":"Before / after photo retouching","den":"48 h","xof":6000,"eur":9.0},{"n":"19","name":"Montage photo publicitaire","cat":"Retouche et IA","price":10.0,"delay":"48 h","en":"Advertising photo composite","den":"48 h","xof":6000,"eur":9.0},{"n":"20","name":"Mise en page de CV","cat":"Secrétariat","price":11.0,"delay":"24 h","en":"CV layout","den":"24 h","xof":6500,"eur":10.0},{"n":"21","name":"Mise en forme de document","cat":"Secrétariat","price":11.0,"delay":"24 h","en":"Document formatting","den":"24 h","xof":6500,"eur":10.0},{"n":"22","name":"Saisie de données","cat":"Secrétariat","price":10.0,"delay":"48 h","en":"Data entry","den":"48 h","xof":6000,"eur":9.0},{"n":"23","name":"Assistance virtuelle","cat":"Secrétariat","price":12.0,"delay":"Selon besoin","en":"Virtual assistance","den":"As needed","xof":7000,"eur":10.5}];
   var LG = {
   fr: { quote: "DEVIS", no: "N°", date: "Date", prov: "PRESTATAIRE", where: "Cotonou, Bénin · à distance", tag: "GRAPHISME · SECRÉTARIAT VIRTUEL", client: "CLIENT", name: "Nom", co: "Entreprise", email: "E-mail", proj: "Projet", ph1: "Prénom Nom", ph2: "Nom de l'entreprise", ph3: "adresse e-mail", ph4: "Ex. Menu et affiche",
     svc: "SERVICE", desc: "DESCRIPTION", qty: "QTÉ", price: "PRIX ($)", tot: "TOTAL", det: "Détail (facultatif)", pick: "— Choisir un service —", other: "Autre (sur mesure)", custom: "Sur mesure", sub: "Sous-total", rush: "Urgence (+50 %)", disc: "Remise", dv: "DÉLAI ET VALIDITÉ", dl: "Délai de livraison :", v1: "Devis valable", v2: "jours.", rev: "Retouches incluses dans le prix.", pay: "PAIEMENT", pm: "Les moyens de paiement sont indiqués à l'acceptation du devis.",
@@ -20,7 +20,7 @@ var KINDS = {
   };
   var kindOf = function (x) { return KINDS[x && x.kind] ? x.kind : "devis"; };
   var TERMS = ["100 % avant le début du travail", "Acompte de 50 % à l'accord, solde à la livraison", "100 % après la livraison"];
-  var quotes = [], cur = null;
+  var quotes = [], cur = null, provSig = "";
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var p2 = function (x) { return ("0" + x).slice(-2); };
@@ -43,6 +43,7 @@ var KINDS = {
     await load(); showHistory();
   }
   async function load() {
+    var st = await sb.from("app_settings").select("*").eq("key", "provider_signature"); provSig = (st.data && st.data[0] && st.data[0].value) || "";
     var r = await sb.from("quotes").select("*").order("created_at", { ascending: false });
     if (r.error) { quotes = []; root.dataset.err = r.error.message; } else { quotes = r.data || []; delete root.dataset.err; }
   }
@@ -52,7 +53,7 @@ var KINDS = {
   function conv(usd, cur, rate) {
     if (cur === "USD") return Math.round(usd * 100) / 100;
     if (cur === "EUR") return Math.round(usd * (rate || 600) / 655.957 * 100) / 100;
-    return Math.round(usd * (rate || 600) / 50) * 50;
+    return Math.round(usd * (rate || 600) / 10) * 10;
   }
   function fmt(v, cur, lang) {
     var en = lang === "en", loc = en ? "en-US" : "fr-FR";
@@ -61,6 +62,8 @@ var KINDS = {
     return v.toLocaleString(loc) + " FCFA";
   }
   function money(usd, cur, rate, lang) { return fmt(conv(usd, cur, rate), cur, lang); }
+  function toUsd(v, cur, rate) { rate = +rate || 600; return cur === "USD" ? v : cur === "EUR" ? v * 655.957 / rate : v / rate; }
+  function gridPrice(svc, cur) { return cur === "XOF" ? svc.xof : cur === "EUR" ? svc.eur : svc.price; }
   function totals(d) {
     var sub = 0; (d.lines || []).forEach(function (l) { sub += (+l.qty || 0) * (+l.price || 0); });
     var ex = d.urgent ? sub * 0.5 : 0, ds = (sub + ex) * Math.min(100, Math.max(0, +d.discount || 0)) / 100;
@@ -179,19 +182,19 @@ var KINDS = {
       '<div><h3>' + L.pay + '</h3><select class="f" id="terms">' + TERMS.map(function (t, i) { return '<option value="' + esc(t) + '">' + esc(lang === "en" ? TERMS_EN[i] : t) + "</option>"; }).join("") + '</select>' + (k === "devis" ? '<ul style="margin-top:6px"><li>' + L.pm + '</li></ul>' : "") + '</div></div>';
     var tail = k === "devis" ? '<div class="acc"><b>' + L.acc1 + '</b>' + L.acc2 + '</div>' :
       k === "facture" ? '<p style="margin-top:22px;font-weight:600">' + X.thanks + '</p>' :
-      '<div class="clauses">' + X.c.map(function (c, i) { return '<div class="cl"><h4>' + (i + 1) + ". " + c[0] + "</h4><p>" + c[1] + "</p></div>"; }).join("") + '</div><div class="sig"><div><b>' + X.sigp + '</b><br><small>Gaëlle Lawson</small></div><div><b>' + X.sigc + '</b><br><small id="sigc"></small></div></div><p class="mut" style="margin-top:8px;font-size:12px">' + X.sig + ' <span id="sigd"></span> · ' + X.appr + '</p>';
+      '<div class="clauses">' + X.c.map(function (c, i) { return '<div class="cl"><h4>' + (i + 1) + ". " + c[0] + "</h4><p>" + c[1] + "</p></div>"; }).join("") + '</div><div class="sig"><div><b>' + X.sigp + '</b><br><small>Gaëlle Lawson</small><br><img id="psimg" alt="" style="height:60px;margin-top:4px;display:none"></div><div><b>' + X.sigc + '</b><br><small id="sigc"></small></div></div><p class="mut" style="margin-top:8px;font-size:12px">' + X.sig + ' <span id="sigd"></span> · ' + X.appr + '</p>';
     var paidRows = k === "facture" ? '<div><span>' + X.paid + ' <input id="paid" type="number" min="0"></span><span id="pdv"></span></div>' : "";
     var restRow = k === "facture" ? '<div class="g" id="restrow" style="display:none"><span>' + X.rest + '</span><span id="rest"></span></div>' : "";
     var svcTitle = k === "contrat" ? '<h3 style="font-size:11px;letter-spacing:3px;color:#8a6a1c;margin:18px 0 0">' + X.svcs + '</h3>' : "";
     root.innerHTML =
       '<div class="bar"><button class="o" id="back" type="button">← Historique</button><button id="save" type="button">Enregistrer</button><button class="s" id="print" type="button">Enregistrer et imprimer / PDF</button>' + (cur.id && k !== "facture" && cur.sign_token ? '<button class="o" id="lnk" type="button">🔗 Lien de signature</button>' : "") +
       '<label>Devise <select id="cur"><option value="XOF">FCFA</option><option value="EUR">Euros (€)</option><option value="USD">Dollars ($)</option></select></label><label>1 $ = <input id="rate" type="number" style="width:70px" readonly title="Taux verrouillé pour éviter les erreurs"> FCFA <button class="o sm" id="unlock" type="button">🔒 Modifier</button> <small id="eur" style="color:#5a6170"></small></label>' +
-      '<label>Langue <select id="lang"><option value="fr">Français</option><option value="en">English</option></select></label><label><input type="checkbox" id="urg"> Urgence (+50 %)</label><label>État <select id="stt">' + KINDS[k].stat.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></label></div>" +
+      '' + (k === "contrat" ? '<label><input type="checkbox" id="psig"> Apposer ma signature</label><button class="o sm" id="mysig" type="button">✍ Ma signature</button>' : "") + '<label>Langue <select id="lang"><option value="fr">Français</option><option value="en">English</option></select></label><label><input type="checkbox" id="urg"> Urgence (+50 %)</label><label>État <select id="stt">' + KINDS[k].stat.map(function (s) { return "<option>" + s + "</option>"; }).join("") + "</select></label></div>" +
       (cur.signed_at ? '<div class="msg" style="display:block;background:#d6f3df">✔ Signé en ligne par <b>' + esc(cur.signed_name) + "</b> le " + frDate(cur.signed_at) + " : le contenu n'est plus modifiable (dupliquez le document pour en faire une nouvelle version).</div>" : "") + '<div class="msg" id="msg"></div><div class="help">' + (k === "devis" ? "Choisissez un service dans chaque ligne : le prix du site se remplit tout seul, vous pouvez le modifier. " : k === "facture" ? "Pour facturer un devis : dans l'historique, bouton « → Facture » (les lignes sont reprises). Notez ce qui a déjà été payé dans « Déjà payé ». " : "Pour faire un contrat à partir d'un devis : dans l'historique, bouton « → Contrat ». ") + "« Enregistrer » garde le document dans l'historique.</div>" +
       '<div class="page"><div class="top"><div class="brand"><img src="' + lg + '" alt=""><div><b>HELORYA SERVICES</b><span>' + L.tag + '</span></div></div><div class="doc"><h1 style="' + (k === "contrat" ? "font-size:18px;max-width:300px" : "") + '">' + title + '</h1><div>' + L.no + ' <input class="f" id="num" style="width:150px;text-align:right"></div><div>' + L.date + ' : <span id="dt"></span></div></div></div>' +
       '<div class="meta"><div class="box"><h3>' + (k === "contrat" ? X.pr : L.prov) + '</h3><b>Gaëlle Lawson</b><br>HELORYA SERVICES<br>' + L.where + '<br>' + esc(C.ADMIN_EMAIL) + '<br>heloryaservices.com' + (((C.COMPANY || {}).ifu) ? "<br>IFU : " + esc(C.COMPANY.ifu) : "") + (((C.COMPANY || {}).rccm) ? "<br>RCCM : " + esc(C.COMPANY.rccm) : "") + '</div>' +
       '<div class="box"><h3>' + (k === "contrat" ? X.cl : L.client) + '</h3><div class="r"><span>' + L.name + '</span><input class="f" id="cn" placeholder="' + L.ph1 + '"></div><div class="r"><span>' + L.co + '</span><input class="f" id="co" placeholder="' + L.ph2 + '"></div>' + addr + '<div class="r"><span>' + L.email + '</span><input class="f" id="ce" placeholder="' + L.ph3 + '"></div><div class="r"><span>' + L.proj + '</span><input class="f" id="pj" placeholder="' + L.ph4 + '"></div></div></div>' + svcTitle +
-      '<table><thead><tr><th style="width:31%">' + L.svc + '</th><th>' + L.desc + '</th><th class="n q">' + L.qty + '</th><th class="n pu">' + L.price + '</th><th class="n tt">' + L.tot + '</th><th class="nop"></th></tr></thead><tbody id="rows"></tbody></table><button class="o sm nop" id="add" type="button" style="margin-top:8px">+ Ajouter une ligne</button>' +
+      '<table><thead><tr><th style="width:31%">' + L.svc + '</th><th>' + L.desc + '</th><th class="n q">' + L.qty + '</th><th class="n pu" id="phead">' + L.price + '</th><th class="n tt">' + L.tot + '</th><th class="nop"></th></tr></thead><tbody id="rows"></tbody></table><button class="o sm nop" id="add" type="button" style="margin-top:8px">+ Ajouter une ligne</button>' +
       '<div class="tot"><div><span>' + L.sub + '</span><span id="sub"></span></div><div id="exr" style="display:none"><span>' + L.rush + '</span><span id="exa"></span></div><div><span>' + L.disc + ' <input id="disc" type="number" min="0" max="100"> %</span><span id="dsa"></span></div><div class="g"><span>' + L.tot + '</span><span id="tot"></span></div>' + paidRows + restRow + '</div>' +
       cond + tail +
       '<div class="ft">HELORYA SERVICES · ' + (lang === "en" ? "Cotonou, Benin" : "Cotonou, Bénin") + ' · heloryaservices.com · <span id="fnote"></span></div></div>';
@@ -200,6 +203,7 @@ var KINDS = {
     q("#lang").value = lang; q("#cur").value = cur.currency; q("#rate").value = cur.rate; q("#urg").checked = !!cur.urgent; q("#stt").value = cur.status;
     q("#num").value = cur.number; q("#dt").textContent = frDate(cur.created_at); document.title = cur.number + " — HELORYA SERVICES";
     set("#cn", cur.client_name || ""); set("#co", cur.company || ""); set("#ce", cur.client_email || ""); set("#pj", cur.project || ""); set("#ca", cur.client_address || "");
+    if (q("#psig")) q("#psig").checked = !!cur.provider_signed;
     set("#disc", cur.discount || 0); set("#due", cur.due_date || ""); set("#link", cur.link_number || ""); set("#paid", cur.paid || 0);
     if (q("#delay")) { q("#delay").value = cur.delay || ""; if (cur.delay) q("#delay").dataset.manual = 1; }
     set("#valid", cur.valid_days || 30); set("#terms", cur.terms || TERMS[0]);
@@ -209,6 +213,14 @@ var KINDS = {
     if (q("#lnk")) q("#lnk").addEventListener("click", function () { copyLink(cur); });
     q("#save").addEventListener("click", function () { save(); });
     q("#print").addEventListener("click", async function () { if (await save()) window.print(); });
+    var repr = function () { var cu1 = q("#cur").value, rt = +q("#rate").value; qa("#rows tr").forEach(function (tr) {
+      var v = q(".sv", tr).value;
+      if (v !== "" && v !== "x" && !tr.dataset.manual) { var gp = gridPrice(S[v], cu1); q(".pr", tr).value = gp; tr.dataset.usd = toUsd(gp, cu1, rt); }
+      else if (tr.dataset.usd !== undefined && tr.dataset.usd !== "") q(".pr", tr).value = conv(+tr.dataset.usd, cu1, rt);
+    }); };
+    q("#cur").addEventListener("change", repr); q("#rate").addEventListener("change", repr);
+    if (q("#psig")) q("#psig").addEventListener("change", function () { if (this.checked && !provSig) { this.checked = false; openPad(); return; } calc(); });
+    if (q("#mysig")) q("#mysig").addEventListener("click", openPad);
     ["cur", "rate", "urg", "disc", "paid", "terms", "cn", "co", "delay"].forEach(function (i) { var e = q("#" + i); if (e) { e.addEventListener("input", calc); e.addEventListener("change", calc); } });
     if (q("#delay")) q("#delay").addEventListener("input", function () { this.dataset.manual = 1; });
     q("#unlock").addEventListener("click", function () { var r = q("#rate"); if (r.readOnly) { if (!confirm("Modifier le taux de conversion $ → FCFA ? Il change tous les montants en FCFA et en euros de ce document.")) return; r.readOnly = false; r.focus(); this.textContent = "🔓 Verrouiller"; } else { r.readOnly = true; this.textContent = "🔒 Modifier"; } });
@@ -219,6 +231,27 @@ var KINDS = {
     });
     calc();
   }
+  function openPad() {
+    var ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:99;padding:16px";
+    ov.innerHTML = '<div style="background:#fff;border-radius:12px;padding:18px;max-width:640px;width:100%"><h3 style="margin-bottom:6px">Ma signature</h3><p style="font-size:13px;color:#5a6170;margin-bottom:8px">Dessinez votre signature une seule fois. Elle sera enregistrée et utilisée sur les contrats où vous cochez « Apposer ma signature ».</p><canvas id="pad" width="600" height="200" style="width:100%;aspect-ratio:3/1;border:2px dashed #b9bfcc;border-radius:8px;touch-action:none;background:#fafbfd"></canvas><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="o" id="pc" type="button">Effacer</button><button class="o" id="px" type="button">Annuler</button><button id="ps" type="button" style="margin-left:auto">Enregistrer ma signature</button></div>' + (provSig ? '<p style="margin-top:8px;font-size:12px">Signature actuelle : <img src="' + provSig + '" alt="" style="height:36px;vertical-align:middle"></p>' : "") + "</div>";
+    document.body.appendChild(ov);
+    var cv = ov.querySelector("#pad"), ctx = cv.getContext("2d"), down = false, drawn = false;
+    ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#101A4A";
+    var pos = function (e) { var b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * cv.width / b.width, y: (e.clientY - b.top) * cv.height / b.height }; };
+    cv.addEventListener("pointerdown", function (e) { down = true; cv.setPointerCapture(e.pointerId); var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.1, p.y + 0.1); ctx.stroke(); drawn = true; e.preventDefault(); });
+    cv.addEventListener("pointermove", function (e) { if (!down) return; var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { cv.addEventListener(n, function () { down = false; }); });
+    ov.querySelector("#pc").addEventListener("click", function () { ctx.clearRect(0, 0, cv.width, cv.height); drawn = false; });
+    ov.querySelector("#px").addEventListener("click", function () { ov.remove(); });
+    ov.querySelector("#ps").addEventListener("click", async function () {
+      if (!drawn) { alert("Dessinez d'abord votre signature."); return; }
+      var data = cv.toDataURL("image/png");
+      var r = await sb.from("app_settings").upsert({ key: "provider_signature", value: data });
+      if (r.error) { alert("Erreur : " + r.error.message + "\n(Relancez supabase-devis.sql si ce n'est pas fait.)"); return; }
+      provSig = data; ov.remove(); var c = q("#psig"); if (c) c.checked = true; calc(); note("Signature enregistrée.");
+    });
+  }
   function addRow(l) {
     l = l || {}; var lang = cur && cur.lang === "en" ? "en" : "fr", L = LG[lang];
     var tr = document.createElement("tr");
@@ -228,13 +261,13 @@ var KINDS = {
     if (l.svc) { S.forEach(function (s, i) { if (s.name === l.svc) idx = String(i); }); sel.value = idx !== "" ? idx : "x"; if (idx === "") tr.dataset.custom = l.svc; }
     if (l.desc) q(".ds", tr).value = l.desc;
     if (l.qty) q(".qt", tr).value = l.qty;
-    if (l.price !== undefined && l.price !== "") q(".pr", tr).value = l.price;
+    if (l.price !== undefined && l.price !== "") { tr.dataset.usd = l.price; tr.dataset.manual = 1; q(".pr", tr).value = conv(+l.price, q("#cur").value, +q("#rate").value); }
     sel.addEventListener("change", function () {
       var v = sel.value; delete tr.dataset.custom;
-      if (v !== "" && v !== "x") { q(".pr", tr).value = S[v].price; } else if (v === "") { q(".pr", tr).value = ""; }
+      if (v !== "" && v !== "x") { var cu0 = q("#cur").value, gp = gridPrice(S[v], cu0); q(".pr", tr).value = gp; tr.dataset.usd = toUsd(gp, cu0, +q("#rate").value); } else if (v === "") { q(".pr", tr).value = ""; tr.dataset.usd = ""; }
       delays(); calc();
     });
-    qa("input", tr).forEach(function (i) { i.addEventListener("input", calc); });
+    qa("input", tr).forEach(function (i) { i.addEventListener("input", function () { if (i.classList.contains("pr")) tr.dataset.manual = 1; if (i.classList.contains("pr")) tr.dataset.usd = i.value === "" ? "" : toUsd(+i.value, q("#cur").value, +q("#rate").value); calc(); }); });
     q(".x button", tr).addEventListener("click", function () { tr.remove(); delays(); calc(); });
   }
   function delays() {
@@ -246,10 +279,10 @@ var KINDS = {
   function collect() {
     var lines = qa("#rows tr").map(function (tr) {
       var v = q(".sv", tr).value, name = v === "" ? "" : v === "x" ? (tr.dataset.custom || "Sur mesure") : S[v].name;
-      return { svc: name, desc: q(".ds", tr).value.trim(), qty: +q(".qt", tr).value || 1, price: +q(".pr", tr).value || 0 };
+      return { svc: name, desc: q(".ds", tr).value.trim(), qty: +q(".qt", tr).value || 1, price: Math.round((+tr.dataset.usd || 0) * 1e6) / 1e6 };
     }).filter(function (l) { return l.svc || l.price; });
     var v = function (id, def) { var e = q(id); return e ? e.value : def; };
-    var d = { kind: cur.kind || "devis", client_address: v("#ca", "").trim(), due_date: v("#due", "") || null, link_number: v("#link", "").trim(), paid: +v("#paid", 0) || 0,
+    var d = { provider_signed: !!(q("#psig") && q("#psig").checked), kind: cur.kind || "devis", client_address: v("#ca", "").trim(), due_date: v("#due", "") || null, link_number: v("#link", "").trim(), paid: +v("#paid", 0) || 0,
       number: q("#num").value.trim(), client_name: q("#cn").value.trim(), company: q("#co").value.trim(), client_email: q("#ce").value.trim(), project: q("#pj").value.trim(),
       lines: lines, currency: q("#cur").value, rate: +q("#rate").value || 600, urgent: q("#urg").checked, discount: +q("#disc").value || 0,
       lang: q("#lang").value, delay: v("#delay", "").trim(), valid_days: +v("#valid", 30) || 30, terms: v("#terms", TERMS[0]), status: q("#stt").value };
@@ -257,7 +290,8 @@ var KINDS = {
   }
   function calc() {
     var d = collect(), t = totals(d), cu = d.currency, r = d.rate, lg = d.lang, L = LG[lg];
-    qa("#rows tr").forEach(function (tr) { var v = (+q(".qt", tr).value || 0) * (+q(".pr", tr).value || 0); q(".tt", tr).textContent = v ? money(v, cu, r, lg) : ""; });
+    qa("#rows tr").forEach(function (tr) { var v = (+q(".qt", tr).value || 0) * (+tr.dataset.usd || 0); q(".tt", tr).textContent = v ? money(v, cu, r, lg) : ""; });
+    var ph = q("#phead"); if (ph) ph.textContent = lg === "en" ? "PRICE (" + (cu === "XOF" ? "FCFA" : cu === "EUR" ? "€" : "$") + ")" : "PRIX (" + (cu === "XOF" ? "FCFA" : cu === "EUR" ? "€" : "$") + ")";
     q("#sub").textContent = money(t.sub, cu, r, lg); q("#exr").style.display = t.ex ? "flex" : "none"; q("#exa").textContent = "+ " + money(t.ex, cu, r, lg);
     q("#eur").textContent = "(= " + (Math.round(r / 655.957 * 1000) / 1000).toLocaleString(lg === "en" ? "en-US" : "fr-FR") + " €)";
     q("#fnote").textContent = cu === "USD" ? L.fusd : cu === "EUR" ? L.feur : L.fxof(r);
@@ -266,6 +300,7 @@ var KINDS = {
       var tv = conv(t.total, cu, r), pd = Math.min(+d.paid || 0, tv);
       q("#pdv").textContent = pd ? "− " + fmt(pd, cu, lg) : "—"; q("#restrow").style.display = pd ? "flex" : "none"; q("#rest").textContent = fmt(Math.max(0, tv - pd), cu, lg);
     }
+    if (q("#psimg")) { var on = q("#psig") && q("#psig").checked && provSig; q("#psimg").style.display = on ? "inline-block" : "none"; if (on) q("#psimg").src = provSig; }
     if (q("#ctot")) {
       var X = LK[lg], ti = TERMS.indexOf(d.terms); q("#ctot").textContent = money(t.total, cu, r, lg); q("#csched").textContent = X.sched[ti < 0 ? 0 : ti];
       q("#cdelay").textContent = d.delay || "—"; q("#sigc").textContent = d.company || d.client_name || ""; q("#sigd").textContent = frDate(cur.created_at);
@@ -281,7 +316,7 @@ var KINDS = {
     var fell = false, run = function (x) { return cur.id ? sb.from("quotes").update(x).eq("id", cur.id).select().single() : sb.from("quotes").insert(x).select().single(); };
     r = await run(d);
     if (r.error && /lang/i.test(r.error.message)) { var d2 = Object.assign({}, d); delete d2.lang; r = await run(d2); if (!r.error) { fell = true; note("Enregistré, mais la langue n'est pas mémorisée : lancez la mise à jour SQL des devis (supabase-devis.sql).", 1); } }
-    if (r.error && /kind|due_date|paid|client_address|link_number/i.test(r.error.message)) { note("La base n'est pas à jour : lancez le fichier supabase-devis.sql (SQL Editor), puis réessayez.", 1); return false; }
+    if (r.error && /kind|due_date|paid|client_address|link_number|provider_signed/i.test(r.error.message)) { note("La base n'est pas à jour : lancez le fichier supabase-devis.sql (SQL Editor), puis réessayez.", 1); return false; }
     if (r.error && /sign/i.test(r.error.message) && /modifiable/i.test(r.error.message)) { note("Ce document est signé : il n'est plus modifiable. Dupliquez-le pour faire une nouvelle version.", 1); return false; }
     if (r.error) { note(/duplicate|unique/i.test(r.error.message) ? "Ce numéro existe déjà : changez-le." : "Erreur : " + r.error.message, 1); return false; }
     cur = r.data; cur.lang = d.lang; cur.kind = d.kind; if (!fell) note(KN + " " + d.number + " enregistré dans l'historique."); return true;

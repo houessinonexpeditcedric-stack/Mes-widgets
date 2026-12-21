@@ -78,6 +78,19 @@ Deno.serve(async (req) => {
     } else if (table === "reviews" && type === "INSERT") {
       await send(ADMIN, `Nouvel avis à valider : ${r.author}`, layout("Nouvel avis à valider",
         `<p><strong>${esc(r.author)}</strong> — ${esc(r.rating)}/5</p><p style="white-space:pre-wrap">${esc(r.body)}</p><p>Il sera visible sur le site après votre validation.</p>`, adminLink));
+    } else if (table === "quotes" && type === "UPDATE" && r.signed_at) {
+      const contrat = r.kind === "contrat";
+      const who = r.company || r.client_name || "Un client";
+      const adminDoc = { label: "Ouvrir les devis et contrats", url: SITE + "/admin-devis.html" };
+      await send(ADMIN, `${contrat ? "Contrat signé" : "Devis accepté"} : ${r.number} (${who})`, layout(contrat ? "Contrat signé" : "Devis accepté",
+        `<p><strong>${esc(r.signed_name)}</strong> (${esc(who)}) a ${contrat ? "signé le contrat" : "accepté le devis"} <strong>${esc(r.number)}</strong> en ligne.</p><p>Le ${esc(new Date(r.signed_at).toLocaleString("fr-FR", { timeZone: "Africa/Porto-Novo" }))}.</p>`, adminDoc));
+      if (r.client_email) {
+        const en = r.lang === "en";
+        await send(r.client_email, en ? `${contrat ? "Agreement signed" : "Quote accepted"} — HELORYA SERVICES` : `${contrat ? "Contrat signé" : "Devis accepté"} — HELORYA SERVICES`,
+          layout(en ? "Thank you!" : "Merci !",
+            en ? `<p>Hello ${esc(r.signed_name)}, we have recorded your ${contrat ? "signature on the agreement" : "acceptance of the quote"} <strong>${esc(r.number)}</strong>. Gaëlle will contact you shortly with the next steps.</p>`
+               : `<p>Bonjour ${esc(r.signed_name)}, nous avons bien enregistré votre ${contrat ? "signature du contrat" : "acceptation du devis"} <strong>${esc(r.number)}</strong>. Gaëlle vous écrit très vite pour la suite.</p>`));
+      }
     } else if (table === "messages" && type === "INSERT") {
       await send(ADMIN, `Message du site : ${r.name}`, layout("Message depuis le formulaire de contact",
         `<p><strong>${esc(r.name)}</strong> — ${esc(r.email)}</p><p style="white-space:pre-wrap">${esc(r.body)}</p><p>Répondez directement à cet e-mail du client : <a href="mailto:${esc(r.email)}">${esc(r.email)}</a></p>`, adminLink));
