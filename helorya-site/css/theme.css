@@ -141,3 +141,8 @@
 /* pied de page : fond noir à vagues */
 .th footer{background:#141414 url(../assets/fond-noir.webp) center/cover no-repeat;color:#e4e4e4}
 .th footer .footer-links a,.th footer p{color:#d8d8d8}
+
+/* admin : zone de travail bleu nuit dans le nouveau cadre */
+.th .admin-panel{background:#101A4A;color:#fff;margin:24px 18px;border-radius:44px;padding:44px 0 50px}
+.th .acc-page{background:transparent}
+@media(max-width:700px){.th .admin-panel{margin:16px 8px;border-radius:30px}}
