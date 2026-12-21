@@ -109,3 +109,6 @@
 .th .modal-box h2,.th .modal-box h3,.th .modal-box h4{color:#fff!important;font-family:Sora,Inter,sans-serif;text-transform:none;font-size:22px}
 .th .modal-box .muted{color:#aeb4bf!important}
 .th .modal-box input,.th .modal-box select,.th .modal-box textarea{background:#0b1338;color:#fff;border-color:rgba(174,180,191,.3)}
+
+.th .hero-e .hp2 img{height:660px;width:100%;max-height:none;object-fit:cover;object-position:35% 30%;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 30%,#000 70%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 22%,#000 60%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 30%,#000 70%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 22%,#000 60%,transparent 100%);mask-composite:intersect}
+@media(max-width:959px){.th .hero-e .hp2 img{height:480px}}
