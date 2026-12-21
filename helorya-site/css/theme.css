@@ -1,5 +1,5 @@
 /* ===== Nouveau thème (pages publiques) : gris clair, bleu marine et or du logo ===== */
-.th{--grey-bg:#E6E9EE;--ink:#1B1917;--rose:#EFD0CC;--taupe:#AE9F9B;--coral:#E8583A;--line:#cfd3da;background:var(--grey-bg);color:var(--ink);font-family:Figtree,Inter,system-ui,sans-serif}
+.th{--grey-bg:#F1E7DF;--ink:#1B1917;--rose:#EFD0CC;--taupe:#AE9F9B;--coral:#E8583A;--line:#cfd3da;background:var(--grey-bg);color:var(--ink);font-family:Figtree,Inter,system-ui,sans-serif}
 .th h1,.th h2{font-family:Unbounded,Sora,sans-serif;text-transform:uppercase;font-weight:700;letter-spacing:.01em;line-height:1.15}
 .th h1{font-size:clamp(26px,4.2vw,52px)}
 .th h2{font-size:clamp(22px,3vw,36px)}
@@ -9,7 +9,7 @@
 .th .light p,.th .light .lead,.th .light .section-heading p{color:#3d4150}
 .th .eyebrow{font-family:Unbounded,sans-serif;font-size:11px;letter-spacing:.12em}
 /* en-tête */
-.th .site-header{background:var(--grey-bg);border-bottom:1px solid var(--line)}
+.th .site-header{background:rgba(241,231,223,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .th .brand-text strong{font-family:Unbounded,sans-serif;font-weight:700;font-size:16px;letter-spacing:.08em;color:var(--navy)}
 .th .brand-text small{color:#8a6210}
 .th .nav-links{background:var(--grey-bg);border-bottom:1px solid var(--line)}
@@ -129,3 +129,11 @@
 .about-panel .portrait2 img{display:block}
 @media(max-width:959px){.about-panel{margin:30px 8px 0;border-radius:30px}.about-panel::before{background:rgba(20,17,15,.62)}.about-panel .about-e{padding-top:40px}.about-panel .about-e>div{padding-bottom:44px}}
 .about-panel .portrait2 img{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 82%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 82%,transparent 100%)}
+
+/* fond crème et or sur toute la page */
+.th{background:#F1E7DF}
+.th::before{content:"";position:fixed;inset:0;z-index:-1;background:#F1E7DF url(../assets/fond-creme.webp) center/cover no-repeat}
+.th .hero-e::after{display:none}
+.th .hero-e{-webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,#000 72%,transparent 100%)}
+@media(max-width:959px){.th .hero-e{-webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent 100%);mask-image:linear-gradient(to bottom,#000 80%,transparent 100%)}}
+.th .marquee{border-color:rgba(16,26,74,.12)}
