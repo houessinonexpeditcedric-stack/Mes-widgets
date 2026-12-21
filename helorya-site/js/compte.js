@@ -6,7 +6,10 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var STEPS = ["Reçue", "Devis envoyé", "À payer", "En cours", "Livrée", "Terminée"], LABEL = { "À payer": "Paiement" };
-  var HELP = { "Reçue": "Gaëlle a bien reçu votre demande et prépare votre devis (réponse sous 24 h).", "Devis envoyé": "Le devis est dans la discussion ci-dessous. Cliquez sur « J'approuve le devis » pour accepter.", "À payer": "Réglez le montant indiqué avec les moyens ci-dessous (acompte ou solde selon votre devis), puis cliquez sur « J'ai payé ». Gaëlle confirme le paiement.", "En cours": "Paiement confirmé : votre création est en cours de réalisation.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
+  var CLABEL = { "Reçue": "Demande envoyée", "Devis envoyé": "Devis à valider", "À payer": "Paiement à faire", "En cours": "Création en cours", "Livrée": "Livraison à valider", "Terminée": "Terminée", "Annulée": "Annulée" };
+  var clabel = function (b) { if (b.status === "À payer" && b.payment_terms === "acompte") return b.deposit_paid ? "Solde à régler" : "Acompte à régler"; return CLABEL[b.status] || b.status; };
+  var EDIT_H = 24, editLeft = function (b) { return b.status === "Reçue" ? EDIT_H * 36e5 - (Date.now() - new Date(b.created_at).getTime()) : 0; };
+  var HELP = { "Reçue": "Votre demande est bien enregistrée. Gaëlle prépare votre devis et vous répond sous 24 h. Vous n'avez rien à faire pour l'instant.", "Devis envoyé": "Gaëlle vous a envoyé votre devis (voir la discussion ci-dessous). C'est à vous de répondre : cliquez sur « J'approuve le devis » pour l'accepter, ou écrivez-lui si vous avez une question.", "À payer": "Réglez le montant indiqué avec les moyens ci-dessous (acompte ou solde selon votre devis), puis cliquez sur « J'ai payé ». Gaëlle confirme ensuite le paiement.", "En cours": "Gaëlle travaille sur votre création. Vous recevrez un e-mail dès qu'elle est prête.", "Livrée": "Votre création est prête : téléchargez-la, puis validez-la ou demandez une retouche.", "Terminée": "Commande terminée. Merci pour votre confiance !", "Annulée": "Cette réservation a été annulée." };
   var state = { tab: "resa", data: [], loading: false };
   var wantReview = /[?&]avis=1/.test(location.search);
   var fmt = function (d) { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
@@ -42,9 +45,9 @@
   }
 
   function stepsFor(b) {
-    if (b.payment_terms === "apres") return [["Reçue"], ["Devis envoyé"], ["En cours"], ["Livrée"], ["À payer", "Paiement"], ["Terminée"]];
-    if (b.payment_terms === "acompte") return [["Reçue"], ["Devis envoyé"], ["À payer", "Acompte"], ["En cours"], ["Livrée"], ["À payer", "Solde"], ["Terminée"]];
-    return [["Reçue"], ["Devis envoyé"], ["À payer", "Paiement"], ["En cours"], ["Livrée"], ["Terminée"]];
+    if (b.payment_terms === "apres") return [["Reçue", "Demande envoyée"], ["Devis envoyé", "Devis à valider"], ["En cours", "Création"], ["Livrée", "Livraison"], ["À payer", "Paiement"], ["Terminée"]];
+    if (b.payment_terms === "acompte") return [["Reçue", "Demande envoyée"], ["Devis envoyé", "Devis à valider"], ["À payer", "Acompte"], ["En cours", "Création"], ["Livrée", "Livraison"], ["À payer", "Solde"], ["Terminée"]];
+    return [["Reçue", "Demande envoyée"], ["Devis envoyé", "Devis à valider"], ["À payer", "Paiement"], ["En cours", "Création"], ["Livrée", "Livraison"], ["Terminée"]];
   }
   function curIndex(b, seq) {
     var cand = seq.map(function (x, i) { return x[0] === b.status ? i : -1; }).filter(function (i) { return i >= 0; });
@@ -104,7 +107,7 @@
     var dl = (b.booking_files || []).filter(function (f) { return f.kind === "delivery"; });
     var qf = (b.booking_files || []).filter(function (f) { return f.kind === "quote"; });
     return '<article class="rcard" data-id="' + b.id + '"><header><div><h3>' + esc(b.service) + '</h3><p class="muted">Demandée le ' + fmt(b.created_at) + (b.company ? " · " + esc(b.company) : "") + (b.quote_amount ? " · devis " + esc(b.quote_amount) : b.price ? " · " + esc(b.price) : "") + '</p></div>' +
-      '<span class="status ' + cls(b.status) + '">' + esc(b.status) + "</span></header>" + stepper(b) +
+      '<span class="status ' + cls(b.status) + '">' + esc(clabel(b)) + "</span></header>" + stepper(b) +
       '<p class="rhelp">' + esc(HELP[b.status] || "") + "</p>" +
       (b.discount_percent ? '<p class="rdisc">Réduction appliquée : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
       '<details><summary>Voir ma demande</summary><p>' + esc(b.description) + "</p>" + (b.wanted_date ? '<p class="muted">Pour le ' + fmt(b.wanted_date) + "</p>" : "") + "</details>" + filesBox(b, up) +
@@ -115,7 +118,7 @@
       '<div class="thread">' + (b.admin_message ? '<div class="bub adm"><b>Gaëlle</b><p>' + esc(b.admin_message) + "</p></div>" : "") +
       th.map(function (m) { return '<div class="bub ' + (m.author === "admin" ? "adm" : "me") + '"><b>' + (m.author === "admin" ? "Gaëlle" : "Moi") + " <small>" + fmtT(m.created_at) + "</small></b><p>" + esc(m.body) + "</p></div>"; }).join("") +
       (!th.length && !b.admin_message ? '<p class="muted">Aucun message pour le moment. Écrivez à Gaëlle ci-dessous si besoin.</p>' : "") + "</div>" +
-      (b.status === "Reçue" ? '<p><button type="button" class="btn btn-small btn-outline" data-edit>Modifier ma demande</button> <small class="muted">Possible jusqu\'à l\'envoi du devis.</small></p><div data-editbox></div>' : "") +
+      (editLeft(b) > 0 ? '<p><button type="button" class="btn btn-small btn-outline" data-edit>Modifier ma demande</button> <small class="muted">Possible encore ' + (editLeft(b) > 36e5 ? "environ " + Math.floor(editLeft(b) / 36e5) + " h" : "moins d\'une heure") + ', tant que Gaëlle n\'a pas envoyé le devis.</small></p><div data-editbox></div>' : "") +
       (b.status === "Devis envoyé" ? '<button type="button" class="btn btn-small" data-ok>J\'approuve le devis</button>' + (b.quote_amount ? ' <button type="button" class="btn btn-small btn-outline" data-proforma>Facture proforma</button>' : "") : "") +
       (b.status === "Livrée" ? '<div class="deliv-actions"><button type="button" class="btn btn-small" data-validate>Je valide la livraison</button><button type="button" class="btn btn-small btn-outline" data-rev>Demander une retouche</button></div>' : "") +
       (b.status !== "Annulée" && b.status !== "Terminée" ? '<form class="reply"><textarea rows="2" required placeholder="Écrire à Gaëlle…" aria-label="Écrire à Gaëlle"></textarea><button class="btn btn-small" type="submit">Envoyer</button></form>' : "") + "</article>";

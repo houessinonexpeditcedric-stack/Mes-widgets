@@ -2,8 +2,9 @@
 -- Les deux fichiers sont des variantes : c'est le DERNIER lancé qui s'applique. Sans danger si relancés.
 --
 --   * Gaëlle PEUT supprimer une commande (bouton « Supprimer la commande » dans l'espace Gaëlle).
---   * Le client PEUT modifier sa demande (description, date souhaitée, entreprise) TANT QUE la commande est « Reçue »,
---     c'est-à-dire tant que Gaëlle n'a pas envoyé le devis. Dès le devis envoyé, il écrit à Gaëlle pour demander un changement.
+--   * Le client PEUT modifier sa demande (description, date souhaitée, entreprise) pendant 24 HEURES après la réservation,
+--     et SEULEMENT tant que la commande est « Reçue » (Gaëlle n'a pas envoyé le devis). Dès que l'un des deux n'est plus vrai :
+--     plus de modification ; il écrit à Gaëlle dans la discussion.
 --   * Gaëlle ne peut pas modifier le texte de la demande du client (client, service, description…) ; elle change le statut, le devis, etc.
 
 -- 1. Suppression par Gaëlle uniquement
@@ -34,7 +35,7 @@ drop trigger if exists bookings_lock_core_t on public.bookings;
 create trigger bookings_lock_core_t before update on public.bookings
   for each row execute function public.bookings_lock_core();
 
--- 3. Le client modifie SA demande, seulement tant que le statut est « Reçue »
+-- 3. Le client modifie SA demande : 24 h maximum ET statut « Reçue »
 create or replace function public.client_edit_booking(p_booking uuid, p_description text, p_wanted_date date, p_company text)
 returns text
 language plpgsql security definer set search_path = public as $$
@@ -43,8 +44,8 @@ begin
   if uid is null then raise exception 'Connexion requise'; end if;
   select * into b from public.bookings where id = p_booking and user_id = uid;
   if not found then raise exception 'Réservation introuvable'; end if;
-  if b.status <> 'Reçue' then
-    raise exception 'Votre commande est déjà prise en charge : écrivez à Gaëlle dans la discussion pour demander un changement.';
+  if b.status <> 'Reçue' or b.created_at < now() - interval '24 hours' then
+    raise exception 'La modification n''est plus possible (24 h écoulées ou devis déjà envoyé) : écrivez à Gaëlle dans la discussion pour demander un changement.';
   end if;
   if length(trim(coalesce(p_description, ''))) < 5 or length(p_description) > 4000 then raise exception 'Description trop courte ou trop longue'; end if;
   perform set_config('helorya.allow_core', '1', true);

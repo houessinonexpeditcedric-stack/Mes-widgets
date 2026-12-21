@@ -39,7 +39,7 @@ const account = { label: "Ouvrir mon compte", url: SITE + "/index.html" };
 const adminLink = { label: "Ouvrir l'espace Gaëlle", url: SITE + "/admin.html" };
 
 const statusMail: Record<string, [string, string]> = {
-  "Devis envoyé": ["Votre devis est prêt", "Gaëlle vous a envoyé votre devis. Ouvrez votre compte pour le lire et répondre « Lu et approuvé » : le travail commence dès votre accord."],
+  "Devis envoyé": ["Votre devis est prêt : à vous de répondre", "Gaëlle vous a envoyé votre devis. Ouvrez votre compte pour le lire, puis cliquez sur « J'approuve le devis » pour l'accepter, ou répondez-lui si vous avez une question. Le travail commence dès votre accord."],
   "À payer": ["Devis approuvé : paiement à effectuer", "Ouvrez votre compte pour voir les modalités de règlement (moyens de paiement ou facture), puis cliquez sur « J'ai payé » une fois le règlement envoyé."],
   "En cours": ["Paiement reçu, projet en cours", "Gaëlle a bien reçu votre paiement et travaille sur votre création."],
   "Livrée": ["Votre création est prête !", "Votre création est disponible : ouvrez votre compte pour la télécharger."],
@@ -58,8 +58,8 @@ Deno.serve(async (req) => {
       const reduc = r.discount_percent ? `<p>Réduction : −${esc(r.discount_percent)} % (code ${esc(r.discount_code)})</p>` : "";
       await send(ADMIN, `Nouvelle réservation : ${r.service}`, layout("Nouvelle réservation",
         `<p><strong>${esc(r.contact_name)}</strong> (${esc(r.contact_email)}) a réservé « ${esc(r.service)} ».</p><p style="white-space:pre-wrap">${esc(r.description)}</p>${reduc}`, adminLink));
-      await send(r.contact_email, "Réservation reçue — HELORYA SERVICES", layout("Réservation reçue",
-        `<p>Bonjour ${esc(String(r.contact_name || "").split(" ")[0])}, merci pour votre réservation « ${esc(r.service)} ».</p><p>Gaëlle vous envoie votre devis sous 24 h. Vous le retrouverez dans votre compte.</p>${reduc}`, account));
+      await send(r.contact_email, "Demande enregistrée — HELORYA SERVICES", layout("Demande enregistrée",
+        `<p>Bonjour ${esc(String(r.contact_name || "").split(" ")[0])}, merci pour votre réservation « ${esc(r.service)} ».</p><p>Gaëlle prépare votre devis et vous l'envoie sous 24 h : vous n'avez rien à faire pour l'instant. Vous le retrouverez dans votre compte.</p><p>Vous pouvez encore modifier votre demande pendant 24 h depuis votre compte, tant que le devis n'est pas envoyé.</p>${reduc}`, account));
     } else if (table === "bookings" && type === "UPDATE") {
       const m = statusMail[r.status];
       if (m) await send(r.contact_email, `${m[0]} — HELORYA SERVICES`, layout(m[0],
