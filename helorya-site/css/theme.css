@@ -116,3 +116,16 @@
 .about-e .portrait2{max-width:380px}
 .about-e .portrait2 img{aspect-ratio:auto;height:auto;object-fit:initial;border-radius:26px;box-shadow:none}
 .about-e .portrait2 img{border-radius:0}
+
+/* section « vraie personne » : photo de bureau en fond */
+.about-panel{margin:40px 18px 0;border-radius:44px;overflow:hidden;background:#2a1d17 url(../assets/fond-bureau.webp) center/cover no-repeat;position:relative}
+.about-panel::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,17,15,.1) 0,rgba(20,17,15,.2) 38%,rgba(20,17,15,.8) 64%,rgba(20,17,15,.88) 100%)}
+.about-panel .about-e{position:relative;padding-bottom:0;align-items:end}
+.about-panel .about-e>div{padding-bottom:70px}
+.about-panel h2,.about-panel p{color:#fff}
+.about-panel .eyebrow{color:var(--gold)}
+.about-panel .ia{background:rgba(255,255,255,.12);border-left-color:var(--gold);color:#fff}
+.about-panel .btn{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.about-panel .portrait2 img{display:block}
+@media(max-width:959px){.about-panel{margin:30px 8px 0;border-radius:30px}.about-panel::before{background:rgba(20,17,15,.62)}.about-panel .about-e{padding-top:40px}.about-panel .about-e>div{padding-bottom:44px}}
+.about-panel .portrait2 img{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 82%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 82%,transparent 100%)}
