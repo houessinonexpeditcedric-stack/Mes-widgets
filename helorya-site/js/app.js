@@ -285,7 +285,7 @@
     if (r.error) r = await H.sb.from("reviews").select("author, rating, body, created_at").eq("approved", true).order("created_at", { ascending: false }).limit(9);
     if (r.error || !r.data.length) return;
     box.innerHTML = '<div class="grid">' + r.data.map(function (v) {
-      return '<blockquote class="review"><div class="stars" aria-label="' + v.rating + ' sur 5">' + stars(v.rating) + '</div><p>« ' + H.esc(v.body) + ' »</p><cite>' + H.esc(v.author) + '</cite></blockquote>';
+      return '<blockquote class="review"><div class="stars" aria-label="' + v.rating + ' sur 5">' + stars(v.rating) + '</div><p>« ' + H.esc(v.body) + ' »</p><cite>' + H.esc(v.author) + '</cite>' + (v.reply ? '<div class="review-reply"><strong>Réponse de HELORYA SERVICES</strong><p>' + H.esc(v.reply) + '</p></div>' : '') + '</blockquote>';
     }).join("") + "</div>";
   }
   loadReviews();
