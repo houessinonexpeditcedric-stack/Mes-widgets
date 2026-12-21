@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Proposition mélange — HELORYA SERVICES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#101A4A;--bg:#F4EEE2;--gold:#E9B44C;--brick:#B9452D;--green:#2E5E46;--sand:#E6DAC4;--grey:#6a6670;--line:rgba(16,26,74,.85)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;font-size:17px;line-height:1.6}
+img{display:block;max-width:100%}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.serif{font-family:"DM Serif Display",Georgia,serif;font-weight:400}
+.top{border-bottom:1.5px solid var(--line);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.top .wrap{display:flex;justify-content:space-between;gap:16px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 0;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{width:40px;height:40px}
+.brand b{font-family:"DM Serif Display",serif;font-weight:400;font-size:24px;letter-spacing:.04em}
+nav{display:flex;gap:22px;font-size:15px;flex-wrap:wrap;align-items:center}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--gold)}
+nav .pill{border:1.5px solid var(--ink);padding:8px 18px;border-radius:999px;font-weight:700}
+nav .pill{background:var(--brick);border-color:var(--brick);color:#fff}nav .pill:hover{background:var(--ink);border-color:var(--ink);text-decoration:none}
+/* hero */
+.hero{display:grid;grid-template-columns:1.25fr .75fr;gap:0;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+.hero-l{padding:54px 40px 48px 0;display:flex;flex-direction:column;justify-content:space-between;gap:34px}
+.hero-l small{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--grey)}
+.hero h1{font-size:clamp(46px,8vw,104px);line-height:1.08;margin:12px 0 0;letter-spacing:-.02em}
+.hero h1 i{font-style:italic;background:var(--gold);padding:0 .1em;display:inline-block;line-height:1;margin-top:.06em}
+.hero-l p{max-width:31em;font-size:19px;margin:0}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.b{display:inline-block;padding:15px 26px;font-weight:700;text-decoration:none;border:1.5px solid var(--ink)}
+.b.fill{background:var(--brick);border-color:var(--brick);color:#fff}
+.b.fill:hover{background:var(--ink);border-color:var(--ink)}
+.b.out:hover{background:var(--gold)}
+.hero-r{border-left:1.5px solid var(--line);background:var(--green);position:relative;min-height:520px}
+.hero-r img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.hero-r span{position:absolute;left:14px;bottom:12px;background:var(--bg);padding:3px 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+/* index */
+.index{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1.5px solid var(--line)}
+.index a{padding:16px 14px;text-decoration:none;border-right:1.5px solid var(--line);font-size:14px;display:block}
+.index a:last-child{border-right:0}
+.index a b{display:block;font-family:"DM Serif Display",serif;font-weight:400;font-size:24px;color:var(--brick)}
+.index a:hover{background:var(--sand)}
+/* cas */
+section{padding:84px 0}
+.label{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--grey);margin-bottom:14px}
+h2{font-size:clamp(34px,4.6vw,58px);line-height:1.04;margin:0 0 34px;letter-spacing:-.015em}
+.case{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
+.case figure{margin:0;border:1.5px solid var(--line);padding:14px;background:#fff;box-shadow:12px 12px 0 var(--green)}
+.case figcaption{font-size:13px;color:var(--grey);margin-top:10px}
+.case dl{margin:0}
+.case dt{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--grey);margin-top:22px}
+.case dt:first-child{margin-top:0}
+.case dd{margin:4px 0 0;font-size:19px;max-width:30em}
+/* galerie */
+.gal{background:var(--ink);color:#fff}
+.gal .label{color:#aab}
+.rail{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;align-items:end}
+.rail figure{margin:0}
+.rail img{width:100%;height:auto}
+.rail figcaption{font-size:13px;color:#c8cbe0;margin-top:8px}
+.rail figcaption b{color:var(--gold);margin-right:8px;font-family:"DM Serif Display",serif;font-weight:400;font-size:17px}
+.r1{grid-column:1/5}.r2{grid-column:5/9;margin-bottom:50px}.r3{grid-column:9/13}
+.r4{grid-column:1/6}.r5{grid-column:6/9}.r6{grid-column:9/13;margin-bottom:30px}
+/* lettre */
+.letter{display:grid;grid-template-columns:.7fr 1.3fr;gap:60px;align-items:start}
+.letter img{border:1.5px solid var(--line);aspect-ratio:4/5;object-fit:cover;object-position:50% 20%;width:100%}
+.letter p{margin:0 0 18px;max-width:34em;font-size:19px}
+.letter .big{font-family:"DM Serif Display",serif;font-size:clamp(26px,3vw,36px);line-height:1.2;margin-bottom:26px}
+.note{font-size:15px!important;color:var(--grey);border-top:1.5px solid var(--line);padding-top:14px;margin-top:26px!important}
+/* avis + prix */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:70px}
+blockquote{margin:0;font-family:"DM Serif Display",serif;font-size:clamp(24px,2.6vw,32px);line-height:1.25}
+cite{display:block;font:700 15px "DM Sans";font-style:normal;margin-top:16px}
+.reply{margin-top:20px;font-size:16px;color:#2c3566;border-left:4px solid var(--green);padding-left:14px}
+.tab div{display:flex;justify-content:space-between;gap:12px;border-top:1.5px solid var(--line);padding:13px 0}
+.tab div:last-child{border-bottom:1.5px solid var(--line)}
+.tab b{font-family:"DM Serif Display",serif;font-weight:400;font-size:24px;color:var(--brick)}
+/* fin */
+.end{background:var(--green);color:#fff;border-top:1.5px solid var(--line);padding:90px 0}
+.end h2{font-size:clamp(40px,7vw,92px);max-width:11em;margin-bottom:30px}.end .b.out{border-color:#fff;color:#fff}.end .b.out:hover{background:var(--gold);color:var(--ink);border-color:var(--gold)}.end .b.fill{background:var(--gold);border-color:var(--gold);color:var(--ink)}.end .b.fill:hover{background:#fff;border-color:#fff}
+footer{padding:26px 0 44px;font-size:14px;color:var(--grey)}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px}
+@media(max-width:860px){
+ .hero,.case,.letter,.two{grid-template-columns:1fr}
+ .hero-l{padding-right:0}.hero-r{min-height:380px;border-left:0;border-top:1.5px solid var(--line)}
+ .index{grid-template-columns:repeat(2,1fr)}.index a:nth-child(2n){border-right:0}.index a{border-bottom:1.5px solid var(--line)}
+ .case{gap:40px}.case figure{box-shadow:8px 8px 0 var(--green)}
+ .rail{grid-template-columns:1fr 1fr}.rail figure{grid-column:auto!important;margin-bottom:0!important}
+ section{padding:60px 0}.two{gap:50px}
+}
+@media(max-width:480px){.rail{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><span>Graphisme &amp; secrétariat virtuel</span><span>Cotonou, Bénin — partout à distance</span></div></div>
+<div class="wrap">
+<header>
+ <a class="brand" href="#"><img src="assets/logo-navy.png" alt=""><b>HELORYA SERVICES</b></a>
+ <nav><a href="catalogue.html">Catalogue</a><a href="tarifs.html">Tarifs</a><a href="portfolio.html">Portfolio</a><a href="a-propos.html">À propos</a><a class="pill" href="contact.html">Me contacter</a></nav>
+</header>
+<div class="hero">
+ <div class="hero-l">
+  <div><small>Gaëlle Lawson · graphiste</small>
+   <h1 class="serif">Un visuel<br>qui se <i>remarque</i>.</h1></div>
+  <div><p>Affiches, logos, menus, posts pour vos réseaux. Vous me décrivez votre projet, je le dessine, nous le peaufinons ensemble jusqu'à ce qu'il vous ressemble.</p>
+  <div class="cta" style="margin-top:26px"><a class="b fill" href="catalogue.html">Voir le catalogue</a><a class="b out" href="contact.html">Parler de mon projet</a></div></div>
+ </div>
+ <div class="hero-r"><img src="assets/gaelle.jpg" alt="Gaëlle Lawson"><span>Gaëlle, à Cotonou</span></div>
+</div>
+<nav class="index" aria-label="Ce que je réalise">
+ <a href="catalogue.html"><b>01</b>Affiches &amp; flyers</a>
+ <a href="catalogue.html"><b>02</b>Logos &amp; cartes</a>
+ <a href="catalogue.html"><b>03</b>Menus &amp; dépliants</a>
+ <a href="catalogue.html"><b>04</b>Réseaux sociaux</a>
+ <a href="catalogue.html"><b>05</b>Retouche photo</a>
+ <a href="catalogue.html"><b>06</b>Secrétariat</a>
+</nav>
+</div>
+
+<section><div class="wrap case">
+ <figure><img src="catalogue/creations/creation-06.jpg" alt="Carte menu d'un restaurant"><figcaption>Carte menu — mise en page A4</figcaption></figure>
+ <div>
+  <div class="label">En détail</div>
+  <h2 class="serif">Un menu qui se lit d'un coup d'œil</h2>
+  <dl>
+   <dt>Le besoin</dt><dd>Un restaurant veut une carte claire : plats, prix en FCFA, horaires, adresse.</dd>
+   <dt>Ce que je fais</dt><dd>Je classe les plats par famille, je choisis des couleurs qui donnent faim et je place les photos pour guider le regard.</dd>
+   <dt>Ce que vous recevez</dt><dd>Un fichier prêt à imprimer et une version pour les réseaux sociaux. Les retouches sont comprises.</dd>
+  </dl>
+  <p style="margin-top:30px"><a class="b out" href="portfolio.html">Voir d'autres réalisations →</a></p>
+ </div>
+</div></section>
+
+<section class="gal"><div class="wrap">
+ <div class="label">Planche de travaux</div>
+ <h2 class="serif">Quelques pièces récentes</h2>
+ <div class="rail">
+  <figure class="r1"><img src="catalogue/creations/creation-01.jpg" alt="Affiche de formation" loading="lazy"><figcaption><b>N°1</b>Affiche de formation</figcaption></figure>
+  <figure class="r2"><img src="catalogue/creations/creation-04.jpg" alt="Visuel de restaurant" loading="lazy"><figcaption><b>N°2</b>Visuel de restaurant</figcaption></figure>
+  <figure class="r3"><img src="catalogue/creations/creation-03.jpg" alt="Affiche d'ouverture" loading="lazy"><figcaption><b>N°3</b>Affiche d'ouverture</figcaption></figure>
+  <figure class="r4"><img src="catalogue/creations/creation-02.jpg" alt="Retouche avant après" loading="lazy"><figcaption><b>N°4</b>Retouche photo, avant / après</figcaption></figure>
+  <figure class="r5"><img src="catalogue/creations/creation-08.jpg" alt="Post réseaux sociaux" loading="lazy"><figcaption><b>N°5</b>Post pour les réseaux</figcaption></figure>
+  <figure class="r6"><img src="catalogue/creations/creation-07.jpg" alt="Carte de visite" loading="lazy"><figcaption><b>N°6</b>Carte de visite</figcaption></figure>
+ </div>
+</div></section>
+
+<section style="background:var(--sand)"><div class="wrap letter">
+ <img src="assets/gaelle.jpg" alt="Gaëlle Lawson" loading="lazy">
+ <div>
+  <div class="label">Un mot de Gaëlle</div>
+  <p class="big">« Derrière chaque commande, il y a une personne qui vous répond. »</p>
+  <p>Je m'appelle Gaëlle, je vis à Cotonou. J'ai commencé comme secrétaire, puis je me suis formée à la PAO. Aujourd'hui, je crée des visuels pour des commerces, des écoles, des églises et de jeunes entreprises, ici et à l'étranger.</p>
+  <p>Vous me parlez, je vous réponds, je valide chaque création avant de vous l'envoyer. Les retouches sont incluses : on s'arrête quand vous êtes content.</p>
+  <p class="note">Pour livrer vite à des prix accessibles, je m'aide des outils d'aujourd'hui, dont l'intelligence artificielle. Le choix, la mise en page et le contrôle final restent les miens.</p>
+ </div>
+</div></section>
+
+<section><div class="wrap two">
+ <div>
+  <div class="label">Ce qu'en dit un client</div>
+  <blockquote>« J'ai été très surpris de la rapidité et du professionnalisme de Gaëlle. J'ai reçu mes commandes à temps et je n'hésiterai pas à revenir en cas de besoin.&nbsp;»<cite>Yvan</cite></blockquote>
+  <div class="reply"><b>Réponse de HELORYA SERVICES :</b> Merci pour votre retour. Nous vous remercions d'avoir fait confiance à HELORYA SERVICES.</div>
+ </div>
+ <div>
+  <div class="label">Les prix, à partir de</div>
+  <div class="tab">
+   <div><span>Post pour les réseaux</span><b>5 $</b></div>
+   <div><span>Flyer ou affiche</span><b>10 $</b></div>
+   <div><span>Menu de restaurant</span><b>15 $</b></div>
+   <div><span>Carte de visite</span><b>13 $</b></div>
+   <div><span>Logo simple</span><b>35 $</b></div>
+  </div>
+  <p style="margin-top:18px"><a href="tarifs.html">Tous les tarifs →</a></p>
+ </div>
+</div></section>
+
+<section class="end"><div class="wrap">
+ <h2 class="serif">Parlons de votre projet.</h2>
+ <div class="cta"><a class="b fill" href="catalogue.html">Choisir un modèle</a><a class="b out" href="contact.html">Écrire à Gaëlle</a></div>
+</div></section>
+<footer><div class="wrap"><span>© HELORYA SERVICES · Cotonou, Bénin</span><span><a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></span></div></footer>
+</body>
+</html>
