@@ -281,7 +281,8 @@
   var stars = function (n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); };
   async function loadReviews() {
     var box = $("#reviews"); if (!box || !H.sb) return;
-    var r = await H.sb.from("reviews").select("author, rating, body, created_at").eq("approved", true).order("created_at", { ascending: false }).limit(9);
+    var r = await H.sb.from("reviews").select("author, rating, body, created_at, reply").eq("approved", true).order("created_at", { ascending: false }).limit(9);
+    if (r.error) r = await H.sb.from("reviews").select("author, rating, body, created_at").eq("approved", true).order("created_at", { ascending: false }).limit(9);
     if (r.error || !r.data.length) return;
     box.innerHTML = '<div class="grid">' + r.data.map(function (v) {
       return '<blockquote class="review"><div class="stars" aria-label="' + v.rating + ' sur 5">' + stars(v.rating) + '</div><p>« ' + H.esc(v.body) + ' »</p><cite>' + H.esc(v.author) + '</cite></blockquote>';

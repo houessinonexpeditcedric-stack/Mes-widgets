@@ -397,3 +397,5 @@ h1{letter-spacing:-.02em;line-height:1.1}
 .pw-wrap .pw-eye{color:#101A4A;opacity:.85}
 
 #admin-root .pw-eye{color:#E9B44C;opacity:1}
+
+.review-reply{margin-top:12px;padding:10px 12px;border-left:3px solid #E9B44C;background:rgba(233,180,76,.12);border-radius:6px;font-size:.92em}.review-reply p{margin:4px 0 0}

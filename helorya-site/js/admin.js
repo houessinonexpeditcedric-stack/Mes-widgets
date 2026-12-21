@@ -62,11 +62,14 @@
     var box = q("#revs");
     box.innerHTML = revs.length ? revs.map(function (v) {
       return '<div class="res"><strong>' + esc(v.author) + "</strong> — " + v.rating + "/5 — " + (v.approved ? "<span class=\"status livree\">Publié</span>" : "<span class=\"status\">À valider</span>") +
-        '<p style="white-space:pre-wrap">' + esc(v.body) + '</p><div class="row-actions">' +
+        '<p style="white-space:pre-wrap">' + esc(v.body) + '</p>' +
+        '<label class="muted" style="display:block;margin-top:8px">Votre réponse (affichée sous l\'avis une fois publié)</label><textarea data-rtext="' + v.id + '" rows="2" maxlength="600" style="width:100%">' + esc(v.reply || "") + '</textarea>' +
+        '<div class="row-actions"><button class="btn btn-small btn-outline" data-rrep="' + v.id + '" type="button">Enregistrer la réponse</button>' +
         '<button class="btn btn-small' + (v.approved ? " btn-outline" : "") + '" data-rv="' + v.id + '" data-ok="' + (v.approved ? "0" : "1") + '" type="button">' + (v.approved ? "Masquer" : "Publier") + '</button>' +
         '<button class="btn btn-small btn-outline" data-rvdel="' + v.id + '" type="button">Supprimer</button></div></div>';
     }).join("") : '<p class="muted">Aucun avis pour le moment.</p>';
     qa("[data-rv]", box).forEach(function (b) { b.addEventListener("click", async function () { await sb.from("reviews").update({ approved: b.getAttribute("data-ok") === "1" }).eq("id", b.getAttribute("data-rv")); await reload(); renderRevs(); }); });
+    qa("[data-rrep]", box).forEach(function (b) { b.addEventListener("click", async function () { var id = b.getAttribute("data-rrep"); var t = q('[data-rtext="' + id + '"]').value.trim(); var r = await sb.from("reviews").update({ reply: t || null }).eq("id", id); if (r.error) { alert("Réponse non enregistrée : lancez d'abord le SQL « supabase-avis-reponse.sql » dans Supabase."); return; } await reload(); renderRevs(); }); });
     qa("[data-rvdel]", box).forEach(function (b) { b.addEventListener("click", async function () { if (!confirm("Supprimer cet avis ?")) return; await sb.from("reviews").delete().eq("id", b.getAttribute("data-rvdel")); await reload(); renderRevs(); }); });
   }
   async function addCode(e) {
