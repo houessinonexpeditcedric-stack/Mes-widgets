@@ -91,6 +91,16 @@ footer .l{display:flex;align-items:center;gap:12px;font:700 22px Unbounded;color
  section{padding:64px 0}.srv.r .im{order:0}.srv{margin-bottom:60px}
  .pill{padding:14px 26px;font-size:16px}header .wrap{height:70px}
 }
+
+html{scroll-behavior:smooth}
+.wv{display:block;width:100%;height:90px;position:absolute;left:0;bottom:-1px;z-index:3}
+.wvt{display:block;width:100%;height:80px;margin-bottom:-1px}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease}
+.rv.on{opacity:1;transform:none}
+.card img,.pill{transition:transform .6s cubic-bezier(.2,.7,.2,1),background .3s}
+.pill:hover{transform:translateY(-2px)}
+@media(max-width:900px){.wv{height:50px}.wvt{height:46px}}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -109,7 +119,7 @@ footer .l{display:flex;align-items:center;gap:12px;font:700 22px Unbounded;color
   <a class="pill" href="#">Demander un devis</a>
  </div>
  <figure><img src="assets/gaelle-detouree.png" alt="Gaëlle Lawson"></figure>
-</div><div class="dots"><i></i><i></i><i></i><i></i></div></div>
+</div><svg class="wv" viewBox="0 0 1440 100" preserveAspectRatio="none"><path d="M0,60 C240,110 480,10 720,50 C960,90 1200,20 1440,60 L1440,100 L0,100 Z" fill="#fff"/></svg><div class="dots"><i></i><i></i><i></i><i></i></div></div>
 
 <section><div class="wrap">
  <h2 class="t-c">Réalisations récentes</h2>
@@ -124,7 +134,7 @@ footer .l{display:flex;align-items:center;gap:12px;font:700 22px Unbounded;color
 
 <div class="strip"><div><span>Logo</span><span>Flyer</span><span>Menu</span><span>Retouche</span><span>Carte de visite</span><span>Affiche</span><span>Logo</span><span>Flyer</span><span>Menu</span><span>Retouche</span><span>Carte de visite</span><span>Affiche</span></div></div>
 
-<section class="rose"><div class="wrap two">
+<div style="background:#fff"><svg class="wvt" viewBox="0 0 1440 100" preserveAspectRatio="none" style="background:#EFD0CC"><path d="M0,0 L1440,0 L1440,50 C1200,95 960,15 720,55 C480,95 240,25 0,60 Z" fill="#fff"/></svg></div><section class="rose" style="padding-top:20px"><div class="wrap two">
  <div class="collage"><img class="a" src="assets/gaelle.jpg" alt=""><img class="b" src="catalogue/creations/creation-09.jpg" alt=""></div>
  <div>
   <h2>Une vraie personne derrière chaque création</h2>
@@ -134,19 +144,19 @@ footer .l{display:flex;align-items:center;gap:12px;font:700 22px Unbounded;color
  </div>
 </div></section>
 
-<section class="taupe"><div class="wrap">
+<div style="background:#EFD0CC"><svg class="wvt" viewBox="0 0 1440 100" preserveAspectRatio="none" style="background:#AE9F9B"><path d="M0,0 L1440,0 L1440,50 C1200,95 960,15 720,55 C480,95 240,25 0,60 Z" fill="#EFD0CC"/></svg></div><section class="taupe" style="padding-top:30px"><div class="wrap">
  <div class="srv"><div><h3>Une identité qui vous ressemble</h3><p>Logo, couleurs, cartes de visite : un ensemble cohérent pour que l'on vous reconnaisse partout.</p><span class="pr">Logo dès 35 $ · Carte dès 13 $</span><a class="pill k" href="#">Explorer</a></div><div class="im"><img src="catalogue/creations/creation-10.jpg" alt=""></div></div>
  <div class="srv r"><div><h3>Des visuels qui donnent envie</h3><p>Posts, flyers, affiches et menus pensés pour être lus d'un coup d'œil, sur téléphone comme sur papier.</p><span class="pr">Post dès 5 $ · Flyer dès 10 $ · Menu dès 15 $</span><a class="pill k" href="#">Explorer</a></div><div class="im"><img src="catalogue/creations/creation-05.jpg" alt=""></div></div>
  <div class="srv"><div><h3>Des photos soignées</h3><p>Retouche de portraits et de photos produit, avant / après, sans dénaturer.</p><span class="pr">Retouche dès 10 $</span><a class="pill k" href="#">Explorer</a></div><div class="im"><img src="catalogue/creations/creation-02.jpg" alt=""></div></div>
 </div></section>
 
-<section class="rev"><div class="wrap">
+<div style="background:#AE9F9B"><svg class="wvt" viewBox="0 0 1440 100" preserveAspectRatio="none" style="background:#fff"><path d="M0,0 L1440,0 L1440,50 C1200,95 960,15 720,55 C480,95 240,25 0,60 Z" fill="#AE9F9B"/></svg></div><section class="rev" style="padding-top:30px"><div class="wrap">
  <h2 class="t-c">Ils en parlent</h2>
  <blockquote>« Travail rapide et propre, Gaëlle a bien compris ce que je voulais dès le premier message. »<cite>— Yvan</cite></blockquote>
  <div class="reply"><b>Réponse de HELORYA SERVICES</b>Merci Yvan, ce fut un plaisir de travailler avec vous !</div>
 </div></section>
 
-<section class="dark"><img src="catalogue/creations/creation-04.jpg" alt=""><div class="wrap">
+<div style="background:#fff"><svg class="wvt" viewBox="0 0 1440 100" preserveAspectRatio="none" style="background:#101A4A"><path d="M0,0 L1440,0 L1440,50 C1200,95 960,15 720,55 C480,95 240,25 0,60 Z" fill="#fff"/></svg></div><section class="dark" style="padding-top:30px"><img src="catalogue/creations/creation-04.jpg" alt=""><div class="wrap">
  <h2>Parlons de <span>votre projet</span></h2>
  <a class="pill g" href="#">Demander un devis gratuit</a>
 </div></section>
@@ -157,4 +167,8 @@ footer .l{display:flex;align-items:center;gap:12px;font:700 22px Unbounded;color
  <div><h4>Mon espace</h4><a href="#">Me connecter</a><a href="#">Suivre ma commande</a><a href="#">Contact</a></div>
  <div class="copy">© HELORYA SERVICES</div>
 </div></footer>
-</body></html>
+<script>
+document.querySelectorAll('.card,.two>div,.srv,.rev blockquote,.reply,.dark h2').forEach(e=>e.classList.add('rv'));
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(e=>io.observe(e));
+</script></body></html>
