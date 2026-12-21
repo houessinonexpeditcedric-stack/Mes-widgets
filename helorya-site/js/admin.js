@@ -105,10 +105,20 @@
         (b.discount_percent ? '<p class="muted">Réduction à appliquer : −' + b.discount_percent + " % (" + esc(b.discount_code) + ")</p>" : "") +
         '<button class="btn btn-small" type="button" data-act="quote">Envoyer le devis au client</button></div></details>' +
         (dl.length ? "<div>Livrés : " + dl.map(function (f) { return esc(f.file_name); }).join(", ") + "</div>" : "") +
-        '<label>Déposer les fichiers finaux (statut → Livrée)<input type="file" multiple data-f="deliver"></label></div>';
+        '<label>Déposer les fichiers finaux (statut → Livrée)<input type="file" multiple data-f="deliver"></label>' +
+        '<p><button class="btn btn-small btn-outline" data-act="del" type="button" style="border-color:#e07a7a;color:#ffb3b3">Supprimer la commande</button></p></div>';
     }).join("");
     qa(".admin-card", box).forEach(function (card) {
       var id = card.getAttribute("data-id");
+      var delb = q("[data-act=del]", card); if (delb) delb.addEventListener("click", async function () {
+        var bk = data.filter(function (x) { return x.id === id; })[0] || {};
+        if (!confirm("Supprimer définitivement la commande « " + (bk.service || "") + " » de " + (bk.contact_name || "") + ", avec ses messages et ses fichiers ?\nCette action est irréversible.")) return;
+        var paths = (bk.booking_files || []).map(function (f) { return f.path; });
+        var r = await sb.from("bookings").delete().eq("id", id);
+        if (r.error) { alert("Suppression impossible : " + r.error.message); return; }
+        if (paths.length) await sb.storage.from("files").remove(paths);
+        await reload(); render();
+      });
       qa("[data-path]", card).forEach(function (b) { b.addEventListener("click", function () { H.download(b.getAttribute("data-path"), b.getAttribute("data-name")); }); });
       q("[data-act=save]", card).addEventListener("click", async function () {
         var txt = q("[data-f=msg]", card).value.trim();

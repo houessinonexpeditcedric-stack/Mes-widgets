@@ -115,6 +115,7 @@
       '<div class="thread">' + (b.admin_message ? '<div class="bub adm"><b>Gaëlle</b><p>' + esc(b.admin_message) + "</p></div>" : "") +
       th.map(function (m) { return '<div class="bub ' + (m.author === "admin" ? "adm" : "me") + '"><b>' + (m.author === "admin" ? "Gaëlle" : "Moi") + " <small>" + fmtT(m.created_at) + "</small></b><p>" + esc(m.body) + "</p></div>"; }).join("") +
       (!th.length && !b.admin_message ? '<p class="muted">Aucun message pour le moment. Écrivez à Gaëlle ci-dessous si besoin.</p>' : "") + "</div>" +
+      (b.status === "Reçue" ? '<p><button type="button" class="btn btn-small btn-outline" data-edit>Modifier ma demande</button> <small class="muted">Possible jusqu\'à l\'envoi du devis.</small></p><div data-editbox></div>' : "") +
       (b.status === "Devis envoyé" ? '<button type="button" class="btn btn-small" data-ok>J\'approuve le devis</button>' + (b.quote_amount ? ' <button type="button" class="btn btn-small btn-outline" data-proforma>Facture proforma</button>' : "") : "") +
       (b.status === "Livrée" ? '<div class="deliv-actions"><button type="button" class="btn btn-small" data-validate>Je valide la livraison</button><button type="button" class="btn btn-small btn-outline" data-rev>Demander une retouche</button></div>' : "") +
       (b.status !== "Annulée" && b.status !== "Terminée" ? '<form class="reply"><textarea rows="2" required placeholder="Écrire à Gaëlle…" aria-label="Écrire à Gaëlle"></textarea><button class="btn btn-small" type="submit">Envoyer</button></form>' : "") + "</article>";
@@ -193,6 +194,19 @@
       var ctr = $("[data-contract]", card); if (ctr) ctr.onclick = function () { H.docs.contract(state.data.filter(function (x) { return x.id === card.getAttribute("data-id"); })[0]); };
       var ivd = $("[data-invoice-doc]", card); if (ivd) ivd.onclick = function () { H.docs.invoice(state.data.filter(function (x) { return x.id === card.getAttribute("data-id"); })[0], false); };
       var pfb = $("[data-proforma]", card); if (pfb) pfb.onclick = function () { invoice(state.data.filter(function (x) { return x.id === card.getAttribute("data-id"); })[0], true); };
+      var ed = $("[data-edit]", card); if (ed) ed.onclick = function () {
+        var bk = state.data.filter(function (x) { return x.id === card.getAttribute("data-id"); })[0] || {}, box = $("[data-editbox]", card);
+        if (box.innerHTML) { box.innerHTML = ""; return; }
+        box.innerHTML = '<form class="edit-form" style="display:grid;gap:8px;margin:8px 0"><label>Votre demande<textarea name="d" rows="4" required minlength="5" maxlength="4000"></textarea></label><label>Date souhaitée<input name="w" type="date"></label><label>Entreprise (facultatif)<input name="c" maxlength="120"></label><p class="msg" aria-live="polite"></p><div><button class="btn btn-small" type="submit">Enregistrer les changements</button> <button class="btn btn-small btn-outline" type="button" data-cancel>Annuler</button></div></form>';
+        var f = $("form", box); f.d.value = bk.description || ""; f.w.value = bk.wanted_date || ""; f.c.value = bk.company || "";
+        $("[data-cancel]", box).onclick = function () { box.innerHTML = ""; };
+        f.onsubmit = async function (e) {
+          e.preventDefault(); var m = $(".msg", f);
+          var r = await H.sb.rpc("client_edit_booking", { p_booking: card.getAttribute("data-id"), p_description: f.d.value, p_wanted_date: f.w.value || null, p_company: f.c.value });
+          if (r.error) { m.textContent = r.error.message || "Modification impossible."; return; }
+          load();
+        };
+      };
       var ok = $("[data-ok]", card); if (ok) ok.onclick = function () { act("approve"); };
       var inv = $("[data-invoice]", card); if (inv) inv.onclick = function () { invoice(state.data.filter(function (x) { return x.id === card.getAttribute("data-id"); })[0]); };
       var upl = $("[data-upload]", card); if (upl) upl.onchange = function () { uploadFiles(card, upl); };

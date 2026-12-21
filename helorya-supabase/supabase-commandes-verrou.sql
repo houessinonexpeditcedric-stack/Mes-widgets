@@ -1,5 +1,6 @@
--- HELORYA SERVICES — une commande ne peut ni être supprimée ni être modifiée dans son contenu.
--- À lancer une seule fois dans Supabase > SQL Editor. Sans danger si relancé.
+-- HELORYA SERVICES — VERSION STRICTE : une commande ne peut ni être supprimée ni être modifiée dans son contenu.
+-- Variante de supabase-commandes-souple.sql : c'est le DERNIER des deux fichiers lancé qui s'applique.
+-- À lancer dans Supabase > SQL Editor. Sans danger si relancé.
 --
 -- Ce qui reste possible (c'est le fonctionnement normal) :
 --   * Gaëlle change le statut, le devis, le délai, les modalités et le lien de paiement, et envoie des messages ;
@@ -24,6 +25,7 @@ begin
   end if;
   return new;
 end $$;
+drop policy if exists bookings_delete_admin on public.bookings;
 drop trigger if exists bookings_lock_core_t on public.bookings;
 create trigger bookings_lock_core_t before update on public.bookings
   for each row execute function public.bookings_lock_core();
