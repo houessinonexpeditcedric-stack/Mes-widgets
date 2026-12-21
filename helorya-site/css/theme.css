@@ -137,3 +137,7 @@
 .th .hero-e{-webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,#000 72%,transparent 100%)}
 @media(max-width:959px){.th .hero-e{-webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent 100%);mask-image:linear-gradient(to bottom,#000 80%,transparent 100%)}}
 .th .marquee{border-color:rgba(16,26,74,.12)}
+
+/* pied de page : fond noir à vagues */
+.th footer{background:#141414 url(../assets/fond-noir.webp) center/cover no-repeat;color:#e4e4e4}
+.th footer .footer-links a,.th footer p{color:#d8d8d8}
