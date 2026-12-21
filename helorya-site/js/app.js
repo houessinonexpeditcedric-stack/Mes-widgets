@@ -86,6 +86,19 @@
     });
   }
   function closeModal() { modal.classList.remove("open"); document.body.style.overflow = ""; }
+  /* « Afficher / Masquer » sur tout champ mot de passe de la page (connexion admin comprise) */
+  function addEyes() {
+    document.querySelectorAll('input[type="password"]').forEach(function (inp) {
+      if (inp.closest(".pw-wrap")) return;
+      var w = document.createElement("span"); w.className = "pw-wrap";
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      var b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; b.textContent = "Afficher"; b.setAttribute("aria-label", "Afficher le mot de passe");
+      b.addEventListener("click", function () { var show = inp.type === "password"; inp.type = show ? "text" : "password"; b.textContent = show ? "Masquer" : "Afficher"; });
+      w.appendChild(b);
+    });
+  }
+  if (window.MutationObserver) new MutationObserver(addEyes).observe(document.body, { childList: true, subtree: true });
+  addEyes();
   $(".modal-close", modal).addEventListener("click", closeModal);
   modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
   H.openModal = openModal; H.closeModal = closeModal;
