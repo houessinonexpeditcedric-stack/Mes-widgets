@@ -152,7 +152,7 @@
   /* ---------- compte ---------- */
   function authView(tab, then) {
     var login = tab !== "signup";
-    openModal('<h3>Mon compte</h3><p class="muted">' + (then ? "Pour continuer, connectez-vous ou créez un compte : vous suivrez votre projet, échangerez avec Gaëlle et téléchargerez votre création ici." : "Créez votre compte pour réserver et suivre vos commandes.") + '</p>' +
+    openModal('<h3>Mon compte</h3><p class="muted">' + (then ? "Pour continuer, connectez-vous ou créez un compte : vous suivrez votre projet, échangerez avec HELORYA et téléchargerez votre création ici." : "Créez votre compte pour réserver et suivre vos commandes.") + '</p>' +
       '<div class="tabs"><button type="button" data-t="login" class="' + (login ? "active" : "") + '">Connexion</button><button type="button" data-t="signup" class="' + (login ? "" : "active") + '">Créer un compte</button></div>' +
       '<form id="auth-form" novalidate>' +
       (login ? "" : '<label>Nom et prénom<input name="full_name" required autocomplete="name"></label>') +
@@ -221,7 +221,7 @@
     if (!H.sb) return openModal(needSb());
     var p = H.profile || {}, u = H.user || {};
     var today = new Date().toISOString().slice(0, 10);
-    openModal('<h3>Réserver</h3><p class="muted">Décrivez votre projet. Gaëlle vous répond avec un devis gratuit sous 24 h.</p>' +
+    openModal('<h3>Réserver</h3><p class="muted">Décrivez votre projet. HELORYA vous répond avec un devis gratuit sous 24 h.</p>' +
       '<form id="bk"><label>Type de projet<input name="service" value="' + H.esc(service || "") + '" placeholder="Un modèle du catalogue, ou laissez vide pour un projet sur mesure"></label>' +
       (price ? '<p class="muted" style="margin:-6px 0 0">Prix de départ : ' + H.esc(price) + '</p>' : "") +
       '<label>Nom et prénom<input name="name" required autocomplete="name" value="' + H.esc(p.full_name || "") + '"></label>' +
@@ -229,7 +229,7 @@
       '<label>E-mail<input name="email" type="email" required autocomplete="email" value="' + H.esc(u.email || "") + '"></label>' +
       '<label>Décrivez votre projet<textarea name="description" rows="6" required minlength="10" placeholder="Pas besoin de choisir dans le catalogue : expliquez simplement ce que vous voulez (quoi, pour qui, textes à mettre, couleurs, exemples qui vous plaisent…)."></textarea></label>' +
       '<label>Pour quand ?<input name="wanted" type="date" min="' + today + '"></label>' +
-      '<p class="muted" style="margin:0">Vous recevrez votre création dans votre espace client, et vous échangerez avec Gaëlle sous votre réservation.</p>' +
+      '<p class="muted" style="margin:0">Vous recevrez votre création dans votre espace client, et vous échangerez avec HELORYA sous votre réservation.</p>' +
       '<label>Ajouter des fichiers (logo, photos) — ' + C.MAX_FILES + ' max, ' + C.MAX_FILE_MB + ' Mo chacun<input name="files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"></label>' +
       '<label>Code de réduction ou de parrainage (facultatif)<span style="display:flex;gap:8px"><input name="ref" value="' + H.esc(getRef()) + '" maxlength="30" autocapitalize="characters" style="flex:1"><button class="btn btn-small btn-outline" type="button" id="apply" style="flex:none">Appliquer</button></span></label><p class="form-msg" id="code-msg" style="margin:-6px 0 0"></p>' +
       '<button class="btn" type="submit">Envoyer ma réservation</button><p class="form-msg" id="bk-msg" role="status"></p></form>');
@@ -263,7 +263,7 @@
         if (up.error) { failed++; continue; }
         await H.sb.from("booking_files").insert({ booking_id: id, kind: "upload", path: path, file_name: files[i].name });
       }
-      mb.innerHTML = '<h3>Réservation envoyée !</h3><p>Gaëlle vous répond sous 24 h avec votre devis. Suivez votre projet et écrivez-lui dans « Mon compte ».</p>' + (failed ? '<p class="err">' + failed + " fichier(s) n'ont pas pu être envoyés : écrivez-moi pour les ajouter à votre réservation.</p>" : "") +
+      mb.innerHTML = '<h3>Réservation envoyée !</h3><p>HELORYA vous répond sous 24 h avec votre devis. Suivez votre projet et écrivez-nous dans « Mon compte ».</p>' + (failed ? '<p class="err">' + failed + " fichier(s) n'ont pas pu être envoyés : écrivez-moi pour les ajouter à votre réservation.</p>" : "") +
         '<button class="btn" type="button" id="mk">Voir mes réservations</button>';
       var mk = $("#mk", mb); if (mk) mk.addEventListener("click", function () { accountView(); });
     });
