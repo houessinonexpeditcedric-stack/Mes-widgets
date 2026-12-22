@@ -149,3 +149,8 @@
 .th .acc-page{background:transparent}
 @media(max-width:700px){.th #admin-root{max-width:96%;margin:0 auto;padding:18px;border-radius:24px}}
 .th #admin-root:has(> :nth-child(2)){width:min(1120px,92%)}
+/* photo « vraie personne » : cercle avec bords fondus */
+.about-panel .portrait2{width:min(340px,78%);max-width:none;aspect-ratio:1;margin:0 auto}
+.about-panel .portrait2 img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;object-position:42% 14%;border-radius:50%;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 58%,transparent 71%);mask-image:radial-gradient(circle at 50% 50%,#000 58%,transparent 71%)}
+@media(min-width:960px){.about-panel .portrait2{width:min(460px,100%)}.about-panel .about-e{align-items:center}.about-panel .about-e>div{padding-bottom:0}.about-panel .about-e{padding:64px 0}}
+@media(max-width:959px){.about-panel .about-e{padding-top:36px}.about-panel .portrait2{margin-bottom:6px}}
