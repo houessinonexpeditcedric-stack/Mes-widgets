@@ -1,7 +1,12 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 Disallow: /admin.html
+Disallow: /compte
 Disallow: /compte.html
+Disallow: /signer
 Disallow: /signer.html
+Disallow: /admin-devis
 Disallow: /admin-devis.html
+Disallow: /proposition
 Sitemap: https://heloryaservices.com/sitemap.xml
