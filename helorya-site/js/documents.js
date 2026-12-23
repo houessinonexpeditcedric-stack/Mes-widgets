@@ -114,7 +114,9 @@
       (b.discount_percent ? '<p class="small" style="margin-top:6px">Réduction appliquée dans le devis : −' + b.discount_percent + " % (" + esc(b.discount_code || "") + ")</p>" : "") +
       '<div class="under"><div class="legal">' + (kind === "final" ? "Tout retard de paiement peut entraîner des pénalités de retard et des frais de recouvrement. " : "") + (K.vatNote ? esc(K.vatNote) : "") + '</div><table class="recap"><tr><th colspan="2">Récapitulatif</th></tr>' +
       recap.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + esc(r[1]) + "</td></tr>"; }).join("") + '<tr class="tot"><td>' + netLabel + '</td><td class="r">' + esc(net) + "</td></tr></table></div>" +
-      '<div class="pay"><strong>Règlement</strong> — ' + (kind === "pf" ? esc(termsText(b)) + "." : kind === "final" ? "avant le " + due + "," : "à l'accord du devis,") + (kind === "pf" ? "" : " en indiquant la référence <strong>" + n + "</strong>.") + payLines() + "</div>" +
+      '<div class="pay"><strong>Règlement</strong> — ' + (kind === "pf" ? esc(termsText(b)) + "." : kind === "final" ? "avant le " + due + "," : "à l'accord du devis,") + (kind === "pf" ? "" : " en indiquant la référence <strong>" + n + "</strong>.") + payLines() +
+      '<p class="small" style="margin-top:6px">Les frais bancaires ou de transfert de l\'envoi sont à la charge du client, afin que le montant net indiqué soit reçu en totalité. Ces coordonnées ne sont communiquées que dans l\'espace client ou sur ce document : ne payez jamais sur un numéro reçu par un autre moyen.</p></div>' +
+      '<div class="pay"><strong>Conditions</strong><p class="small" style="margin-top:4px">' + (kind === "pf" ? "Cette proforma n\'est valable que sous réserve de l\'accord du devis." : "Tout retard de paiement peut entraîner la suspension des livraisons en cours. Les fichiers sources restent la propriété de " + esc(K.name || "HELORYA SERVICES") + " jusqu\'au paiement intégral. Les retouches prévues dans le devis sont incluses ; toute demande supplémentaire fait l\'objet d\'un nouveau devis.") + "</p></div>" +
       qrBlock(kind === "final" ? "avis" : "site"));
   }
 
