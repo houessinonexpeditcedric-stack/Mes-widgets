@@ -21,7 +21,7 @@ window.HELORYA_CONFIG = {
     note: ""
   },
   // Informations du vendeur, imprimées sur les factures. Compléter dès l'immatriculation.
-  COMPANY: { name: "HELORYA SERVICES", owner: "Gaëlle Lawson", address: "Cotonou, Bénin", vatNote: "", ifu: "", rccm: "", email: "jasminelawson489@gmail.com" },
+  COMPANY: { name: "HELORYA SERVICES", owner: "Gaëlle Lawson", address: "Cotonou, Bénin", vatNote: "", ifu: "", rccm: "", email: "jasminelawson838@gmail.com" },
   MAX_FILES: 5,
   MAX_FILE_MB: 10
 };
