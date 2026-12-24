@@ -4156,7 +4156,7 @@ const A={
   convModal(t){if(!canConv(me()))return;convModal(t.dataset.id);if(t.dataset.t){const sl=document.querySelector('#mbox [name=type]');if(sl)sl.value=t.dataset.t}},
   planView(t){ui.plv=t.dataset.v;if(ui.plv==='month'&&!ui.plmo)ui.plmo=(ui.plw||isoD(new Date())).slice(0,8)+'01';render()},
   planMonth(t){const v=+t.dataset.v;if(v===0){ui.plmo=isoD(new Date()).slice(0,8)+'01';ui.pld=isoD(new Date())}else{const d=dOf(monthFirst());d.setMonth(d.getMonth()+v,1);ui.plmo=isoD(d)}render()},
-  planDay(t){ui.pld=ui.pld===t.dataset.d?'':t.dataset.d;render()},
+  planDay(t){ui.pld=ui.pld===t.dataset.d?'':t.dataset.d;render();if(ui.pld)setTimeout(()=>{const e=document.querySelector('.pday');if(e)e.scrollIntoView({behavior:'smooth',block:'center'})},60)},
   planNav(t){const v=+t.dataset.v;ui.msg=ui.err='';ui.plw=v===0?mondayOf(isoD(new Date())):addD(ui.plw||mondayOf(isoD(new Date())),v);render()},
   planPdf(t){planPdf(me(),t.dataset.v)},
   planIcs(){const u=me(),l=seancesFor(u);if(!l.length)return toast('Aucune séance à exporter');saveFile(icsBlob(l),'Emploi_du_temps.ics')},
