@@ -26,7 +26,7 @@ begin
 
   -- données liées à l'activité (appels : les émargements et justificatifs partent avec, par cascade)
   foreach t in array array['justifs','emargements','appels','evals','apps','archive_rows','seances','cours','inbox','push_subs',
-                           'documents_emis','doc_compteurs','assistant_usage','codes','log','retours'] loop
+                           'documents_emis','doc_compteurs','assistant_usage','codes','log','retours','realisations'] loop
     if to_regclass('public.' || t) is not null then
       execute format('delete from public.%I', t);
       get diagnostics c = row_count;

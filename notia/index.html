@@ -202,6 +202,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 #modal .box{background:#fff;border-radius:12px;padding:1.2rem;width:100%;max-width:640px}
 #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:.6em 1.1em;border-radius:8px;z-index:60;display:none}
 /* relevé */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.9rem}.rcard{margin:0!important;padding:.7rem!important;display:flex;flex-direction:column;gap:.35rem}.rcard .rth{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--pl);display:grid;place-items:center;font-size:2.4rem;cursor:pointer;border:0}.rcard h3{margin:.2rem 0 0;font-size:1rem}.rcard .rcm{background:var(--pl);border-radius:8px;padding:.4rem .6rem;font-size:.85rem}
 .aibtn{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:.4rem;border:1px solid var(--bd);border-radius:999px;background:#fff;color:var(--pr,#176e6a);font-weight:700;padding:.3rem;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;font-size:.95rem}
 .aibot{display:block;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.aibot img{width:100%;height:100%;display:block;object-fit:cover}
 .aibtn .aibot{width:54px;height:54px}
@@ -895,7 +896,7 @@ async function pull(){
   ks.forEach((k,i)=>colls[k].load(res[i]));
   if(!ks.includes('log'))db.log=[];
   if(!ks.includes('codes'))db.codes=[];
-  normalize();takeSnap();lastPull=Date.now();try{await pullInbox()}catch(e){}try{await pullPres()}catch(e){}try{await pullJustifs()}catch(e){}try{await pullRetours()}catch(e){}try{await pullEmis()}catch(e){}
+  normalize();takeSnap();lastPull=Date.now();try{await pullInbox()}catch(e){}try{await pullPres()}catch(e){}try{await pullJustifs()}catch(e){}try{await pullRetours()}catch(e){}try{await pullEmis()}catch(e){}try{await pullReal()}catch(e){}
   return{ok:1};
 }
 function resetData(){['users','modules','evals','apps','codes','archives','docs','cours','seances','log','inbox','appels','emarg','docsEmis'].forEach(k=>db[k]=[]);snap={};dirty=false}
@@ -947,7 +948,7 @@ window.addEventListener('beforeunload',e=>{if(SB&&(dirty||pushing)){e.preventDef
 
 function save(){if(SB)return markDirty();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 function normalize(){
-  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.retours)db.retours=[];if(!db.inbox)db.inbox=[];if(!db.appels)db.appels=[];if(!db.docsEmis)db.docsEmis=[];if(!db.emarg)db.emarg=[];if(!db.justifs)db.justifs=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
+  db.modules.forEach(m=>{if(!m.formations){m.formations=m.formation?[m.formation]:[];delete m.formation}});if(!db.log)db.log=[];if(!db.retours)db.retours=[];if(!db.realis)db.realis=[];if(!db.inbox)db.inbox=[];if(!db.appels)db.appels=[];if(!db.docsEmis)db.docsEmis=[];if(!db.emarg)db.emarg=[];if(!db.justifs)db.justifs=[];if(!db.apps)db.apps=[];if(!db.docs)db.docs=[];if(!db.cours)db.cours=[];if(!db.seances)db.seances=[];if(!db.codes)db.codes=[];if(!db.archives)db.archives=[];
 }
 async function sbRecovery(){
   const h=location.hash;
@@ -1014,11 +1015,11 @@ function classAvg(mid,aids){
 /* ========== Navigation ========== */
 const NAV={
   apprenant:[['app-tableau','Tableau de bord'],['app-vie','Ma vie étudiante'],['app-cours','Mes cours'],['app-planning','Emploi du temps'],['app-presence','Présence'],['app-profil','Mon profil']],
-  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-planning','Mon emploi du temps'],['for-presence','Présences'],['for-ecole','Vie étudiante'],['for-equipe','Équipe pédagogique'],['for-annuaire','Équipe administrative'],['for-docs','Documents'],['for-profil','Mon profil']],
+  formateur:[['for-saisie','Saisie des notes'],['for-moyennes','Moyennes'],['for-cours','Mes cours'],['for-planning','Mon emploi du temps'],['for-presence','Présences'],['for-realisations','Réalisations'],['for-ecole','Vie étudiante'],['for-equipe','Équipe pédagogique'],['for-annuaire','Équipe administrative'],['for-docs','Documents'],['for-profil','Mon profil']],
   rh:[['rh-personnel','Personnel'],['rh-ecole','Vie étudiante'],['rh-equipe','Équipe pédagogique'],['rh-annuaire','Équipe administrative'],['rh-docs','Documents'],['rh-profil','Mon profil']],
   commercial:[['com-etudiants','Étudiants & inscriptions'],['com-ecole','Vie étudiante'],['com-equipe','Équipe pédagogique'],['com-annuaire','Équipe administrative'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-ecole','Vie étudiante'],['aut-equipe','Équipe pédagogique'],['aut-annuaire','Équipe administrative'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Matières'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-ecole','Vie étudiante'],['adm-equipe','Équipe pédagogique'],['adm-annuaire','Équipe administrative'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-qualite','Qualité'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Matières'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-realisations','Réalisations'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-ecole','Vie étudiante'],['adm-equipe','Équipe pédagogique'],['adm-annuaire','Équipe administrative'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-qualite','Qualité'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -1101,7 +1102,7 @@ async function render(){
   const pages={'app-tableau':pgDash,'app-vie':pgVie,'app-profil':pgProfile,
     'for-saisie':pgSaisie,'for-moyennes':pgMoyennes,'for-profil':pgProfile,
     'adm-accueil':pgAdmHome,'rh-personnel':u=>pgUsers(u,'Personnel'),'rh-profil':pgProfile,'adm-profil':pgProfile,'com-etudiants':u=>pgUsers(u,'Étudiants & inscriptions'),'com-profil':pgProfile,'aut-accueil':pgAutre,'aut-profil':pgProfile,'adm-utilisateurs':u=>pgUsers(u,'Utilisateurs'),'adm-modules':pgModules,'adm-notes':pgAdmNotes,'adm-validation':pgValid,'adm-annees':pgYears,'adm-parametres':pgSettings};
-  pages['adm-journal']=pgJournal;pages['adm-qualite']=pgQualite;pages['adm-justifs']=pgJustifs;pages['adm-dossiers']=pages['com-dossiers']=pgDossiers;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
+  pages['adm-journal']=pgJournal;pages['adm-qualite']=pgQualite;pages['adm-justifs']=pgJustifs;pages['adm-realisations']=pages['for-realisations']=pgRealStaff;pages['adm-dossiers']=pages['com-dossiers']=pgDossiers;pages['app-cours']=pages['for-cours']=pages['adm-cours']=pgCours;
   ['for','rh','com','aut','adm'].forEach(x=>{pages[x+'-annuaire']=pgDirectory;pages[x+'-docs']=pgLib;pages[x+'-ecole']=pgEcole;pages[x+'-equipe']=pgEquipe});['rh','com','aut'].forEach(x=>{pages[x+'-attestations']=pgAtt;pages[x+'-signature']=pgSign});['app','for','adm','rh','com','aut'].forEach(x=>{pages[x+'-planning']=pgPlanning;pages[x+'-messages']=pgMessages});['app','for','adm'].forEach(x=>pages[x+'-presence']=pgPresence);
   document.title=APP+' — '+ROLES[u.role]+' · '+u.nom;if(ui.welcomed!==u.id){ui.welcomed=u.id;ui.res=undefined;toast('Connecté : '+u.nom+' — '+ROLES[u.role])}
   if(!DEMO&&!u.avatar&&!u.avatarSkip&&ui.avAsk!==u.id)setTimeout(()=>avAsk(u),400);
@@ -1344,9 +1345,9 @@ function pgDash(u){
 }
 /* ===== Ma vie étudiante : notes, relevé et documents de l'étudiant sur une seule page ===== */
 function pgVie(u){
-  const t=['notes','releve','docs','avis'].includes(ui.vie)?ui.vie:'notes',g=general(u.id);
-  const tabs=[['notes','Mes notes'],['releve','Mon relevé'],['docs','Mes documents'],['avis','Mon avis · Réclamation']];
-  const sub=(t==='notes'?pgMyNotes(u):t==='releve'?pgMyReleve(u):t==='avis'?pgAvis(u):pgDocs(u)).replace(/^\s*<h1>[\s\S]*?<\/h1>/,'');
+  const t=['notes','releve','docs','real','avis'].includes(ui.vie)?ui.vie:'notes',g=general(u.id);
+  const tabs=[['notes','Mes notes'],['releve','Mon relevé'],['docs','Mes documents'],['real','Mes réalisations'],['avis','Mon avis · Réclamation']];
+  const sub=(t==='notes'?pgMyNotes(u):t==='releve'?pgMyReleve(u):t==='avis'?pgAvis(u):t==='real'?pgMyReal(u):pgDocs(u)).replace(/^\s*<h1>[\s\S]*?<\/h1>/,'');
   return `<h1>Ma vie étudiante</h1><p class="muted">${esc(u.groupe||'')} ${esc(u.annee||'')}${g==null?'':' · Moyenne à ce jour : <b>'+fmtN(g)+' / 20</b>'} · Relevé : ${u.valide?'validé par l\'établissement':'en attente de validation'}</p>
   <div class="actions noprint" style="margin:.6rem 0">${tabs.map(x=>`<button class="btn ${x[0]===t?'':'sec'}" data-act="vieTab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>`+sub;
 }
@@ -2916,6 +2917,62 @@ async function justifDecide(j,ok,rep){
   logAct(ok?'Absence justifiée':'Justificatif refusé',j.user_nom+' · '+fmtDate(j.date));
   demoNotify([byId(db.users,j.user_id)],'justif',j.id,ok?'Absence justifiée':'Justificatif refusé',(ok?'Votre absence du ':'Votre justificatif du ')+fmtDate(j.date)+(ok?' est justifiée.':' a été refusé.'),'app-presence');save();
 }
+/* ===== Réalisations (portfolio de l'étudiant) ===== */
+async function pullReal(){
+  if(!SB||!tok)return;
+  try{db.realis=await restAll('realisations','select=id,user_id,user_nom,module_id,titre,description,file_name,file_type,thumb,commentaire,commente_par_nom,commente_at,created_at&order=created_at.desc')}
+  catch(e){db.realis=db.realis||[]}
+}
+async function realThumb(file){
+  if(!file||!/^image\//.test(file.type))return '';
+  const url=URL.createObjectURL(file);
+  try{const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});
+    const sc=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+  catch(e){return ''}finally{URL.revokeObjectURL(url)}
+}
+const realVisible=u=>{const l=(db.realis||[]).slice().sort((a,b)=>a.created_at<b.created_at?1:-1);
+  return u.role==='apprenant'?l.filter(r=>r.user_id===u.id):u.role==='admin'?l:u.role==='formateur'?l.filter(r=>myMods(u).some(m=>m.id===r.module_id)):[]};
+async function realAdd(titre,desc,mod,file,thumb){
+  if(SB){await rpc('add_realisation',{p_titre:titre,p_desc:desc||'',p_module:mod||null,p_file_name:file.name,p_file_type:file.type,p_file_data:file.data,p_thumb:thumb||null});await pullReal();return}
+  const u=me();if(u.role!=='apprenant')throw mkErr('Action non autorisée');
+  const rec={id:uid(),user_id:u.id,user_nom:u.nom,module_id:mod||'',titre,description:desc||'',file_name:file.name,file_type:file.type,file_data:file.data,thumb:thumb||'',commentaire:'',created_at:nowIso()};
+  db.realis.push(rec);
+  const m=byId(db.modules,mod);if(m&&m.formateurId)demoNotify([byId(db.users,m.formateurId)],'doc','real-'+u.id,'Nouvelle réalisation',u.nom+' — '+titre,'for-realisations');
+  try{save()}catch(e){db.realis.pop();throw mkErr("Espace de stockage du navigateur plein : utilisez une image plus légère.")}
+}
+async function realDelete(r){
+  if(SB){await rpc('delete_realisation',{p_id:r.id});await pullReal();return}
+  db.realis=db.realis.filter(x=>x.id!==r.id);save();
+}
+async function realComment(r,txt){
+  if(SB){await rpc('comment_realisation',{p_id:r.id,p_comment:txt});await pullReal();return}
+  const u=me();r.commentaire=txt;r.commente_par_nom=u.nom;r.commente_at=nowIso();
+  demoNotify([byId(db.users,r.user_id)],'doc','real-'+r.id,'Commentaire sur votre réalisation',r.titre,'docs');save();
+}
+async function realFileOf(r){if(r.file_data)return r.file_data;if(SB){const x=await rest('realisations?id=eq.'+encodeURIComponent(r.id)+'&select=file_data');return x&&x[0]?x[0].file_data||'':''}return ''}
+function realCard(r,u,staff){
+  const m=byId(db.modules,r.module_id),mine=r.user_id===u.id;
+  return `<div class="card rcard"><button type="button" class="rth" data-act="realView" data-id="${esc(r.id)}" aria-label="Ouvrir : ${esc(r.titre)}">${r.thumb?`<img src="${r.thumb}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">`:(/pdf/.test(r.file_type||'')?'📄':'🖼️')}</button>
+  <h3>${esc(r.titre)}</h3><div class="muted" style="font-size:.82rem">${staff?esc(r.user_nom)+' · ':''}${m?esc(m.nom)+' · ':''}${esc(fmtDate((r.created_at||'').slice(0,10)))}</div>
+  ${r.description?`<div style="font-size:.88rem">${esc(r.description)}</div>`:''}
+  ${r.commentaire?`<div class="rcm"><b>${esc(r.commente_par_nom||'Enseignant')} :</b> ${esc(r.commentaire)}</div>`:''}
+  <div class="actions"><button class="btn sm sec" data-act="realView" data-id="${esc(r.id)}">Ouvrir</button>${staff?`<button class="btn sm sec" data-act="realCom" data-id="${esc(r.id)}">${r.commentaire?'Modifier le commentaire':'Commenter'}</button>`:''}${mine||u.role==='admin'?`<button class="btn sm ko" data-act="realDel" data-id="${esc(r.id)}">Supprimer</button>`:''}</div></div>`;
+}
+function pgMyReal(u){
+  const l=realVisible(u);
+  return `<h1>Mes réalisations</h1><p class="muted">Déposez ici vos travaux (photos ou PDF) : affiches, maquettes, rapports… Votre enseignant et la Direction peuvent les voir et vous laisser un commentaire.</p>
+  <p class="noprint"><button class="btn" data-act="realOpen">＋ Ajouter une réalisation</button></p>
+  ${l.length?`<div class="rgrid">${l.map(r=>realCard(r,u,false)).join('')}</div>`:'<div class="card muted">Aucune réalisation pour le moment.</div>'}`;
+}
+function pgRealStaff(u){
+  const all=realVisible(u),mods=[...new Set(all.map(r=>r.module_id).filter(Boolean))].map(id=>byId(db.modules,id)).filter(Boolean);
+  const l=all.filter(r=>(!ui.rm||r.module_id===ui.rm)&&(!ui.rq||(r.user_nom||'').toLowerCase().includes(ui.rq.toLowerCase())));
+  return `<h1>Réalisations des étudiants</h1><p class="muted">${u.role==='admin'?'Tous les travaux déposés par les étudiants.':'Les travaux déposés dans vos matières.'} Cliquez sur « Commenter » pour répondre à l'étudiant.</p>
+  <div class="card"><div class="row"><div><label>Matière</label><select data-change="rm"><option value="">Toutes</option>${mods.map(m=>`<option value="${esc(m.id)}" ${m.id===ui.rm?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div>
+  <div><label>Étudiant</label><input data-change="rq" value="${esc(ui.rq||'')}" placeholder="Rechercher un nom…"></div></div></div>
+  ${l.length?`<div class="rgrid">${l.map(r=>realCard(r,u,true)).join('')}</div>`:'<div class="card muted">Aucune réalisation.</div>'}`;
+}
 async function justifFileOf(j){if(j.file_data)return j.file_data;if(SB){const r=await rest('justifs?id=eq.'+encodeURIComponent(j.id)+'&select=file_data');return r&&r[0]?r[0].file_data||'':''}return ''}
 const absTag=(a,x)=>{const j=justifOf(a.id,x.id);return j&&j.statut==='accepte'?'<span class="tag actif">Absence justifiée</span>':j&&j.statut==='attente'?'<span class="tag en_attente">Justificatif en attente</span>':'<span class="tag refuse">Absent</span>'};
 const justifBadge=(a,u)=>{const j=justifOf(a.id,u.id);
@@ -4097,6 +4154,28 @@ const A={
     const b=$('#jgo');if(b){b.disabled=true;b.textContent='Envoi…'}
     try{const file=f?await justifFile(f):null;await justifSubmit(a,motif,comment,file);closeModal();ui.err='';ui.msg='Justificatif envoyé à la Direction. Vous serez prévenu de sa décision.';render()}
     catch(e){if(b){b.disabled=false;b.textContent='Envoyer à la Direction'}err(e.msg||e.message||'Envoi impossible.')}},
+  realOpen(){const u=me();
+    openModal(`<h2>＋ Ajouter une réalisation</h2><div id="rErr" class="err" style="display:none"></div>
+    <label for="rt">Titre</label><input id="rt" maxlength="120" placeholder="Ex. : Affiche du salon de l'étudiant">
+    <label for="rm2">Matière (facultatif)</label><select id="rm2"><option value="">— Aucune —</option>${db.modules.filter(m=>applies(m,u)).map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join('')}</select>
+    <label for="rf">Photo ou PDF</label><input type="file" id="rf" accept="image/*,application/pdf"><small class="muted">Les photos sont réduites automatiquement. PDF : ${FILEMAXT} maximum.</small>
+    <label for="rd">Description (facultatif)</label><textarea id="rd" rows="3" maxlength="800"></textarea>
+    <p class="actions"><button class="btn" id="rgo" data-act="realGo">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`)},
+  async realGo(){const err=m=>{const e=$('#rErr');if(e){e.textContent=m;e.style.display='block'}};
+    const titre=(($('#rt')||{}).value||'').trim(),f=($('#rf')||{}).files&&$('#rf').files[0];
+    if(!titre)return err('Donnez un titre à votre réalisation.');if(!f)return err('Choisissez une photo ou un PDF.');
+    const b=$('#rgo');if(b){b.disabled=true;b.textContent='Envoi…'}
+    try{const file=await justifFile(f),th=await realThumb(f);await realAdd(titre,(($('#rd')||{}).value||'').trim(),($('#rm2')||{}).value||'',file,th);closeModal();ui.err='';ui.msg='Réalisation ajoutée.';render()}
+    catch(e){if(b){b.disabled=false;b.textContent='Enregistrer'}err(e.msg||e.message||'Envoi impossible.')}},
+  async realView(t){const r=(db.realis||[]).find(x=>x.id===t.dataset.id);if(!r)return;toast('Ouverture…');
+    try{const d=await realFileOf(r);if(!d)return toast('Aucun fichier joint.');previewBlob(docBlob({data:d}),r.titre,r.file_name||'realisation')}catch(e){toast('Impossible d’ouvrir le fichier.')}},
+  realDel(t){const r=(db.realis||[]).find(x=>x.id===t.dataset.id);if(!r)return;
+    ask('Supprimer « '+r.titre+' » ?').then(async ok=>{if(!ok)return;try{await realDelete(r);ui.msg='Réalisation supprimée.';render()}catch(e){toast(e.msg||'Suppression impossible.')}})},
+  realCom(t){const r=(db.realis||[]).find(x=>x.id===t.dataset.id);if(!r)return;
+    openModal(`<h2>Commentaire</h2><p class="muted">${esc(r.user_nom)} — ${esc(r.titre)}</p><div id="rcErr" class="err" style="display:none"></div><textarea id="rct" rows="4" maxlength="800" placeholder="Votre commentaire pour l'étudiant">${esc(r.commentaire||'')}</textarea>
+    <p class="actions"><button class="btn" id="rcgo" data-act="realComGo" data-id="${esc(r.id)}">Envoyer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`)},
+  async realComGo(t){const r=(db.realis||[]).find(x=>x.id===t.dataset.id);if(!r)return;const txt=(($('#rct')||{}).value||'').trim();
+    try{await realComment(r,txt);closeModal();ui.msg='Commentaire enregistré. L\'étudiant est prévenu.';render()}catch(e){const x=$('#rcErr');if(x){x.textContent=e.msg||e.message||'Envoi impossible.';x.style.display='block'}}},
   async justifView(t){const j=(db.justifs||[]).find(x=>x.id===t.dataset.id);if(!j)return;toast('Ouverture du justificatif…');
     try{const d=await justifFileOf(j);if(!d)return toast('Aucun fichier joint.');previewBlob(docBlob({data:d}),'Justificatif — '+j.user_nom,j.file_name||'justificatif')}catch(e){toast('Impossible d’ouvrir le justificatif.')}},
   justifDec(t){const j=(db.justifs||[]).find(x=>x.id===t.dataset.id);if(!j)return;const ok=t.dataset.ok==='1';
@@ -4503,6 +4582,8 @@ document.addEventListener('change',e=>{
   else if(c==='mtype'){const m=byId(db.modules,t.dataset.id);if(!m)return;
     if(evsAll().some(e=>e.moduleId===m.id)){toast('Impossible : cette matière a déjà des évaluations. Supprimez-les d\'abord.');render();return}
     m.evalType=t.value==='competence'?'competence':'note';logAct('Type d\'évaluation modifié',m.nom+' → '+(isComp(m)?'compétences':'notes'));save();toast('Type d\'évaluation mis à jour');render()}
+  else if(c==='rm'){ui.rm=t.value;render()}
+  else if(c==='rq'){ui.rq=t.value;render()}
   else if(c==='evMod'){const m=byId(db.modules,t.value),f=t.form,k=isComp(m);const a=f.querySelector('.evN'),b=f.querySelector('.evC');if(a)a.style.display=k?'none':'';if(b)b.style.display=k?'':'none';f.note.required=!k;f.max.required=!k}
   else if(c==='mannee'){byId(db.modules,t.dataset.id).annee=t.value;db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});save();toast('Année de la matière mise à jour')}
   else if(c==='groupe'){const x=byId(db.users,t.dataset.id);x.groupe=t.value;x.valide=false;save();toast('Formation mise à jour (relevé à revalider)')}
@@ -4626,7 +4707,7 @@ const F={
       b.textContent='Suppression…';
       if(SB){await rpc('reset_for_launch',{p_keep_modules:keep,p_delete_staff:del,p_lock:lock});await pull()}
       else{const me0=me();db.users=db.users.filter(u=>u.role==='admin'||(u.role!=='apprenant'&&!del));
-        ['evals','apps','codes','archives','cours','seances','log','inbox','appels','emarg','docsEmis','justifs'].forEach(k=>db[k]=[]);db.docs=db.docs.filter(d=>!String(d.aud).startsWith('u:'));if(!keep)db.modules=[];
+        ['evals','apps','codes','archives','cours','seances','log','inbox','appels','emarg','docsEmis','justifs','realis'].forEach(k=>db[k]=[]);db.docs=db.docs.filter(d=>!String(d.aud).startsWith('u:'));if(!keep)db.modules=[];
         logAct('Mise en service préparée','');save()}
       closeModal();ui.err='';ui.msg='Mise en service préparée : les données de test ont été supprimées. La sauvegarde a été téléchargée.';render()
     }catch(e){b.disabled=false;b.textContent='Sauvegarder puis supprimer';
