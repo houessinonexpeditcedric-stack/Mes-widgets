@@ -716,7 +716,7 @@ async function seed(){
   /* jury de fin d'année : décisions déjà prises pour une partie des étudiants */
   b.decision='admis';b.avis='Année validée, bon investissement en gestion de projet.';
   d.users.filter(x=>x.role==='apprenant'&&x.annee==='2e année'&&x!==b).forEach((u,i)=>{if(i%2===0){u.decision=i%4===0?'admis':'redouble';u.avis=i%4===0?'Félicitations du jury.':'Redoublement conseillé : résultats insuffisants en gestion.'}});
-  /* emploi du temps de démonstration : un créneau hebdomadaire par module */
+  /* emploi du temps de démonstration : un créneau hebdomadaire par matière */
   {const t0=mondayOf(isoD(new Date())),ro=['Salle 1','Salle 2','Salle 3'];
    d.modules.forEach((m,k)=>{const day=Math.floor(k/2)%5,pm=k%2,sr=uid();
      for(let w=-1;w<9;w++){const s={id:uid(),moduleId:m.id,date:addD(t0,w*7+day),debut:pm?'14:00':'09:00',fin:pm?'17:00':'12:00',salle:k===7?'En ligne (Teams)':ro[k%3],note:'',serie:sr};
@@ -737,7 +737,7 @@ async function seed(){
   await mk('Plan d\'accès à l\'école','Planning et calendrier','tous',['3 chemin du Pigeonnier de la Cépière','Bus et métro à proximité','Parking visiteurs']);
   await mk('Trame de rapport de stage','Ressources pédagogiques','apprenant',['1. Présentation de l\'entreprise','2. Missions réalisées','3. Bilan personnel']);
   await mk('Note de service : rentrée','Administratif','staff',['Réunion de rentrée le 1er septembre','Remise des emplois du temps','Planning des salles']);
-  await mk('Guide du formateur','Ressources pédagogiques','formateur',['Saisie et publication des notes','Dépôt de cours en ligne','Appréciations par module']);
+  await mk('Guide du formateur','Ressources pédagogiques','formateur',['Saisie et publication des notes','Dépôt de cours en ligne','Appréciations par matière']);
   await mk('Grille d\'évaluation des projets','Ressources pédagogiques','formateur',['Critères : fond, forme, soutenance','Barème sur 20','Modèle d\'appréciation']);
   await mc(m2,'TP : mise en page responsive','Exercices sur les grilles et les médias.',['1. Flexbox','2. Grid','3. Media queries']);
   await mc(m4,'Planifier un projet','Méthode et outils de planification.',['1. Cahier des charges','2. Diagramme de Gantt','3. Suivi des risques']);
@@ -750,7 +750,7 @@ async function seed(){
   await mc(m17,'Conjugaison : le passé composé','Fiche et exercices.',['1. Auxiliaires être et avoir','2. Accord du participe','3. Exercices']);
   d.cours.push({id:uid(),moduleId:m12.id,titre:'Podcast : English at work',desc:'Épisodes pour s\'entraîner à l\'oral.',url:'https://www.example.org/english-at-work',date:'2026-10-12',by:T1.id,byNom:T1.nom},{id:uid(),moduleId:m16.id,titre:'Modèle de business plan (lien)',desc:'Trame en ligne à compléter.',url:'https://www.example.org/business-plan',date:'2026-10-20',by:F2.id,byNom:F2.nom});
   /* historique des actions */
-  const LG=[['2026-09-01T08:40','Direction','Code d\'inscription créé','BTS Gestion de la PME · 1re année'],['2026-09-01T09:05','Direction','Module créé','Algorithmique'],['2026-09-02T10:12','Marc Rousseau','Compte créé','Awa Diallo'],['2026-09-02T10:20','Marc Rousseau','Compte créé','Lucas Bernard'],['2026-09-08T14:30','Sophie Lambert','Document publié','Règlement intérieur'],['2026-09-15T11:02','Claire Martin','Cours ajouté','Algorithmique · Chapitre 1 - Variables et boucles'],['2026-10-05T16:45','Claire Martin','Note saisie (brouillon)','Awa Diallo · Algorithmique · Contrôle 1'],['2026-10-06T09:10','Claire Martin','Note publiée','Awa Diallo · Algorithmique · Contrôle 1'],['2026-10-12T15:20','Thomas Girard','Note saisie (brouillon)','Lucas Bernard · Droit des affaires · Étude de cas'],['2026-10-13T08:55','Thomas Girard','Note publiée','Lucas Bernard · Droit des affaires · Étude de cas'],['2026-10-20T10:00','Hugo Martel','Import de notes','12 note(s) importée(s) en brouillon'],['2026-10-21T09:30','Hugo Martel','Note publiée','Préparation au TOEIC · Contrôle 1'],['2026-11-03T14:00','Hélène Faure','Relevé validé','Awa Diallo'],['2026-11-04T11:15','Direction','Compte activé','Maëlle Rivière (en attente)'],['2026-11-09T16:00','Direction','Formations du module modifiées','Excel avancé'],['2026-11-16T10:40','Camille Perrin','Import d\'étudiants','5 compte(s) créé(s)'],['2026-11-18T09:00','Direction','Mode de formation attribué','Chloé Girard : Formation continue'],['2026-11-25T13:25','Nora Benhamou','Note saisie (brouillon)','Contrôle 2 · Fonctions Excel avancées'],['2026-12-01T10:10','Direction','Notes publiées en lot','Fonctions Excel avancées · 8 note(s)'],['2026-12-02T15:30','Direction','Décision du jury','Lucas Bernard : Admis']];
+  const LG=[['2026-09-01T08:40','Direction','Code d\'inscription créé','BTS Gestion de la PME · 1re année'],['2026-09-01T09:05','Direction','Matière créée','Algorithmique'],['2026-09-02T10:12','Marc Rousseau','Compte créé','Awa Diallo'],['2026-09-02T10:20','Marc Rousseau','Compte créé','Lucas Bernard'],['2026-09-08T14:30','Sophie Lambert','Document publié','Règlement intérieur'],['2026-09-15T11:02','Claire Martin','Cours ajouté','Algorithmique · Chapitre 1 - Variables et boucles'],['2026-10-05T16:45','Claire Martin','Note saisie (brouillon)','Awa Diallo · Algorithmique · Contrôle 1'],['2026-10-06T09:10','Claire Martin','Note publiée','Awa Diallo · Algorithmique · Contrôle 1'],['2026-10-12T15:20','Thomas Girard','Note saisie (brouillon)','Lucas Bernard · Droit des affaires · Étude de cas'],['2026-10-13T08:55','Thomas Girard','Note publiée','Lucas Bernard · Droit des affaires · Étude de cas'],['2026-10-20T10:00','Hugo Martel','Import de notes','12 note(s) importée(s) en brouillon'],['2026-10-21T09:30','Hugo Martel','Note publiée','Préparation au TOEIC · Contrôle 1'],['2026-11-03T14:00','Hélène Faure','Relevé validé','Awa Diallo'],['2026-11-04T11:15','Direction','Compte activé','Maëlle Rivière (en attente)'],['2026-11-09T16:00','Direction','Formations de la matière modifiées','Excel avancé'],['2026-11-16T10:40','Camille Perrin','Import d\'étudiants','5 compte(s) créé(s)'],['2026-11-18T09:00','Direction','Mode de formation attribué','Chloé Girard : Formation continue'],['2026-11-25T13:25','Nora Benhamou','Note saisie (brouillon)','Contrôle 2 · Fonctions Excel avancées'],['2026-12-01T10:10','Direction','Notes publiées en lot','Fonctions Excel avancées · 8 note(s)'],['2026-12-02T15:30','Direction','Décision du jury','Lucas Bernard : Admis']];
   d.log=LG.map(l=>({id:uid(),t:new Date(l[0]).toISOString(),by:l[1],act:l[2],detail:l[3]}));
   {const ue=e=>(d.users.find(x=>x.email===e)||{}).id,nm=e=>(d.users.find(x=>x.email===e)||{}).nom,T0=Date.now(),iso=m=>new Date(T0-m*60000).toISOString(),t1=uid()+uid(),t2=uid()+uid();
    d.inbox=[];const ib=(to,kind,ref,lu,mins,data,n)=>d.inbox.push({id:uid(),user_id:ue(to),kind,ref,lu,n:n||1,created_at:iso(mins),data});
@@ -1018,7 +1018,7 @@ const NAV={
   rh:[['rh-personnel','Personnel'],['rh-ecole','Vie étudiante'],['rh-equipe','Équipe pédagogique'],['rh-annuaire','Équipe administrative'],['rh-docs','Documents'],['rh-profil','Mon profil']],
   commercial:[['com-etudiants','Étudiants & inscriptions'],['com-ecole','Vie étudiante'],['com-equipe','Équipe pédagogique'],['com-annuaire','Équipe administrative'],['com-docs','Documents'],['com-profil','Mon profil']],
   autre:[['aut-accueil','Accueil'],['aut-ecole','Vie étudiante'],['aut-equipe','Équipe pédagogique'],['aut-annuaire','Équipe administrative'],['aut-docs','Documents'],['aut-profil','Mon profil']],
-  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Modules'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-ecole','Vie étudiante'],['adm-equipe','Équipe pédagogique'],['adm-annuaire','Équipe administrative'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-qualite','Qualité'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
+  admin:[['adm-accueil','Vue d\'ensemble'],['adm-utilisateurs','Utilisateurs'],['adm-modules','Matières'],['adm-notes','Notes'],['adm-cours','Cours'],['adm-planning','Emploi du temps'],['adm-presence','Présences'],['adm-justifs','Justificatifs'],['adm-validation','Validation'],['adm-annees','Années scolaires'],['adm-ecole','Vie étudiante'],['adm-equipe','Équipe pédagogique'],['adm-annuaire','Équipe administrative'],['adm-docs','Documents'],['adm-journal','Historique'],['adm-qualite','Qualité'],['adm-profil','Mon profil'],['adm-parametres','Paramètres']]
 };
 const PREFIX={apprenant:'app-',formateur:'for-',admin:'adm-',rh:'rh-',commercial:'com-',autre:'aut-'};
 const ROLES={admin:'Direction',rh:'Ressources humaines',commercial:'Service commercial',formateur:'Enseignant',apprenant:'Étudiant',autre:'Autre personnel'};
@@ -1174,7 +1174,7 @@ const siteUrl=()=>{const u=(S().siteUrl||SITE_DEF).trim();return /^https?:\/\//i
 const livretUrl=()=>{const u=(S().livretUrl||'').trim();return /^https?:\/\//i.test(u)?u:''};
 function pgHome(u){
   const s=S(),go2=u?`#${home(u.role)}`:'#connexion',site=siteUrl(),liv=livretUrl(),ini=s.nom.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-  const F=[['award','Résultats et compétences','Vos notes et vos niveaux de compétences publiés par les enseignants, avec la moyenne par module et la moyenne générale.'],['book','Relevé de notes officiel','Un relevé validé par la direction, à télécharger en PDF à tout moment, avec le cachet de l\'école.'],['cal','Emploi du temps','Vos séances de la semaine, les annulations et un export vers l\'agenda de votre téléphone.'],['grid','Cours en ligne','Les supports déposés par vos enseignants, module par module, disponibles partout.'],['briefcase','Documents et dossier','Attestations, conventions de stage ou d\'alternance et documents de l\'école au même endroit.'],['lock','Accès personnel et sécurisé','Un compte par personne, des droits selon le rôle et un historique des actions.']];
+  const F=[['award','Résultats et compétences','Vos notes et vos niveaux de compétences publiés par les enseignants, avec la moyenne par matière et la moyenne générale.'],['book','Relevé de notes officiel','Un relevé validé par la direction, à télécharger en PDF à tout moment, avec le cachet de l\'école.'],['cal','Emploi du temps','Vos séances de la semaine, les annulations et un export vers l\'agenda de votre téléphone.'],['grid','Cours en ligne','Les supports déposés par vos enseignants, matière par matière, disponibles partout.'],['briefcase','Documents et dossier','Attestations, conventions de stage ou d\'alternance et documents de l\'école au même endroit.'],['lock','Accès personnel et sécurisé','Un compte par personne, des droits selon le rôle et un historique des actions.']];
   return `<header class="hp-top"><div class="h-in"><a class="brand" href="#" style="text-decoration:none">${logo()}<span>${APP}</span></a>
    <nav class="hp-nav"><a href="#espace">Fonctions</a><a href="#formations">Comment ça marche</a><a href="#contact">Contact</a>${site?`<a href="${esc(site)}" rel="noopener">Site de l'école</a>`:''}<a class="btn" href="${go2}">${u?'Mon espace':'Se connecter'}</a></nav></div></header>
   <section class="hp-hero"><div class="h-in hp-hg"><div>
@@ -1220,7 +1220,7 @@ function pgPrivacy(u){
   <li><b>Avatar et photo de profil</b> (facultatifs, choisis ou ajoutés par vous) : reconnaître les personnes dans l'espace. Vous pouvez les modifier ou retirer la photo à tout moment depuis « Mon profil ».</li></ul>
   <p>Ces traitements reposent sur l'exécution de la formation et du contrat qui vous lie à l'école, sur ses obligations légales (délivrance des attestations et relevés) et sur son intérêt légitime à assurer la sécurité du service.</p>
   <h2>Qui peut voir vos données ?</h2>
-  <p>Chaque personne n'accède qu'à ce que son rôle exige : l'étudiant voit ses propres notes une fois publiées ; l'enseignant voit les étudiants et les notes de ses modules ; la direction et les services habilités (RH, commercial) voient les informations nécessaires à leur mission. Vos données ne sont ni vendues ni utilisées à des fins publicitaires.</p>
+  <p>Chaque personne n'accède qu'à ce que son rôle exige : l'étudiant voit ses propres notes une fois publiées ; l'enseignant voit les étudiants et les notes de ses matières ; la direction et les services habilités (RH, commercial) voient les informations nécessaires à leur mission. Vos données ne sont ni vendues ni utilisées à des fins publicitaires.</p>
   <h2>Assistant d'aide (IA)</h2>
   <p>L'assistant d'aide répond aux questions sur l'école et l'application. Il ne reçoit <b>aucune note ni donnée personnelle</b> : seulement votre question, les derniers messages de la conversation et les informations publiques de l'école. Ne saisissez pas de données personnelles dans vos questions. Les questions sont traitées par un prestataire d'intelligence artificielle, ne sont pas conservées par l'application, et le nombre de questions est limité par personne et par jour.</p>
   <h2>Où sont-elles hébergées ?</h2>
@@ -1339,8 +1339,8 @@ function pgDash(u){
   return banner(u,`${esc(u.groupe||'')}${u.annee?' · '+esc(u.annee):''} — voici l'état de vos résultats.`)+`<div class="grid"><div class="card kpi" style="display:flex;align-items:center;gap:1rem">${ring(g)}<div><div class="l">Moyenne générale</div><div style="font-weight:700;color:var(--p);font-size:1.1rem">${g==null?'Aucune note':'Moyenne à ce jour'}</div><div class="muted">Résultat définitif en fin d'année</div></div></div>
   <div class="card kpi"><div class="l">Évaluations</div><div class="v">${evs().filter(e=>e.apprenantId===u.id).length}</div></div>
   <div class="card kpi"><div class="l">Relevé</div><div style="margin-top:.6rem"><span class="tag ${u.valide?'valide':'en_attente'}">${u.valide?'Validé':'En attente de validation'}</span></div></div></div>
-  <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th class="n">Évaluations</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne /20</th><th></th></tr>
-  ${ms.map(x=>`<tr><td>${esc(x.m.nom)}</td><td class="n">${fmtN(x.m.coef)}</td><td class="n">${x.n}</td><td>${bar(x.avg)}</td><td class="n">${chip(x.avg)}</td><td>${x.n?`<button class="btn sm sec" data-act="relMat" data-mid="${esc(x.m.id)}" data-aid="${esc(u.id)}">Relevé PDF</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
+  <div class="card"><h2>Moyenne par matière</h2><div class="tw"><table><tr><th>Matière</th><th class="n">Coef.</th><th class="n">Évaluations</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne /20</th><th></th></tr>
+  ${ms.map(x=>`<tr><td>${esc(x.m.nom)}</td><td class="n">${fmtN(x.m.coef)}</td><td class="n">${x.n}</td><td>${bar(x.avg)}</td><td class="n">${chip(x.avg)}</td><td>${x.n?`<button class="btn sm sec" data-act="relMat" data-mid="${esc(x.m.id)}" data-aid="${esc(u.id)}">Relevé PDF</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6 class="muted">Aucune matière.</td></tr>'}</table></div></div>`;
 }
 /* ===== Ma vie étudiante : notes, relevé et documents de l'étudiant sur une seule page ===== */
 function pgVie(u){
@@ -1352,7 +1352,7 @@ function pgVie(u){
 }
 function pgMyNotes(u){
   const es=evs().filter(e=>e.apprenantId===u.id);
-  return `<h1>Mes notes</h1><p class="muted">Année scolaire ${esc(curAy())} — seules les notes publiées par vos enseignants sont affichées.</p><div class="card"><div class="tw"><table><tr><th>Module</th><th>Évaluation</th><th>Date</th><th class="n">Note d'origine</th><th class="n">Sur 20</th></tr>
+  return `<h1>Mes notes</h1><p class="muted">Année scolaire ${esc(curAy())} — seules les notes publiées par vos enseignants sont affichées.</p><div class="card"><div class="tw"><table><tr><th>Matière</th><th>Évaluation</th><th>Date</th><th class="n">Note d'origine</th><th class="n">Sur 20</th></tr>
   ${es.map(e=>`<tr><td>${esc(byId(db.modules,e.moduleId)?.nom)}</td><td>${esc(e.nom)}</td><td>${esc(e.date||'')}</td><td class="n">${e.niveau?'—':fmtN(e.note)+'/'+fmtN(e.max)}</td><td class="n">${evChip(e)}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucune note pour le moment.</td></tr>'}</table></div></div>`;
 }
 /* ========== Générateur PDF (sans dépendance) ========== */
@@ -1598,7 +1598,7 @@ function drawRel(doc,A,d){
   y+=3;
   const tc=d.ms.reduce((a,x)=>a+x.coef,0);
   const hasA=d.ms.some(x=>x.appr);
-  y=pdfTable(doc,15,y,hasA?[{w:52},{w:24,align:'r'},{w:24,align:'r'},{w:80}]:[{w:112},{w:32,align:'r'},{w:36,align:'r'}],hasA?['Module','Coefficient','Note /20','Appréciation']:['Module','Coefficient','Note /20'],[
+  y=pdfTable(doc,15,y,hasA?[{w:52},{w:24,align:'r'},{w:24,align:'r'},{w:80}]:[{w:112},{w:32,align:'r'},{w:36,align:'r'}],hasA?['Matière','Coefficient','Note /20','Appréciation']:['Matière','Coefficient','Note /20'],[
     ...d.ms.map(x=>[x.nom,{t:num2(x.coef)},{t:num2(x.avg),bold:true,color:noteCol(x.avg)},...(hasA?[x.appr||'']:[])]),
     ...(d.ms.length?[]:[['Aucune note','','',...(hasA?['']:[])]]),
     {cells:['Total des coefficients',num2(tc),'',...(hasA?['']:[])],bold:true,bg:'#e2f3f2'}]);
@@ -1675,10 +1675,10 @@ function drawAssid(doc,A,c){
     ['dont absences justifiées',{t:String(st.justifiees)}],
     {cells:['dont absences non justifiées',String(st.absences-st.justifiees)],bold:true,bg:'#e2f3f2'}]);
   y+=6;
-  if((c.modules||[]).length){doc.text('Détail par module',15,y,{size:10.5,bold:true});y+=3;
-    y=pdfTable(doc,15,y,[{w:80},{w:25,align:'r'},{w:25,align:'r'},{w:25,align:'r'},{w:25,align:'r'}],['Module','Séances','Présences','Retards','Absences'],c.modules.map(m=>[m.nom,String(m.seances),String(m.presents),String(m.retards),String(m.absences)]));y+=6}
+  if((c.modules||[]).length){doc.text('Détail par matière',15,y,{size:10.5,bold:true});y+=3;
+    y=pdfTable(doc,15,y,[{w:80},{w:25,align:'r'},{w:25,align:'r'},{w:25,align:'r'},{w:25,align:'r'}],['Matière','Séances','Présences','Retards','Absences'],c.modules.map(m=>[m.nom,String(m.seances),String(m.presents),String(m.retards),String(m.absences)]));y+=6}
   if((c.detail||[]).length){doc.text('Absences et retards',15,y,{size:10.5,bold:true});y+=3;
-    y=pdfTable(doc,15,y,[{w:28},{w:28},{w:70},{w:54}],['Date','Horaire','Module','Situation'],c.detail.map(d=>[fmtDate(d.date),(d.debut||'')+(d.fin?' - '+d.fin:''),d.module,d.etat]));
+    y=pdfTable(doc,15,y,[{w:28},{w:28},{w:70},{w:54}],['Date','Horaire','Matière','Situation'],c.detail.map(d=>[fmtDate(d.date),(d.debut||'')+(d.fin?' - '+d.fin:''),d.module,d.etat]));
     if(c.plus)doc.text('… et '+c.plus+' autre(s) ligne(s) non reprises ici.',15,y+5,{size:9,color:'#667085'});y+=8}
   pdfSignature(doc,A,y+4);
 }
@@ -1710,7 +1710,7 @@ function drawModeleRel(doc,A){
   const L=a=>{doc.text(a,15,y,{size:10,color:'#667085'});doc.text(dots(64),48,y,{size:11});y+=6.5};
   L('Apprenant :');L('Formation :');L("Année d'études :");L('Intitulé :');L('Mode :');
   y+=3;
-  y=pdfTable(doc,15,y,[{w:52},{w:24,align:'r'},{w:24,align:'r'},{w:80}],['Module','Coefficient','Note /20','Appréciation'],[...Array(8).fill(['','','','']),{cells:['Total des coefficients','','',''],bold:true,bg:'#e2f3f2'}]);
+  y=pdfTable(doc,15,y,[{w:52},{w:24,align:'r'},{w:24,align:'r'},{w:80}],['Matière','Coefficient','Note /20','Appréciation'],[...Array(8).fill(['','','','']),{cells:['Total des coefficients','','',''],bold:true,bg:'#e2f3f2'}]);
   y+=8;
   [['Moyenne générale'],['Décision du jury'],['Mention']].forEach((b,i)=>{const x=15+i*62;doc.rect(x,y,56,18,{stroke:'#dde3ee',lw:.3});doc.text(b[0],x+3,y+6,{size:8.5,color:'#667085'})});
   y+=22;
@@ -1816,11 +1816,11 @@ const AI_FAQ=[
    dir:"Pour valider un relevé, ouvrez « Validation », cliquez sur le nom de l'étudiant pour voir son relevé, puis sur « Valider » (le bouton reste grisé tant qu'aucune note n'est publiée). Une fois validé, le relevé est émis avec son numéro et son QR code, et l'étudiant le retrouve dans ses documents. Vous pouvez aussi imprimer les relevés validés ou exporter les moyennes depuis cette page. [[validation]]",
    per:"Seule la Direction valide et émet les relevés de notes. Vous pouvez en revanche émettre des attestations d'inscription. [[attestations]]"},
   s:["Comment fonctionne la décision du jury ?","Comment voir mes notes ?"]},
- {id:'notes',k:['note','notes','moyenne','resultat','resultats','mes notes','ma note','coefficient'],nx:{dir:"Après la publication, les étudiants voient leurs notes et leur moyenne. Quand tout est publié, la Direction peut valider les relevés. [[notes]]",def:"Si une note vous semble fausse, écrivez à l'enseignant du module depuis la Messagerie. [[messages]]"},
-  a:{etu:"Vous retrouvez toutes vos notes dans « Ma vie étudiante › Mes notes », avec la moyenne de chaque module et votre moyenne générale. Vous n'y voyez que les notes déjà publiées par vos enseignants : si l'une d'elles manque, elle n'a probablement pas encore été publiée, et le plus simple est d'en parler à l'enseignant du module. [[notes]]",
-   ens:"Pour saisir des notes, ouvrez « Saisie des notes », choisissez votre module et ajoutez l'évaluation avec son intitulé, la note, le barème et le coefficient. Pensez ensuite à cliquer sur « Publier » : tant que ce n'est pas fait, les étudiants ne voient pas la note. Vous pouvez aussi écrire une appréciation pour chaque étudiant, ainsi qu'une appréciation générale. [[notes]]",
-   dir:"Dans « Notes » vous voyez et modifiez toutes les notes, par module ou par étudiant, et vous pouvez publier celles qui ne le sont pas encore. Toute modification est tracée dans l'historique. [[notes]]",
-   per:"Vous n'avez pas accès aux notes, sauf droit étendu accordé par la Direction. Pour une question sur une note, adressez-vous à l'enseignant du module ou à la Direction. [[messages]]"},
+ {id:'notes',k:['note','notes','moyenne','resultat','resultats','mes notes','ma note','coefficient'],nx:{dir:"Après la publication, les étudiants voient leurs notes et leur moyenne. Quand tout est publié, la Direction peut valider les relevés. [[notes]]",def:"Si une note vous semble fausse, écrivez à l'enseignant de la matière depuis la Messagerie. [[messages]]"},
+  a:{etu:"Vous retrouvez toutes vos notes dans « Ma vie étudiante › Mes notes », avec la moyenne de chaque matière et votre moyenne générale. Vous n'y voyez que les notes déjà publiées par vos enseignants : si l'une d'elles manque, elle n'a probablement pas encore été publiée, et le plus simple est d'en parler à l'enseignant de la matière. [[notes]]",
+   ens:"Pour saisir des notes, ouvrez « Saisie des notes », choisissez votre matière et ajoutez l'évaluation avec son intitulé, la note, le barème et le coefficient. Pensez ensuite à cliquer sur « Publier » : tant que ce n'est pas fait, les étudiants ne voient pas la note. Vous pouvez aussi écrire une appréciation pour chaque étudiant, ainsi qu'une appréciation générale. [[notes]]",
+   dir:"Dans « Notes » vous voyez et modifiez toutes les notes, par matière ou par étudiant, et vous pouvez publier celles qui ne le sont pas encore. Toute modification est tracée dans l'historique. [[notes]]",
+   per:"Vous n'avez pas accès aux notes, sauf droit étendu accordé par la Direction. Pour une question sur une note, adressez-vous à l'enseignant de la matière ou à la Direction. [[messages]]"},
   s:["Comment obtenir mon relevé de notes ?","Comment écrire à un enseignant ?"]},
  {id:'edt',k:['emploi','planning','horaire','horaires','prochain cours','cours demain','salle','calendrier'],
   a:{etu:"Votre emploi du temps est dans « Emploi du temps » : vous y voyez vos séances, les enseignants, les salles, et celles qui sont annulées ou déplacées. Si vous le souhaitez, vous pouvez l'exporter dans l'agenda de votre téléphone pour l'avoir toujours sous la main, et vous êtes prévenu par notification quand il change. [[planning]]",
@@ -1859,8 +1859,8 @@ const AI_FAQ=[
   a:{def:"Dans « Mon profil », vous pouvez choisir un avatar ou ajouter votre photo (elle est recadrée automatiquement), puis la modifier ou la retirer à tout moment. Vous y changez aussi votre mot de passe et vos informations (date de naissance, etc.). [[profil]]"},
   s:["Comment changer mon mot de passe ?"]},
  {id:'cours',k:['cours','support','supports','document de cours','ressource','ressources','fiche','livret'],
-  a:{etu:"Les supports de cours déposés par vos enseignants sont dans « Mes cours », par module. Les documents de l'école (règlement, calendrier, livrets) sont dans « Documents ». Vous pouvez les voir puis les télécharger. [[cours]] [[docs]]",
-   ens:"Pour partager un support : « Mes cours » → choisissez le module → ajoutez un titre et un fichier ou un lien. Les étudiants du module sont notifiés. [[cours]]",
+  a:{etu:"Les supports de cours déposés par vos enseignants sont dans « Mes cours », par matière. Les documents de l'école (règlement, calendrier, livrets) sont dans « Documents ». Vous pouvez les voir puis les télécharger. [[cours]] [[docs]]",
+   ens:"Pour partager un support : « Mes cours » → choisissez la matière → ajoutez un titre et un fichier ou un lien. Les étudiants de la matière sont notifiés. [[cours]]",
    dir:"Dans « Cours » et « Documents », vous publiez les supports et les documents de l'école, et choisissez leurs destinataires. [[cours]] [[docs]]",
    per:"Les documents de l'école sont dans « Documents ». Les RH et la Direction peuvent en publier. [[docs]]"},
   s:["Comment contacter l'école ?"]},
@@ -1882,7 +1882,7 @@ const AI_FAQ=[
    ens:"Vous pouvez saisir une appréciation générale par étudiant (200 caractères), reprise sur son relevé. La décision du jury est prise par la Direction. [[notes]]",
    per:"La décision de jury et la clôture d'année sont gérées par la Direction. [[messages]]"},
   s:["Comment valider un relevé ?"]},
- {id:'users',k:['creer un compte','creation de compte','nouvel utilisateur','nouvel etudiant','ajouter un etudiant','importer','import excel','utilisateurs','code d inscription','inscrire','inscription etudiant'],nx:{dir:"Après la création ou l'import, téléchargez la liste des mots de passe provisoires et remettez-les à chacun de façon confidentielle : ils ne seront plus affichés. Ensuite, affectez les formations et les modules, puis vérifiez les droits du personnel. [[users]]",def:"Après la création ou l'import, téléchargez la liste des mots de passe provisoires et remettez-les à chacun de façon confidentielle : ils ne seront plus affichés. Ensuite, affectez les formations et les modules, puis vérifiez les droits du personnel. [[users]]"},
+ {id:'users',k:['creer un compte','creation de compte','nouvel utilisateur','nouvel etudiant','ajouter un etudiant','importer','import excel','utilisateurs','code d inscription','inscrire','inscription etudiant'],nx:{dir:"Après la création ou l'import, téléchargez la liste des mots de passe provisoires et remettez-les à chacun de façon confidentielle : ils ne seront plus affichés. Ensuite, affectez les formations et les matières, puis vérifiez les droits du personnel. [[users]]",def:"Après la création ou l'import, téléchargez la liste des mots de passe provisoires et remettez-les à chacun de façon confidentielle : ils ne seront plus affichés. Ensuite, affectez les formations et les matières, puis vérifiez les droits du personnel. [[users]]"},
   a:{dir:"Pour ajouter des personnes :\n• Un par un : « Utilisateurs » → « Créer un compte » (e-mail, rôle, formation, année, mode).\n• En masse : « Importer des étudiants ». Choisissez directement votre fichier Excel (.xlsx) ou CSV : la plateforme repère les colonnes (Prénom, Nom, E-mail, Formation, Année, Mode, Date de naissance, Sexe, Téléphone, Adresse), vous vérifiez l'association, puis un aperçu contrôle chaque ligne.\n• Par code d'inscription : donnez un code aux candidats, ils créent leur compte puis vous validez.\nUn mot de passe provisoire est généré. [[users]]",
    per:"Selon votre rôle (RH : personnel ; commercial : étudiants et inscriptions), vous créez les comptes depuis votre menu : formulaire, import Excel ou validation des inscriptions en attente. [[users]]",
    etu:"Votre compte est créé par l'école ou à partir d'un code d'inscription fourni par l'école. Si vous n'arrivez pas à vous inscrire, écrivez à l'école. [[messages]]",
@@ -1910,10 +1910,10 @@ const AI_FAQ=[
   s:["Comment obtenir mon relevé de notes ?","Comment faire un export Excel ?"]},
  {id:'journal',k:['historique','journal','qui a modifie','qui a fait','trace','tracabilite','actions enregistrees','audit','qui a supprime','qui a change'],
   a:{dir:"Ouvrez « Historique » : chaque action importante y est enregistrée avec la date et la personne (notes saisies ou supprimées, validations, décisions du jury, comptes, imports…). Une barre de recherche permet de retrouver une personne ou une action, et vous pouvez exporter le tout en Excel.",def:"L'historique des actions est réservé à la Direction. Pour savoir ce qui s'est passé sur votre dossier, écrivez à l'école depuis la Messagerie. [[messages]]"}},
- {id:'modules',k:['module','modules','creer un module','nouveau module','ajouter un module','matiere','matieres','affecter un enseignant','assigner un module','liste des modules'],
-  a:{dir:"Ouvrez « Modules » : le formulaire « Nouveau module » permet d'en créer un, et la « Liste des modules » en dessous permet de les modifier et de les affecter. [[modules]]",def:"Les modules (matières) sont créés par la Direction. Vos modules et notes se trouvent dans « Ma vie étudiante › Mes notes » et « Mes cours ». [[notes]]"}},
+ {id:'modules',k:['module','modules','matiere','matieres','creer une matiere','creer un module','nouvelle matiere','nouveau module','ajouter une matiere','ajouter un module','affecter un enseignant','assigner une matiere','assigner un module','liste des matieres','liste des modules'],
+  a:{dir:"Ouvrez « Matières » : le formulaire « Nouvelle matière » permet d'en créer un, et la « Liste des matières » en dessous permet de les modifier et de les affecter. [[modules]]",def:"Les matières sont créées par la Direction. Vos matières et notes se trouvent dans « Ma vie étudiante › Mes notes » et « Mes cours ». [[notes]]"}},
  {id:'saisie',k:['saisir une note','saisie des notes','saisir les notes','publier les notes','publier','ajouter une note','evaluation','controle','examen','devoir','modifier une note','supprimer une note'],
-  a:{def:"Pour un enseignant : ouvrez « Saisie des notes », choisissez le module, ajoutez l'évaluation puis saisissez les notes, puis cliquez sur « Publier » : l'étudiant ne les voit qu'après publication. Une note peut être corrigée ou supprimée tant que l'année n'est pas clôturée, et tout est enregistré dans l'historique. [[notes]]"},
+  a:{def:"Pour un enseignant : ouvrez « Saisie des notes », choisissez la matière, ajoutez l'évaluation puis saisissez les notes, puis cliquez sur « Publier » : l'étudiant ne les voit qu'après publication. Une note peut être corrigée ou supprimée tant que l'année n'est pas clôturée, et tout est enregistré dans l'historique. [[notes]]"},
   s:["Où sont mes notes ?"]},
  {id:'demande',k:['demander une attestation','demander un document','demande de document','je veux un document','document manquant','je n ai pas mon document','demander mon releve','demander le releve','faire une demande'],
   a:{etu:"Dans « Ma vie étudiante › Mes documents », cliquez sur « Demander une attestation » (ou « Demander le document à la Direction » pour un relevé). La demande part à la Direction et le document apparaît dans « Ma vie étudiante › Mes documents » dès qu'il est émis, vous êtes prévenu par une notification. [[docs]]",def:"Les documents sont émis depuis « Vie étudiante › Documents » ou « Vie étudiante › Documents ». Les étudiants peuvent aussi en faire la demande depuis leur espace. [[dossiers]]"}},
@@ -1934,13 +1934,13 @@ const AI_FAQ=[
   a:{def:"Dans « Emploi du temps », vous naviguez de semaine en semaine avec les flèches ou « Aujourd'hui ». Le bouton « PDF de la semaine » (ou « PDF du mois ») crée un document à imprimer, et « Ajouter à mon agenda (.ics) » exporte vos séances vers l'agenda de votre téléphone ou ordinateur. [[planning]]"},
   s:["Où voir mon emploi du temps ?"]},
  {id:'seance',k:['ajouter une seance','creer une seance','ajouter des seances','supprimer une seance','modifier une seance','deplacer un cours','changer l horaire','programmer un cours','serie de seances','planifier'],
-  a:{dir:"Dans « Emploi du temps », cliquez sur « + Ajouter des séances » : choisissez le module, la date, l'heure et la salle, puis enregistrez. Pour retirer une séance, ouvrez-la puis « Supprimer » (ou « Supprimer la série à partir d'ici » pour une série). [[planning]]",ens:"Dans « Mon emploi du temps », cliquez sur « + Ajouter des séances », renseignez la date, l'heure et la salle, puis enregistrez. Une séance se supprime depuis sa fiche, seule ou en série. [[planning]]",def:"L'emploi du temps est géré par la Direction et les enseignants. Si une séance vous semble fausse, écrivez à l'école depuis la Messagerie. [[messages]]"}},
+  a:{dir:"Dans « Emploi du temps », cliquez sur « + Ajouter des séances » : choisissez la matière, la date, l'heure et la salle, puis enregistrez. Pour retirer une séance, ouvrez-la puis « Supprimer » (ou « Supprimer la série à partir d'ici » pour une série). [[planning]]",ens:"Dans « Mon emploi du temps », cliquez sur « + Ajouter des séances », renseignez la date, l'heure et la salle, puis enregistrez. Une séance se supprime depuis sa fiche, seule ou en série. [[planning]]",def:"L'emploi du temps est géré par la Direction et les enseignants. Si une séance vous semble fausse, écrivez à l'école depuis la Messagerie. [[messages]]"}},
  {id:'parametres',k:['parametres','reglages','changer le logo','logo de l ecole','nom de l ecole','presentation de l ecole','sauvegarde complete','reinitialiser les donnees','liens vers le site','intitules des formations','configurer le site'],
   a:{dir:"Dans « Paramètres » (réservé à la Direction principale) : logo de l'école et logo des documents, présentation de l'école, intitulés officiels des formations, liens vers le site de l'école, confidentialité (RGPD), aspect des documents, et sauvegarde complète à télécharger. Attention : « Réinitialiser les données » efface tout, à n'utiliser qu'en connaissance de cause. [[parametres]]",def:"Les paramètres de l'application (logo, formations, liens…) sont gérés par la Direction. Écrivez-lui depuis la Messagerie pour une demande. [[messages]]"}},
  {id:'coursadd',k:['ajouter un cours','deposer un cours','publier un cours','publier le cours','mettre un cours en ligne','envoyer un support','deposer un support','supprimer un cours','appreciation generale','appreciation'],
-  a:{ens:"Dans « Mes cours », utilisez « Ajouter un cours » : donnez un titre, joignez le fichier, puis cliquez sur « Publier le cours » pour que vos étudiants le voient et le téléchargent. Vous pouvez aussi rédiger l'appréciation générale des étudiants du module. [[cours]]",dir:"Dans « Cours », vous voyez les cours déposés par les enseignants : vous pouvez les télécharger ou les supprimer. [[cours]]",def:"Les supports de cours sont publiés par vos enseignants : retrouvez-les dans « Mes cours », avec un bouton « Télécharger ». [[cours]]"}},
- {id:'moyennes',k:['moyennes de ma classe','moyennes de la classe','moyennes des etudiants','moyennes de mes apprenants','moyenne par module','moyenne de la classe','moyenne du groupe','moyenne generale','classement','rang','statistiques'],
-  a:{ens:"Dans « Moyennes », vous voyez la moyenne de vos apprenants et la moyenne par module, avec la moyenne du groupe. Un bouton « Exporter (Excel) » en garde une copie. [[notes]]",dir:"Sur « Vue d'ensemble », le tableau « Moyenne par module » donne la moyenne de chaque module et de chaque groupe. Les relevés individuels se trouvent dans « Validation ». [[validation]]",def:"Votre moyenne générale et celle de chaque module sont affichées dans « Ma vie étudiante › Mes notes » et sur votre relevé. [[notes]]"}},
+  a:{ens:"Dans « Mes cours », utilisez « Ajouter un cours » : donnez un titre, joignez le fichier, puis cliquez sur « Publier le cours » pour que vos étudiants le voient et le téléchargent. Vous pouvez aussi rédiger l'appréciation générale des étudiants de la matière. [[cours]]",dir:"Dans « Cours », vous voyez les cours déposés par les enseignants : vous pouvez les télécharger ou les supprimer. [[cours]]",def:"Les supports de cours sont publiés par vos enseignants : retrouvez-les dans « Mes cours », avec un bouton « Télécharger ». [[cours]]"}},
+ {id:'moyennes',k:['moyennes de ma classe','moyennes de la classe','moyennes des etudiants','moyennes de mes apprenants','moyenne par matière','moyenne de la classe','moyenne du groupe','moyenne generale','classement','rang','statistiques'],
+  a:{ens:"Dans « Moyennes », vous voyez la moyenne de vos apprenants et la moyenne par matière, avec la moyenne du groupe. Un bouton « Exporter (Excel) » en garde une copie. [[notes]]",dir:"Sur « Vue d'ensemble », le tableau « Moyenne par matière » donne la moyenne de chaque matière et de chaque groupe. Les relevés individuels se trouvent dans « Validation ». [[validation]]",def:"Votre moyenne générale et celle de chaque matière sont affichées dans « Ma vie étudiante › Mes notes » et sur votre relevé. [[notes]]"}},
  {id:'docsecole',k:['livret d accueil','documents de l ecole','reglement interieur','reglement','charte','document de l ecole','plaquette','programme de formation'],
   a:{def:"Le livret d'accueil et les autres documents de l'école sont dans « Ma vie étudiante › Mes documents », rubrique « Documents de l'école » (ou « Documents » dans le menu), avec un bouton pour les télécharger. [[docs]]"}},
  {id:'mondossier',k:['mon dossier','mes pieces','pieces a fournir','dossier d inscription','mon dossier est il complet','mon dossier complet','documents a fournir'],
@@ -2030,15 +2030,15 @@ const AI_EXTRA={
 const AI_ALT={
  att:{etu:["Pour avoir votre attestation d'inscription, rien à faire de compliqué : l'école l'émet pour vous. Elle apparaît ensuite dans « Ma vie étudiante › Mes documents » et se télécharge en PDF. Elle comporte un QR code qui prouve qu'elle est authentique, par exemple pour la CAF, un employeur ou une bourse. Elle n'est pas encore là ? Demandez-la avec le bouton « Demander une attestation » ou écrivez à l'école. [[docs]]","Votre attestation d'inscription se trouve dans « Ma vie étudiante › Mes documents », rubrique des documents officiels. Vous pouvez la regarder puis la télécharger. Si elle n'y est pas, cliquez sur « Demander une attestation » : la Direction recevra votre demande et vous serez prévenu dès qu'elle sera prête. [[docs]]"]},
  rel:{etu:["Votre relevé de notes apparaît dans « Ma vie étudiante › Mes documents » dès que la Direction l'a validé. Avant cela, « Ma vie étudiante › Mon relevé » vous montre une version provisoire avec vos notes publiées. S'il manque encore, c'est qu'il n'est pas validé : demandez-le à la Direction depuis « Ma vie étudiante › Mes documents » ou par la Messagerie. [[releve]] [[docs]]","Pour votre relevé : consultez « Ma vie étudiante › Mon relevé » pour voir vos notes, puis « Ma vie étudiante › Mes documents » pour télécharger le relevé officiel (avec numéro et QR code) une fois validé par la Direction. [[releve]] [[docs]]"]},
- notes:{etu:["Allez dans « Ma vie étudiante › Mes notes » : chaque module affiche vos notes et sa moyenne, et votre moyenne générale est calculée en bas. Seules les notes publiées sont visibles. Une note vous semble fausse ou manque ? Écrivez à l'enseignant du module avec la Messagerie. [[notes]]","Toutes vos notes sont dans « Ma vie étudiante › Mes notes ». Elles apparaissent quand l'enseignant les publie. Votre moyenne tient compte du coefficient de chaque évaluation. En cas d'erreur, signalez-la à l'enseignant depuis la Messagerie. [[notes]] [[messages]]"],ens:["« Saisie des notes » : choisissez le module, ajoutez une évaluation (intitulé, barème, coefficient), saisissez les notes de chaque étudiant, enregistrez, puis cliquez sur « Publier » pour les rendre visibles. [[notes]]"]},
- edt:{etu:["Ouvrez « Emploi du temps » : la semaine s'affiche avec l'heure, le module, l'enseignant et la salle de chaque séance. Utilisez les flèches pour changer de semaine. Vous pouvez aussi l'ajouter à l'agenda de votre téléphone. [[planning]]","Votre planning est dans « Emploi du temps ». Les cours annulés ou déplacés y sont signalés, et une notification vous prévient des changements si vous avez activé les notifications. [[planning]]"]},
+ notes:{etu:["Allez dans « Ma vie étudiante › Mes notes » : chaque matière affiche vos notes et sa moyenne, et votre moyenne générale est calculée en bas. Seules les notes publiées sont visibles. Une note vous semble fausse ou manque ? Écrivez à l'enseignant de la matière avec la Messagerie. [[notes]]","Toutes vos notes sont dans « Ma vie étudiante › Mes notes ». Elles apparaissent quand l'enseignant les publie. Votre moyenne tient compte du coefficient de chaque évaluation. En cas d'erreur, signalez-la à l'enseignant depuis la Messagerie. [[notes]] [[messages]]"],ens:["« Saisie des notes » : choisissez la matière, ajoutez une évaluation (intitulé, barème, coefficient), saisissez les notes de chaque étudiant, enregistrez, puis cliquez sur « Publier » pour les rendre visibles. [[notes]]"]},
+ edt:{etu:["Ouvrez « Emploi du temps » : la semaine s'affiche avec l'heure, la matière, l'enseignant et la salle de chaque séance. Utilisez les flèches pour changer de semaine. Vous pouvez aussi l'ajouter à l'agenda de votre téléphone. [[planning]]","Votre planning est dans « Emploi du temps ». Les cours annulés ou déplacés y sont signalés, et une notification vous prévient des changements si vous avez activé les notifications. [[planning]]"]},
  inst:{def:["Pour avoir l'application sur votre téléphone : iPhone → Safari → bouton Partager → « Sur l'écran d'accueil ». Android → Chrome → menu ⋮ → « Installer l'application ». Ensuite, ouvrez toujours l'application depuis son icône, c'est comme ça que les notifications fonctionnent.","Il n'y a rien à télécharger dans un magasin d'applications : le site s'installe directement depuis le navigateur (Safari sur iPhone, Chrome sur Android) avec « Sur l'écran d'accueil » ou « Installer l'application ». Une icône apparaît alors comme une vraie application."]},
  mdp:{def:["Mot de passe oublié ? Sur la page de connexion, cliquez sur « Mot de passe oublié » et suivez les indications. Si cela ne marche pas, la Direction peut vous donner un nouveau mot de passe. Pour en changer quand vous êtes connecté, allez dans « Mon profil » (10 caractères minimum). [[profil]]","Pas de panique si vous n'arrivez plus à vous connecter : vérifiez l'adresse e-mail et les majuscules, essayez « Mot de passe oublié », sinon écrivez à l'école ou demandez à la Direction de réinitialiser votre mot de passe. [[profil]]"]},
  notif:{def:["Les notifications fonctionnent si l'application est installée sur l'écran d'accueil et ouverte depuis son icône, et si vous avez accepté l'autorisation. Sur iPhone, c'est possible à partir d'iOS 16.4. Si elles ne marchent pas, vérifiez dans les réglages du téléphone que l'application a le droit de vous notifier. [[profil]]","Pour être prévenu des messages, cours et changements d'emploi du temps : installez l'application, ouvrez-la depuis l'icône, acceptez les notifications. Si vous aviez refusé, il faut les réactiver dans les réglages de votre téléphone."]},
  pres:{etu:["Quand l'enseignant lance l'appel, vous recevez une notification : ouvrez « Présence » et signez. Vous devez le faire avant la fermeture de l'appel. Votre historique de présences est dans la même page, et en cas d'erreur vous pouvez faire une réclamation. [[presence]]"]},
  msg:{def:["Pour écrire à quelqu'un : « Messagerie » → « Nouveau message », choisissez la personne, tapez l'objet et votre texte, envoyez. Vous verrez quand c'est lu, et la réponse arrive avec une notification. Vous pouvez aussi ajouter des emojis 😀. [[messages]]","La Messagerie sert à contacter la Direction, les enseignants ou le personnel. Cliquez sur « Nouveau message », sélectionnez le destinataire, écrivez et envoyez. Vous pouvez corriger votre message pendant 10 minutes. [[messages]]"]},
  photo:{def:["Rendez-vous dans « Mon profil » : « Ajouter une photo » (ou « Changer la photo »), choisissez l'image, elle est recadrée automatiquement, puis enregistrez. Vous pouvez aussi garder un avatar. [[profil]]"]},
- cours:{etu:["Les cours sont dans « Mes cours », classés par module : cliquez sur « Télécharger » à côté du fichier voulu. Les documents généraux de l'école sont dans « Documents ». [[cours]] [[docs]]"]},
+ cours:{etu:["Les cours sont dans « Mes cours », classés par matière : cliquez sur « Télécharger » à côté du fichier voulu. Les documents généraux de l'école sont dans « Documents ». [[cours]] [[docs]]"]},
  ver:{def:["Pour vérifier un document : scannez son QR code avec l'appareil photo. Une page s'ouvre et confirme qu'il est authentique (ou annulé) avec ses informations officielles. Vous pouvez aussi saisir le numéro du document ou déposer le PDF sur la page de vérification pour qu'il soit comparé à l'original."]},
  users:{dir:["Pour ajouter quelqu'un : « Utilisateurs » → « Créer un compte » (les accès sont générés), ou « Générer un code » d'inscription à lui transmettre. Pour beaucoup d'étudiants d'un coup, utilisez l'import d'un fichier Excel : un écran vous aide à associer les colonnes. [[users]]"]}
 };
@@ -2148,7 +2148,7 @@ function relHtml(d,printBtn){
   return `<div class="rel"><div class="hd">${hdLeft(`${esc(s.adresse)}`)}
    <div style="text-align:right"><h2 style="margin:0">Relevé de notes${d.final?'':' intermédiaire'}</h2><span class="muted">Année scolaire ${esc(d.ay)}${d.final?'':' · au '+new Date().toLocaleDateString('fr-FR')}</span></div></div>
    <p><b>Apprenant :</b> ${esc(d.nom)}<br><b>Formation :</b> ${esc(d.groupe||'—')}${d.annee?' — '+esc(d.annee):''}${d.titre?'<br><b>Intitulé :</b> '+esc(d.titre):''}${d.mode?'<br><b>Mode de formation :</b> '+esc(d.mode):''}</p>
-   <div class="tw"><table><tr><th>Module</th><th class="n">Coefficient</th><th class="n">Note /20</th>${ms.some(x=>x.appr)?'<th>Appréciation</th>':''}</tr>
+   <div class="tw"><table><tr><th>Matière</th><th class="n">Coefficient</th><th class="n">Note /20</th>${ms.some(x=>x.appr)?'<th>Appréciation</th>':''}</tr>
    ${ms.map(x=>`<tr><td>${esc(x.nom)}</td><td class="n">${fmtN(x.coef)}</td><td class="n">${chip(x.avg)}</td>${ms.some(y=>y.appr)?`<td style="white-space:normal">${esc(x.appr||'')}</td>`:''}</tr>`).join('')||'<tr><td colspan=4 class="muted">Aucune note.</td></tr>'}
    <tr><th>Total</th><th class="n">${fmtN(tc)}</th><th></th>${ms.some(x=>x.appr)?'<th></th>':''}</tr></table></div>
    ${(d.comp||[]).length?`<div class="tw"><table><tr><th>Matière évaluée par compétences</th><th>Résultat</th></tr>${d.comp.map(x=>`<tr><td>${esc(x.nom)}</td><td>${nivChip(x.niv)}</td></tr>`).join('')}</table></div>`:''}
@@ -2337,16 +2337,16 @@ function pgCours(u){
   const stu=u.role==='apprenant',mods=stu?db.modules.filter(m=>applies(m,u)):u.role==='admin'?db.modules:db.modules.filter(m=>m.formateurId===u.id);
   const ids=new Set(mods.map(m=>m.id)),canDel=c=>u.role==='admin'||c.by===u.id;
   const row=c=>`<tr><td><b>${esc(c.titre)}</b>${c.desc?'<br><small class="muted">'+esc(c.desc)+'</small>':''}</td><td>${c.url?'Lien':esc(kb(c.size))}</td><td>${esc(fmtDate(c.date))}</td><td class="actions">${c.url?`<a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>`:`<button class="btn sm" data-act="coursDl" data-id="${c.id}">Télécharger</button>`}${!stu&&canDel(c)?`<button class="btn sm ko" data-act="coursDel" data-id="${c.id}">Supprimer</button>`:''}</td></tr>`;
-  const form=!stu&&mods.length?`<div class="card"><h2>Ajouter un cours</h2><p class="muted">Déposez un fichier ou indiquez un lien (vidéo, site, dossier partagé). Les étudiants concernés le retrouvent dans « Mes cours ».</p><form data-form="addCours"><div class="row"><div><label>Module</label><select name="moduleId">${mods.map(m=>`<option value="${m.id}">${esc(m.nom)}${m.annee?' ('+esc(m.annee)+')':''}${mForms(m).length?' - '+esc(mForms(m).join(', ')):''}</option>`).join('')}</select></div><div><label>Titre</label><input name="titre" required></div></div>
-  <label>Description (facultatif)</label><input name="desc"><div class="row"><div><label>Fichier (PDF, image, Word, Excel, PowerPoint — ${FILEMAXT} maximum)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div><div><label>ou lien</label><input name="url" placeholder="https://…" autocapitalize="off"></div></div><p><button class="btn">Publier le cours</button></p></form></div>`:(!stu?'<div class="card muted">Aucun module ne vous est attribué : demandez à la Direction de vous en attribuer un.</div>':'');
+  const form=!stu&&mods.length?`<div class="card"><h2>Ajouter un cours</h2><p class="muted">Déposez un fichier ou indiquez un lien (vidéo, site, dossier partagé). Les étudiants concernés le retrouvent dans « Mes cours ».</p><form data-form="addCours"><div class="row"><div><label>Matière</label><select name="moduleId">${mods.map(m=>`<option value="${m.id}">${esc(m.nom)}${m.annee?' ('+esc(m.annee)+')':''}${mForms(m).length?' - '+esc(mForms(m).join(', ')):''}</option>`).join('')}</select></div><div><label>Titre</label><input name="titre" required></div></div>
+  <label>Description (facultatif)</label><input name="desc"><div class="row"><div><label>Fichier (PDF, image, Word, Excel, PowerPoint — ${FILEMAXT} maximum)</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div><div><label>ou lien</label><input name="url" placeholder="https://…" autocapitalize="off"></div></div><p><button class="btn">Publier le cours</button></p></form></div>`:(!stu?'<div class="card muted">Aucune matière ne vous est attribuée : demandez à la Direction de vous en attribuer un.</div>':'');
   return banner(u,stu?'Mes cours':'Cours')+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}${form}
-  ${mods.map(m=>{const l=db.cours.filter(c=>c.moduleId===m.id);if(stu&&!l.length)return '';return `<div class="card"><h2>${esc(m.nom)} <small class="muted">${esc((byId(db.users,m.formateurId)||{}).nom||'')}${m.annee?' · '+esc(m.annee):''}${mForms(m).length?' · '+esc(mForms(m).join(', ')):''}</small></h2>${l.length?`<div class="tw"><table class="vt"><tr><th>Cours</th><th>Type / taille</th><th>Ajouté le</th><th></th></tr>${l.map(row).join('')}</table></div>`:'<p class="muted">Aucun cours déposé pour ce module.</p>'}</div>`}).join('')||'<div class="card muted">Aucun cours disponible pour le moment.</div>'}`;
+  ${mods.map(m=>{const l=db.cours.filter(c=>c.moduleId===m.id);if(stu&&!l.length)return '';return `<div class="card"><h2>${esc(m.nom)} <small class="muted">${esc((byId(db.users,m.formateurId)||{}).nom||'')}${m.annee?' · '+esc(m.annee):''}${mForms(m).length?' · '+esc(mForms(m).join(', ')):''}</small></h2>${l.length?`<div class="tw"><table class="vt"><tr><th>Cours</th><th>Type / taille</th><th>Ajouté le</th><th></th></tr>${l.map(row).join('')}</table></div>`:'<p class="muted">Aucun cours déposé pour cette matière.</p>'}</div>`}).join('')||'<div class="card muted">Aucun cours disponible pour le moment.</div>'}`;
 }
 
 
 function pgJustifs(u){
   const l=(db.justifs||[]).slice().sort((a,b)=>a.created_at<b.created_at?1:-1),att=l.filter(j=>j.statut==='attente'),done=l.filter(j=>j.statut!=='attente').slice(0,60);
-  const md=j=>(byId(db.modules,j.module_id)||{}).nom||'Module';
+  const md=j=>(byId(db.modules,j.module_id)||{}).nom||'Matière';
   const tag=j=>j.statut==='accepte'?'<span class="tag actif">Acceptée</span>':'<span class="tag refuse">Refusée</span>';
   const file=j=>(j.file_name||j.file_type)?`<button class="btn sm sec" data-act="justifView" data-id="${esc(j.id)}">Voir le justificatif</button>`:'<span class="muted">Aucun fichier</span>';
   return banner(u,"Justificatifs d'absence")+`${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
@@ -2470,16 +2470,16 @@ function parseStuImport(text,opt){
 function parseNotesImport(text,u){
   const rows=parseCSV(text);if(rows.length<2)return{err:'Fichier vide ou sans ligne de données.'};
   const H=rows[0].map(norm),ix=(...n)=>H.findIndex(h=>n.includes(h));
-  const iE=ix('e mail','email','mail','e mail etudiant','email etudiant'),iM=ix('module'),iV=ix('evaluation','nom de l evaluation','intitule'),iN=ix('note'),iX=ix('bareme','note maximale','max','sur'),iD=ix('date');
-  if(iE<0||iM<0||iV<0||iN<0)return{err:'Colonnes obligatoires introuvables : E-mail, Module, Évaluation, Note. Utilisez le modèle à télécharger.'};
+  const iE=ix('e mail','email','mail','e mail etudiant','email etudiant'),iM=ix('matiere','module'),iV=ix('evaluation','nom de l evaluation','intitule'),iN=ix('note'),iX=ix('bareme','note maximale','max','sur'),iD=ix('date');
+  if(iE<0||iM<0||iV<0||iN<0)return{err:'Colonnes obligatoires introuvables : E-mail, Matière, Évaluation, Note. Utilisez le modèle à télécharger.'};
   const allowed=u.role==='admin'?db.modules:myMods(u),out=[];
   rows.slice(1).forEach((r,k)=>{
     const o={line:k+2,email:(r[iE]||'').toLowerCase(),modNom:r[iM]||'',nom:r[iV]||'',errs:[]};
     const st=db.users.find(x=>x.role==='apprenant'&&x.email.toLowerCase()===o.email),m=allowed.find(x=>norm(x.nom)===norm(o.modNom));
     o.note=num(r[iN]);o.max=iX>=0&&r[iX]?num(r[iX]):20;o.date=iD>=0?parseDate(r[iD]):'';
     if(!st)o.errs.push('étudiant introuvable');else o.apprenantId=st.id;
-    if(!m)o.errs.push('module inconnu ou non autorisé');else o.moduleId=m.id;
-    if(st&&m&&!applies(m,st))o.errs.push('module non suivi par cet étudiant');
+    if(!m)o.errs.push('matière inconnue ou non autorisée');else o.moduleId=m.id;
+    if(st&&m&&!applies(m,st))o.errs.push('matière non suivie par cet étudiant');
     if(!o.nom)o.errs.push('évaluation sans nom');
     if(!(o.max>0)||isNaN(o.note)||o.note<0||o.note>o.max)o.errs.push('note invalide');
     if(iD>=0&&r[iD]&&!o.date)o.errs.push('date invalide');
@@ -2489,7 +2489,7 @@ function parseNotesImport(text,u){
 function impPreview(kind,res){
   if(res.err){return openModal(`<h2>Import impossible</h2><div class="err">${esc(res.err)}</div><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>`)}
   const ok=res.rows.filter(r=>!r.errs.length),ko=res.rows.length-ok.length;ui.imp={kind,rows:ok};
-  const cols=kind==='stu'?['Ligne','Étudiant','E-mail','Formation / année / mode']:['Ligne','E-mail','Module','Évaluation','Note'];
+  const cols=kind==='stu'?['Ligne','Étudiant','E-mail','Formation / année / mode']:['Ligne','E-mail','Matière','Évaluation','Note'];
   const line=r=>kind==='stu'?`<td>${esc(r.prenom+' '+r.nom)}</td><td>${esc(r.email)}</td><td>${esc(r.groupe)} · ${esc(r.annee)}${r.mode?' · '+esc(r.mode):''}</td>`:`<td>${esc(r.email)}</td><td>${esc(r.modNom)}</td><td>${esc(r.nom)}</td><td>${esc(fmtN(r.note)+'/'+fmtN(r.max))}</td>`;
   openModal(`<h2>${kind==='stu'?'Import des étudiants':'Import des notes'}</h2><p><b>${ok.length}</b> ligne(s) valide(s)${ko?`, <b style="color:var(--ko,#c62828)">${ko}</b> à corriger`:''}.${(()=>{const nv=[...new Set(ok.flatMap(r=>(r.nouv||[]).map(x=>x[1])))];return nv.length?` Seront ajoutés aux paramètres : <b>${esc(nv.join(', '))}</b>.`:''})()}${kind==='notes'?' Les notes importées sont créées en <b>brouillon</b> : publiez-les ensuite.':' Un mot de passe provisoire est généré pour chaque compte.'}</p>
   <div class="tw" style="max-height:320px;overflow:auto"><table class="vt"><tr>${cols.map(c=>`<th>${c}</th>`).join('')}<th>Contrôle</th></tr>${res.rows.slice(0,200).map(r=>`<tr><td>${r.line}</td>${line(r)}<td>${r.errs.length?`<span class="tag refuse">${esc(r.errs.join(' ; '))}</span>`:'<span class="tag valide">OK</span>'}</td></tr>`).join('')}</table></div>
@@ -2516,7 +2516,7 @@ function pwHints(){document.querySelectorAll('input[minlength="10"]:not([data-hi
   i.addEventListener('input',upd);upd()})}
 function importCard(kind){
   const stu=kind==='stu';
-  return `<div class="card"><h2>${stu?'Importer des étudiants':'Importer des notes'} (fichier Excel / CSV)</h2><p class="muted">${stu?'Informations reprises : Prénom, Nom, E-mail (obligatoires), puis Formation, Année, Mode, Date de naissance, Sexe, Téléphone, Adresse (facultatives).':'Colonnes : E-mail de l\'étudiant, Module, Évaluation, Note, Barème, Date.'} ${stu?'<br><b>Choisissez directement votre fichier Excel (.xlsx) ou CSV</b> : vous indiquerez ensuite quelle colonne correspond à quelle information (la plateforme propose déjà les bons choix).':'Dans Excel : <i>Fichier → Enregistrer sous → CSV UTF-8</i>, puis choisissez ce fichier.'} Un aperçu avec contrôle de chaque ligne s'affiche avant tout enregistrement.</p>
+  return `<div class="card"><h2>${stu?'Importer des étudiants':'Importer des notes'} (fichier Excel / CSV)</h2><p class="muted">${stu?'Informations reprises : Prénom, Nom, E-mail (obligatoires), puis Formation, Année, Mode, Date de naissance, Sexe, Téléphone, Adresse (facultatives).':'Colonnes : E-mail de l\'étudiant, Matière, Évaluation, Note, Barème, Date.'} ${stu?'<br><b>Choisissez directement votre fichier Excel (.xlsx) ou CSV</b> : vous indiquerez ensuite quelle colonne correspond à quelle information (la plateforme propose déjà les bons choix).':'Dans Excel : <i>Fichier → Enregistrer sous → CSV UTF-8</i>, puis choisissez ce fichier.'} Un aperçu avec contrôle de chaque ligne s'affiche avant tout enregistrement.</p>
   <div class="actions"><input type="file" id="${stu?'impStuFile':'impNotesFile'}" accept="${stu?'.xlsx,.csv,.txt':'.csv,.txt'}" style="max-width:280px"><button class="btn sm sec" data-act="${stu?'impStuTpl':'impNotesTpl'}">Télécharger le modèle</button></div></div>`;
 }
 function pgDocs(u){
@@ -2607,7 +2607,7 @@ function seaConflicts(s,ignore){
   return out;
 }
 function seaRow(s,mg){
-  const m=modOf(s)||{nom:'Module supprimé'},p=profOf(s);
+  const m=modOf(s)||{nom:'Matière supprimée'},p=profOf(s);
   return `<div class="sea ${s.annule?'off':''}"><div class="h">${esc(s.debut)} – ${esc(s.fin)}</div><div style="flex:1;min-width:12rem"><div class="t"><b>${esc(m.nom)}</b>${s.annule?' <span class="tag refuse">Annulée</span>':''}</div>
   <small class="muted">${[s.salle,p&&('avec '+p),s.note].filter(Boolean).map(esc).join(' · ')}</small>${s.annule&&s.motif?`<div style="color:var(--r);font-size:.85rem">Motif : ${esc(s.motif)}</div>`:''}</div>${mg?`<button class="btn sm sec" data-act="seanceModal" data-id="${s.id}">Modifier</button>`:''}</div>`;
 }
@@ -2635,7 +2635,7 @@ function demoNotify(users,kind,ref,titre,texte,lien){
 }
 const evNotify=(...a)=>{if(!SB)demoNotify(...a)};
 const audUsers=aud=>db.users.filter(x=>x.statut==='actif'&&(aud==='tous'||(aud==='apprenant'&&x.role==='apprenant')||(aud==='staff'&&x.role!=='apprenant')||(aud==='formateur'&&x.role==='formateur')||aud==='u:'+x.id));
-const noteNotify=e=>evNotify([byId(db.users,e.apprenantId)],'note',e.moduleId,'Nouvelle note',(byId(db.modules,e.moduleId)||{}).nom||'Module','notes');
+const noteNotify=e=>evNotify([byId(db.users,e.apprenantId)],'note',e.moduleId,'Nouvelle note',(byId(db.modules,e.moduleId)||{}).nom||'Matière','notes');
 const seaNotify=s=>{const m=byId(db.modules,s.moduleId);if(!m)return;
   evNotify(db.users.filter(x=>x.role==='apprenant'&&x.statut==='actif'&&applies(m,x)).concat(byId(db.users,m.formateurId)||[]),'planning','planning',s.annule?'Séance annulée':'Emploi du temps modifié',m.nom+' · '+s.date,'planning')};
 
@@ -2759,7 +2759,7 @@ function srIndex(u){
   });
   const mods=u.role==='admin'?db.modules:u.role==='formateur'?db.modules.filter(m=>m.formateurId===u.id):u.role==='apprenant'?db.modules.filter(m=>applies(m,u)):[];
   const mr=u.role==='admin'?'adm-modules':routeFor(u,'notes');
-  mods.forEach(m=>out.push({g:'Modules',t:m.nom,s:[m.annee,mForms(m).join(', '),whoNom(m.formateurId)].filter(Boolean).join(' · '),r:mr}));
+  mods.forEach(m=>out.push({g:'Matières',t:m.nom,s:[m.annee,mForms(m).join(', '),whoNom(m.formateurId)].filter(Boolean).join(' · '),r:mr}));
   const cr=routeFor(u,'cours');
   if(/cours$/.test(cr))(db.cours||[]).forEach(c=>{const m=byId(db.modules,c.moduleId);out.push({g:'Cours',t:c.titre,s:m?m.nom:'',r:cr})});
   const dr=routeFor(u,'docs');
@@ -2775,11 +2775,11 @@ function srRun(q){
   const per={},res=[];hit.forEach(i=>{per[i.g]=(per[i.g]||0)+1;if(per[i.g]<=(tk.length?6:30))res.push(i)});
   ui.sr=res;
   const gs=[...new Set(res.map(i=>i.g))];
-  return gs.length?gs.map(g=>`<h4>${esc(g)}</h4>`+res.map((i,n)=>i.g===g?`<button class="nr" data-act="srGo" data-i="${n}"><span class="nt"><b>${esc(i.t)}</b>${i.s?`<br><span class="muted">${esc(i.s)}</span>`:''}</span></button>`:'').join('')).join(''):`<p class="muted" style="padding:.8rem 0">Aucun résultat pour « ${esc(q)} ». Essayez un autre mot, ou un nom, un module, un cours.</p>`;
+  return gs.length?gs.map(g=>`<h4>${esc(g)}</h4>`+res.map((i,n)=>i.g===g?`<button class="nr" data-act="srGo" data-i="${n}"><span class="nt"><b>${esc(i.t)}</b>${i.s?`<br><span class="muted">${esc(i.s)}</span>`:''}</span></button>`:'').join('')).join(''):`<p class="muted" style="padding:.8rem 0">Aucun résultat pour « ${esc(q)} ». Essayez un autre mot, ou un nom, une matière, un cours.</p>`;
 }
 function srOpen(){
   const u=me();if(!u)return;ui.srIdx=null;ui.bell=false;
-  openModal(`<h2>Rechercher</h2><p class="muted" style="margin:.2rem 0 .6rem">Une page, une personne, un module, un cours, un document ou une séance.</p><input id="srQ" type="search" placeholder="Que cherchez-vous ?" autocomplete="off" aria-label="Rechercher" style="width:100%"><div class="sres" id="srRes">${srRun('')}</div><p class="actions" style="margin-top:1rem"><button type="button" class="btn sec" data-act="close">Fermer</button></p>`);
+  openModal(`<h2>Rechercher</h2><p class="muted" style="margin:.2rem 0 .6rem">Une page, une personne, une matière, un cours, un document ou une séance.</p><input id="srQ" type="search" placeholder="Que cherchez-vous ?" autocomplete="off" aria-label="Rechercher" style="width:100%"><div class="sres" id="srRes">${srRun('')}</div><p class="actions" style="margin-top:1rem"><button type="button" class="btn sec" data-act="close">Fermer</button></p>`);
   setTimeout(()=>{const i=$('#srQ');if(i)i.focus()},30);
 }
 document.addEventListener('input',e=>{if(e.target.id==='srQ'){const r=$('#srRes');if(r)r.innerHTML=srRun(e.target.value)}});
@@ -2807,7 +2807,7 @@ async function pullPres(){
 }
 async function presLaunch(s,min){
   if(SB){await rpc('launch_presence',{p_seance:s.id,p_minutes:min});await pullPres();return}
-  const u=me(),m=modOf(s);if(!m)throw mkErr('Module introuvable');
+  const u=me(),m=modOf(s);if(!m)throw mkErr('Matière introuvable');
   if(s.annule)throw mkErr('Cette séance est annulée');
   if(u.role==='formateur'){if(m.formateurId!==u.id)throw mkErr('Action non autorisée');if(s.date!==isoD(new Date()))throw mkErr('La signature ne peut être lancée que le jour de la séance')}
   else if(u.role!=='admin')throw mkErr('Action non autorisée');
@@ -2950,7 +2950,7 @@ async function pollPres(){
 setInterval(pollPres,6000);
 window.addEventListener('hashchange',()=>{if(/-presence$/.test(location.hash))setTimeout(pollPres,50);if(SB&&/-(justifs|presence)$/.test(location.hash))pullJustifs().then(()=>{if(/-justifs$/.test(location.hash)&&!$('#modal').classList.contains('open'))render()}).catch(()=>{})});
 function presCard(s,u){
-  const m=modOf(s)||{nom:'Module supprimé'},a=appelOf(s),open=appelOpen(a),stu=u.role==='apprenant';
+  const m=modOf(s)||{nom:'Matière supprimée'},a=appelOf(s),open=appelOpen(a),stu=u.role==='apprenant';
   const mine=emOf(a,u.id),ts=a&&(db.emarg||[]).find(e=>e.appel_id===a.id&&e.role==='formateur'),canMark=!!a&&(u.role==='admin'||(u.role==='formateur'&&m.formateurId===u.id));
   const head=`<div class="t"><b>${esc(s.debut)} – ${esc(s.fin)} · ${esc(m.nom)}</b>${s.annule?' <span class="tag refuse">Annulée</span>':''}${open?' <span class="tag en_attente">Signature ouverte</span>':''}</div><small class="muted">${[fmtDate(s.date),s.salle,profOf(s)&&('avec '+profOf(s))].filter(Boolean).map(esc).join(' · ')}</small>`;
   let body='';
@@ -3097,7 +3097,7 @@ function demoEnrich(){
   });
   /* quelques évènements ponctuels */
   if(mods.length>3){add(mods[0],addD(t0,3),'17:00','18:30','Amphi',{note:'Conférence : métiers du numérique'});add(mods[2],addD(t0,10),'08:30','10:00','Salle 3',{note:'Examen blanc'});add(mods[1],addD(t0,17),'13:30','16:30','Salle 2',{note:'Soutenance de projet'})}
-  /* supports de cours : plusieurs par module */
+  /* supports de cours : plusieurs par matière */
   const TT=[['Séance 1 — Introduction','Les notions de base à connaître avant de commencer.'],['Exercices corrigés','Série d\'exercices avec la correction détaillée.'],['Fiche de révision','Les points essentiels à retenir avant le contrôle.'],['Ressource vidéo','Vidéo complémentaire pour approfondir la séance.']];
   db.cours=db.cours||[];
   mods.forEach((m,k)=>{TT.forEach((tt,i)=>{const dt=addD(t0,-60+i*17+k%5);db.cours.push({id:uid(),moduleId:m.id,titre:tt[0]+' · '+m.nom,desc:tt[1],url:'https://www.example.org/'+encodeURIComponent((m.nom||'cours').toLowerCase().replace(/[^a-z0-9]+/g,'-'))+'/'+(i+1),date:dt,by:m.formateurId||null,byNom:(byId(db.users,m.formateurId)||{}).nom||'Direction'})})});
@@ -3211,7 +3211,7 @@ function pgQualite(u){
   const ss=satStats(),rc=(db.retours||[]).filter(r=>r.type==='reclamation').sort((a,b)=>a.statut===b.statut?(a.created_at<b.created_at?1:-1):a.statut==='recu'?-1:1),I=S().indic||{},nm=id=>id?(byId(db.modules,id)||{}).nom||'Matière supprimée':"L'école en général";
   const byMod={};ss.l.forEach(r=>{const k=r.module_id||'';(byMod[k]=byMod[k]||[]).push(r.note)});
   const preuves=[['1. Information du public','Page d\'accueil (formations, contacts), page publique « Indicateurs de résultats », livret d\'accueil.','Oui'],
-   ['2. Objectifs et adaptation des prestations','Modules avec coefficients, cours et ressources déposés par les enseignants.','Oui'],
+   ['2. Objectifs et adaptation des prestations','Matières avec coefficients, cours et ressources déposés par les enseignants.','Oui'],
    ['3. Accueil, suivi et évaluation des étudiants','Notes, relevés, présences et justificatifs, attestations, conventions et contrats, messagerie.','Oui'],
    ['4. Moyens à disposition','Emploi du temps, cours en ligne, annuaire des équipes pédagogique et administrative.','Oui'],
    ['5. Compétences des intervenants','Fiche de chaque enseignant (fonction, matières). Les diplômes et CV sont à conserver par l\'école.','Partielle'],
@@ -3415,11 +3415,11 @@ function vcCompare(r,items){
     if(exp){if(gm.includes(exp))ok('Moyenne générale : '+exp);else ko('Moyenne générale',`Le document indique ${gm[0]||'une autre valeur'}, l'école a enregistré ${exp}.`)}
     let tc=0;
     (x.modules||[]).forEach(m=>{tc+=Number(m.coef)||0;const i=items.indexOf(m.nom);
-      if(i<0)return ko('Module « '+m.nom+' »',`Ce module est absent du document ou son nom a été modifié.`);
+      if(i<0)return ko('Matière « '+m.nom+' »',`Cette matière est absente du document ou son nom a été modifié.`);
       const c=items[i+1],a=items[i+2];
-      if(a!==num2(m.avg))ko('Note du module « '+m.nom+' »',`Le document indique ${a||'—'}, l'école a enregistré ${num2(m.avg)}.`);
-      else if(c!==num2(m.coef))ko('Coefficient du module « '+m.nom+' »',`Le document indique ${c||'—'}, l'école a enregistré ${num2(m.coef)}.`);
-      else ok(`Module « ${m.nom} » : ${a} (coef. ${c})`)});
+      if(a!==num2(m.avg))ko('Note de la matière « '+m.nom+' »',`Le document indique ${a||'—'}, l'école a enregistré ${num2(m.avg)}.`);
+      else if(c!==num2(m.coef))ko('Coefficient de la matière « '+m.nom+' »',`Le document indique ${c||'—'}, l'école a enregistré ${num2(m.coef)}.`);
+      else ok(`Matière « ${m.nom} » : ${a} (coef. ${c})`)});
     const ti=items.indexOf('Total des coefficients');
     if(ti>=0&&items[ti+1]!==num2(tc))ko('Total des coefficients',`Le document indique ${items[ti+1]}, le total enregistré est ${num2(tc)}.`);
   }
@@ -3466,11 +3466,11 @@ function vcCompareOcr(r,text){
     total++;
     if(exp){if(gm.includes(exp)){ok('Moyenne générale : '+exp+' / 20');readable++}else if(gm.length)ko('Moyenne générale',`La photo indique ${gm[0]} / 20, l'école a enregistré ${exp} / 20.`);else wa('Moyenne générale','Non lue sur la photo.')}
     (x.modules||[]).forEach(m=>{total++;const key=vcAl(m.nom),i=nl.findIndex(l=>l.includes(key));
-      if(i<0)return wa('Module « '+m.nom+' »','Ligne non retrouvée sur la photo.');
+      if(i<0)return wa('Matière « '+m.nom+' »','Ligne non retrouvée sur la photo.');
       const ns=vcNums(lines[i]);readable++;
-      if(ns.includes(num2(m.avg))&&ns.includes(num2(m.coef)))ok(`Module « ${m.nom} » : ${num2(m.avg)} (coef. ${num2(m.coef)})`);
-      else if(!ns.length)wa('Module « '+m.nom+' »','Chiffres non lus sur la photo.');
-      else ko('Module « '+m.nom+' »',`La photo semble indiquer ${ns.slice(-2).join(' / ')}, l'école a enregistré note ${num2(m.avg)} et coefficient ${num2(m.coef)}.`)});
+      if(ns.includes(num2(m.avg))&&ns.includes(num2(m.coef)))ok(`Matière « ${m.nom} » : ${num2(m.avg)} (coef. ${num2(m.coef)})`);
+      else if(!ns.length)wa('Matière « '+m.nom+' »','Chiffres non lus sur la photo.');
+      else ko('Matière « '+m.nom+' »',`La photo semble indiquer ${ns.slice(-2).join(' / ')}, l'école a enregistré note ${num2(m.avg)} et coefficient ${num2(m.coef)}.`)});
   }
   const nko=res.filter(q=>q.s==='ko').length,nok=res.filter(q=>q.s==='ok').length;
   let v;
@@ -3513,7 +3513,7 @@ function vContent(r){const x=r.resume||{};
   if(r.type==='releve')return `${x.formation?`<dt>Formation</dt><dd>${esc(x.formation)}${x.annee_etudes?' · '+esc(x.annee_etudes):''}</dd>`:''}${x.annee?`<dt>Année scolaire</dt><dd>${esc(x.annee)}</dd>`:''}<dt>Moyenne générale</dt><dd><b>${x.moyenne==null?'—':String(Number(x.moyenne).toFixed(2)).replace('.',',')+' / 20'}</b></dd>`;
   return x.annee?`<dt>Année scolaire</dt><dd>${esc(x.annee)}</dd>`:''}
 function vTable(r){const m=(r.resume||{}).modules;if(r.type!=='releve'||!m||!m.length)return '';
-  return `<table class="vt2"><tr><th>Module</th><th>Coef.</th><th>Moyenne</th></tr>${m.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.coef)}</td><td><b>${x.avg==null?'—':String(Number(x.avg).toFixed(2)).replace('.',',')}</b></td></tr>`).join('')}</table>`}
+  return `<table class="vt2"><tr><th>Matière</th><th>Coef.</th><th>Moyenne</th></tr>${m.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.coef)}</td><td><b>${x.avg==null?'—':String(Number(x.avg).toFixed(2)).replace('.',',')}</b></td></tr>`).join('')}</table>`}
 function pgVerify(){
   const v=ui.vf||{st:'load'},r=v.r||{},s=S();
   let body;
@@ -3685,13 +3685,13 @@ function pgPlanning(u){
     <input type="date" style="width:auto" data-change="plgo" value="${w0}" title="Aller à une date"><b style="margin-left:.4rem">Semaine du ${fmtDate(w0)} au ${fmtDate(w1)}</b>`}</div>
   ${mg?`<div class="row" style="margin-top:.8rem"><div><label>Formation</label><select data-change="plf"><option value="">Toutes</option>${forms.map(f=>`<option ${f===ui.plf?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
   <div><label>Année</label><select data-change="pla"><option value="">Toutes</option>${ANNEES().map(f=>`<option ${f===ui.pla?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
-  <div><label>Module</label><select data-change="plm"><option value="">Tous</option>${mods.map(m=>`<option value="${m.id}" ${m.id===ui.plm?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div></div>`:''}
+  <div><label>Matière</label><select data-change="plm"><option value="">Tous</option>${mods.map(m=>`<option value="${m.id}" ${m.id===ui.plm?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div></div>`:''}
   <p style="margin:.8rem 0 0"><button class="btn sm" data-act="planPdf" data-v="week">PDF de la semaine</button> <button class="btn sm sec" data-act="planPdf" data-v="month">PDF du mois</button> <button class="btn sm sec" data-act="planIcs" title="Fichier à ouvrir dans Google Agenda, Outlook ou l'agenda du téléphone">Ajouter à mon agenda (.ics)</button>${mg?' <button class="btn cta sm" data-act="seanceModal">+ Ajouter des séances</button>':''}</p></div>
   ${nx?`<div class="card" style="border-left:4px solid var(--p)"><b>Prochaine séance :</b> ${esc(longD(nx.date))}, ${esc(nx.debut)} – ${esc(nx.fin)} — ${esc((modOf(nx)||{}).nom||'')}${nx.salle?' ('+esc(nx.salle)+')':''}</div>`:''}
   ${mv?monthGrid(all,mg,today):''}
   ${mv?'':days.map(d=>{const l=wk.filter(s=>s.date===d);return `<div class="pday ${d===today?'today':''}"><h3>${esc(longD(d))}${d===today?' · aujourd\'hui':''}</h3>${l.length?l.map(s=>seaRow(s,mg)).join(''):'<div class="sea muted">Aucune séance</div>'}</div>`}).join('')}
   ${all.length?'':`<div class="card muted">${mg?'Aucune séance enregistrée pour ces filtres. Utilisez « Ajouter des séances ».':'Aucune séance n\'est publiée pour le moment.'}</div>`}
-  ${mg&&hrs.length?`<div class="card"><h2>Heures prévues par module <small class="muted">(séances non annulées, filtres appliqués)</small></h2><div class="tw"><table class="vt"><tr><th>Module</th><th>Formateur</th><th class="n">Séances</th><th class="n">Heures</th></tr>${hrs.map(x=>`<tr><td>${esc(x.m.nom)}${mTags(x.m)}</td><td>${esc(whoNom(x.m.formateurId)||'—')}</td><td class="n">${x.n}</td><td class="n">${fmtN(Math.round(x.h*100)/100)} h</td></tr>`).join('')}</table></div></div>`:''}`;
+  ${mg&&hrs.length?`<div class="card"><h2>Heures prévues par matière <small class="muted">(séances non annulées, filtres appliqués)</small></h2><div class="tw"><table class="vt"><tr><th>Matière</th><th>Formateur</th><th class="n">Séances</th><th class="n">Heures</th></tr>${hrs.map(x=>`<tr><td>${esc(x.m.nom)}${mTags(x.m)}</td><td>${esc(whoNom(x.m.formateurId)||'—')}</td><td class="n">${x.n}</td><td class="n">${fmtN(Math.round(x.h*100)/100)} h</td></tr>`).join('')}</table></div></div>`:''}`;
 }
 const salles=()=>[...new Set((db.seances||[]).map(s=>s.salle).filter(Boolean))];
 function seanceModal(id){
@@ -3699,12 +3699,12 @@ function seanceModal(id){
   const mods=db.modules.slice().sort((a,b)=>a.nom.localeCompare(b.nom)),v=s||{moduleId:ui.plm||'',date:ui.plw||isoD(new Date()),debut:'09:00',fin:'12:00',salle:'',note:''};
   openModal(`<h2>${s?'Modifier la séance':'Ajouter des séances'}</h2><div class="err" id="sErr" style="display:none"></div>
   <form data-form="saveSeance"><input type="hidden" name="id" value="${esc(id||'')}">
-  <label>Module</label><select name="moduleId" required><option value="">— Choisir —</option>${mods.map(m=>`<option value="${m.id}" ${m.id===v.moduleId?'selected':''}>${esc(m.nom)}${m.annee?' — '+esc(m.annee):''}${mForms(m).length?' — '+esc(mForms(m).join(', ')):''}</option>`).join('')}</select>
+  <label>Matière</label><select name="moduleId" required><option value="">— Choisir —</option>${mods.map(m=>`<option value="${m.id}" ${m.id===v.moduleId?'selected':''}>${esc(m.nom)}${m.annee?' — '+esc(m.annee):''}${mForms(m).length?' — '+esc(mForms(m).join(', ')):''}</option>`).join('')}</select>
   <div class="row"><div><label>Date</label><input type="date" name="date" value="${esc(v.date)}" required></div><div><label>Début</label><input type="time" name="debut" value="${esc(v.debut)}" required></div><div><label>Fin</label><input type="time" name="fin" value="${esc(v.fin)}" required></div></div>
   <label>Salle ou lien en ligne</label><input name="salle" list="sallesL" value="${esc(v.salle||'')}" placeholder="Salle 1, En ligne (Teams)…" maxlength="120"><datalist id="sallesL">${salles().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
   <label>Remarque (facultatif)</label><input name="note" value="${esc(v.note||'')}" placeholder="Apporter un ordinateur, évaluation, intervenant extérieur…" maxlength="200">
   ${s?`<div class="row" style="margin-top:.6rem"><div><label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" name="annule" style="width:auto" ${s.annule?'checked':''}> Séance annulée</label></div><div><label>Motif (visible des étudiants)</label><input name="motif" value="${esc(s.motif||'')}" maxlength="160"></div></div>
-  ${s.serie?`<label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" name="suite" style="width:auto"> Appliquer le module, l'horaire, la salle et la remarque aux séances suivantes de la même série</label>`:''}`
+  ${s.serie?`<label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" name="suite" style="width:auto"> Appliquer la matière, l'horaire, la salle et la remarque aux séances suivantes de la même série</label>`:''}`
   :`<div class="card" style="background:var(--bg);margin-top:.8rem"><b>Répéter chaque semaine (facultatif)</b><div class="row"><div><label>Jusqu'au</label><input type="date" name="jusqu"></div><div><label>Dates à ignorer (jours fériés, vacances)</label><input name="skip" placeholder="25/12/2026, 01/01/2027"></div></div><small class="muted">Une séance sera créée chaque semaine, au même jour et à la même heure (60 séances au maximum).</small></div>`}
   <p class="actions" style="margin-top:1rem"><button class="btn">Enregistrer</button>${s?`<button type="button" class="btn ko" data-act="seanceDel" data-id="${s.id}">Supprimer</button>${s.serie?`<button type="button" class="btn ko" data-act="seanceDel" data-id="${s.id}" data-v="serie">Supprimer la série à partir d'ici</button>`:''}`:''}<button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`);
 }
@@ -3719,7 +3719,7 @@ async function planPdf(u,kind){
     l.forEach(s=>{const m=modOf(s)||{nom:''},first=s.date!==last;last=s.date;
       rows.push({cells:[{t:first?longD(s.date):'',bold:true},{t:s.debut+' - '+s.fin,color:s.annule?'#c62828':undefined},{t:(s.annule?'ANNULÉE - ':'')+m.nom+(s.annule&&s.motif?' ('+s.motif+')':''),bold:true,color:s.annule?'#c62828':undefined},{t:[s.salle,s.note].filter(Boolean).join(' - ')},{t:profOf(s)}]})});
     if(!rows.length){doc.text('Aucune séance sur cette période.',15,y+4,{size:10,color:'#667085'});return}
-    pdfTable(doc,15,y,[{w:34},{w:26},{w:54},{w:34},{w:32}],['Jour','Horaire','Module','Salle / remarque','Formateur'],rows);
+    pdfTable(doc,15,y,[{w:34},{w:26},{w:54},{w:34},{w:32}],['Jour','Horaire','Matière','Salle / remarque','Formateur'],rows);
   });
   saveFile(blob,'Emploi_du_temps_'+fslug(per)+'.pdf');
 }
@@ -3741,7 +3741,7 @@ async function saveSeance(f){
   const u=me();if(!canPlan(u))return;
   const err=m=>{const e=$('#sErr');if(e){e.textContent=m;e.style.display='block';e.scrollIntoView({block:'nearest'})}};
   const id=f.id.value,mid=f.moduleId.value,date=f.date.value,debut=f.debut.value,fin=f.fin.value,salle=f.salle.value.trim(),note=f.note.value.trim();
-  if(!byId(db.modules,mid))return err('Choisissez un module.');
+  if(!byId(db.modules,mid))return err('Choisissez une matière.');
   if(!date||!debut||!fin)return err('La date et les horaires sont obligatoires.');
   if(tmin(fin)<=tmin(debut))return err("L'heure de fin doit être après l'heure de début.");
   const base={moduleId:mid,debut,fin,salle,note},cands=[];
@@ -3772,24 +3772,24 @@ async function saveSeance(f){
 const myMods=u=>db.modules.filter(m=>m.formateurId===u.id);
 const nivSel=v=>`<select name="niveau">${Object.keys(NIV).map(k=>`<option value="${k}" ${v===k?'selected':''}>${NIV[k]}</option>`).join('')}</select>`;
 function evalTable(es,editable,showApp=true,showMod=true){
-  return `<div class="tw"><table><tr>${showApp?'<th>Apprenant</th>':''}${showMod?'<th>Module</th>':''}<th>Évaluation</th><th class="n">Note</th><th class="n">Sur 20</th>${editable?'<th>Statut</th><th></th>':''}</tr>
+  return `<div class="tw"><table><tr>${showApp?'<th>Apprenant</th>':''}${showMod?'<th>Matière</th>':''}<th>Évaluation</th><th class="n">Note</th><th class="n">Sur 20</th>${editable?'<th>Statut</th><th></th>':''}</tr>
   ${es.map(e=>`<tr>${showApp?`<td>${esc(byId(db.users,e.apprenantId)?.nom)}</td>`:''}${showMod?`<td>${esc(byId(db.modules,e.moduleId)?.nom)}</td>`:''}<td>${esc(e.nom)}</td><td class="n">${e.niveau?'—':fmtN(e.note)+'/'+fmtN(e.max)}</td><td class="n">${evChip(e)}</td>
   ${editable?`<td>${e.pub===false?'<span class="tag en_attente">Brouillon</span>':'<span class="tag valide">Publiée</span>'}</td><td class="actions"><button class="btn sm ${e.pub===false?'ok':'sec'}" data-act="pubEval" data-id="${e.id}">${e.pub===false?'Publier':'Retirer'}</button><button class="btn sm sec" data-act="editEval" data-id="${e.id}">Modifier</button><button class="btn sm ko" data-act="delEval" data-id="${e.id}">Suppr.</button></td>`:''}</tr>`).join('')||`<tr><td colspan=8 class="muted">Aucune évaluation.</td></tr>`}</table></div>`;
 }
 function pgSaisie(u){
   const mods=myMods(u);
-  if(!mods.length)return `<h1>Saisie des notes</h1><div class="card muted">Aucun module ne vous est confié pour le moment. Contactez l'administrateur.</div>`;
+  if(!mods.length)return `<h1>Saisie des notes</h1><div class="card muted">Aucune matière ne vous est confiée pour le moment. Contactez l'administrateur.</div>`;
   if(!ui.fmod||!mods.some(m=>m.id===ui.fmod))ui.fmod=mods[0].id;
   const es=evsAll().filter(e=>e.moduleId===ui.fmod),nd=es.filter(e=>e.pub===false).length;
-  return banner(u,'Saisissez les notes de vos modules. Elles restent en brouillon jusqu\'à leur publication.')+`<div class="card">${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
-  <form data-form="addEval"><div class="row"><div><label>Module</label><select name="moduleId" data-change="fmod">${mods.map(m=>`<option value="${m.id}" ${m.id===ui.fmod?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div>
+  return banner(u,'Saisissez les notes de vos matières. Elles restent en brouillon jusqu\'à leur publication.')+`<div class="card">${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}${ui.msg?`<div class="okm">${esc(ui.msg)}</div>`:''}
+  <form data-form="addEval"><div class="row"><div><label>Matière</label><select name="moduleId" data-change="fmod">${mods.map(m=>`<option value="${m.id}" ${m.id===ui.fmod?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div>
   <div><label>Apprenant</label><select name="apprenantId" required>${apprenants().filter(a=>applies(byId(db.modules,ui.fmod),a)).map(a=>`<option value="${a.id}">${esc(a.nom)}${a.annee?' — '+esc(a.annee):''}</option>`).join('')}</select></div></div>
   <div class="row"><div><label>Nom de l'évaluation</label><input name="nom" placeholder="Contrôle 1" required></div>
   ${isComp(byId(db.modules,ui.fmod))?`<div><label>Niveau</label>${nivSel('')}</div></div>
   <p class="muted">Matière évaluée par compétences : choisissez Notion maîtrisée, partiellement maîtrisée ou non maîtrisée.</p><button class="btn">Enregistrer l'évaluation</button>`:`<div><label>Note</label><input name="note" inputmode="decimal" placeholder="15,5" required></div>
   <div><label>Note maximale</label><input name="max" inputmode="decimal" value="20" required></div></div>
   <p class="muted" id="conv">La note sur 20 = note ÷ note maximale × 20.</p><button class="btn">Enregistrer la note</button>`}</form></div>
-  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap"><h2>Notes du module « ${esc(byId(db.modules,ui.fmod).nom)} »</h2><span class="actions">${nd?`<button class="btn sm ok" data-act="pubMod" data-mod="${ui.fmod}">Publier les ${nd} note(s) en brouillon</button>`:''}<button class="btn sm sec" data-act="exportNotes" data-mod="${ui.fmod}">Exporter (Excel)</button></span></div>${evalTable(es,true,true,false)}</div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap"><h2>Notes de la matière « ${esc(byId(db.modules,ui.fmod).nom)} »</h2><span class="actions">${nd?`<button class="btn sm ok" data-act="pubMod" data-mod="${ui.fmod}">Publier les ${nd} note(s) en brouillon</button>`:''}<button class="btn sm sec" data-act="exportNotes" data-mod="${ui.fmod}">Exporter (Excel)</button></span></div>${evalTable(es,true,true,false)}</div>
   ${apprCard(ui.fmod)}${apprGenCard()}${importCard('notes')}`;
 }
 function pgMoyennes(u){
@@ -3799,7 +3799,7 @@ function pgMoyennes(u){
     return `<div class="card"><h2>${esc(m.nom)} <small class="muted">coef. ${fmtN(m.coef)}${m.annee?' · '+esc(m.annee):''}${mForms(m).length?' · '+esc(mForms(m).join(', ')):''}</small></h2>${isComp(m)?'<p class="muted">Matière évaluée par compétences.</p>':`<p>Moyenne du groupe : ${chip(ca)}</p>`}
     <div class="tw"><table><tr><th>Apprenant</th><th class="n">Évaluations</th><th class="n">${isComp(m)?'Résultat':'Moyenne /20'}</th><th></th></tr>
     ${al.map(a=>{const es=evs().filter(e=>e.apprenantId===a.id&&e.moduleId===m.id);const ns=es.filter(e=>e.note20!=null),v=ns.length?ns.reduce((s,e)=>s+e.note20,0)/ns.length:null;
-    return `<tr><td>${esc(a.nom)}</td><td class="n">${es.length}</td><td class="n">${isComp(m)?nivChip(nivOf(es)):chip(v)}</td><td>${es.length?`<button class="btn sm sec" data-act="relMat" data-aid="${esc(a.id)}" data-mid="${esc(m.id)}">Relevé PDF</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=4 class="muted">Aucun apprenant actif.</td></tr>'}</table></div></div>`}).join('')||'<div class="card muted">Aucun module confié.</div>');
+    return `<tr><td>${esc(a.nom)}</td><td class="n">${es.length}</td><td class="n">${isComp(m)?nivChip(nivOf(es)):chip(v)}</td><td>${es.length?`<button class="btn sm sec" data-act="relMat" data-aid="${esc(a.id)}" data-mid="${esc(m.id)}">Relevé PDF</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=4 class="muted">Aucun apprenant actif.</td></tr>'}</table></div></div>`}).join('')||'<div class="card muted">Aucune matière confiée.</div>');
 }
 
 /* ========== Administrateur ========== */
@@ -3813,8 +3813,8 @@ function pgAdmHome(){
   <div class="card kpi"><div class="l">Moyenne de la promotion</div><div class="v">${chip(pa)}</div></div>
   <div class="card kpi"><div class="l">Relevés à valider</div><div class="v">${aval}</div><a href="#adm-validation">Voir</a></div>
   <div class="card kpi"><div class="l">Inscriptions en attente</div><div class="v">${att}</div><a href="#adm-utilisateurs">Voir</a></div></div>
-  <div class="card"><h2>Moyenne par module</h2><div class="tw"><table><tr><th>Module</th><th class="n">Coef.</th><th>Formateur</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne</th></tr>
-  ${db.modules.map(m=>{const v=classAvg(m.id,aps.filter(a=>applies(m,a)).map(a=>a.id));return `<tr><td>${esc(m.nom)}${mTags(m)}</td><td class="n">${fmtN(m.coef)}</td><td>${esc(byId(db.users,m.formateurId)?.nom||'—')}</td><td>${isComp(m)?'':bar(v)}</td><td class="n">${isComp(m)?'<span class="muted">Compétences</span>':chip(v)}</td></tr>`}).join('')||'<tr><td colspan=5 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
+  <div class="card"><h2>Moyenne par matière</h2><div class="tw"><table><tr><th>Matière</th><th class="n">Coef.</th><th>Formateur</th><th style="min-width:130px">Niveau</th><th class="n">Moyenne</th></tr>
+  ${db.modules.map(m=>{const v=classAvg(m.id,aps.filter(a=>applies(m,a)).map(a=>a.id));return `<tr><td>${esc(m.nom)}${mTags(m)}</td><td class="n">${fmtN(m.coef)}</td><td>${esc(byId(db.users,m.formateurId)?.nom||'—')}</td><td>${isComp(m)?'':bar(v)}</td><td class="n">${isComp(m)?'<span class="muted">Compétences</span>':chip(v)}</td></tr>`}).join('')||'<tr><td colspan=5 class="muted">Aucune matière.</td></tr>'}</table></div></div>`;
 }
 const stLabel={actif:'Actif',en_attente:'En attente',refuse:'Refusé'};
 function pgAutre(u){
@@ -3845,29 +3845,29 @@ function pgUsers(u,title){
   <div class="card"><h2>Créer un compte (accès générés par l'administration)</h2><form data-form="addUser"><div class="row"><div><label>Prénom</label><input name="prenom" required></div><div><label>Nom</label><input name="nom" required></div><div><label>E-mail</label><input name="email" type="email" required autocapitalize="off"></div>
   <div><label>Fonction</label><input name="fonction"></div><div><label>Service</label>${svcSel('name="service"','')}</div><div><label>Rôle</label><select name="role" data-change="newrole">${opts(mg[mg.length>1?mg.indexOf('formateur')>=0?mg.indexOf('formateur'):0:0])}</select></div></div>
   <div class="row"><div><label>Mot de passe provisoire</label><input name="pwd" id="newpwd" minlength="10" required></div><div style="align-self:end;flex:0 0 auto"><button type="button" class="btn sec" data-act="genpw">Générer</button></div></div>
-  ${isAdm?`<div id="newmods" style="display:none"><label>Modules à attribuer (enseignant)</label><div>${db.modules.map(m=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="mods" value="${m.id}" style="width:auto">${esc(m.nom)}</label>`).join('')||'<span class="muted">Créez d\'abord des modules.</span>'}</div></div>`:''}
+  ${isAdm?`<div id="newmods" style="display:none"><label>Matières à attribuer (enseignant)</label><div>${db.modules.map(m=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="mods" value="${m.id}" style="width:auto">${esc(m.nom)}</label>`).join('')||'<span class="muted">Créez d\'abord des matières.</span>'}</div></div>`:''}
   <p><button class="btn">Créer le compte</button></p></form></div>
   <div class="card"><h2>${isAdm?'Tous les utilisateurs':'Comptes'} (${list.length})</h2><div class="row"><div><input placeholder="Rechercher un nom ou un e-mail" data-change="usearch" value="${esc(ui.q||'')}"></div><div style="align-self:end;flex:0 0 auto"><button class="btn sec" data-act="exportUsers">Exporter la liste (Excel)</button></div>${mg.includes('apprenant')?`<div><select data-change="ya"><option value="">Toutes les années</option>${ANNEES().map(a=>`<option ${a===ui.ya?'selected':''}>${esc(a)}</option>`).join('')}</select></div><div>${modeSel('data-change="ym"',ui.ym||'','Tous les modes',true)}</div>`:''}<div>${svcSel('data-change="ys"',ui.ys||'','Tous les services')}</div></div><div class="tw"><table class="vt"><tr><th>Nom</th><th>E-mail</th><th>Fonction</th><th>Rôle</th><th>Statut</th><th>Formation / service</th><th></th></tr>
   ${shown.map(x=>`<tr><td>${avatar(x,'sm')}${esc(x.nom)}</td><td>${esc(x.email)}</td><td>${esc(x.fonction||(x.role==='apprenant'?'':'—'))}</td><td><select style="min-width:150px" data-change="role" data-id="${x.id}" ${x.id===meId?'disabled':''}>${opts(x.role)}</select></td><td><span class="tag ${x.statut}">${stLabel[x.statut]}</span></td>
   <td>${x.role==='apprenant'?`<select data-change="groupe" data-id="${x.id}" style="min-width:150px">${[...new Set([...S().formations,x.groupe])].filter(Boolean).map(f=>`<option ${f===x.groupe?'selected':''}>${esc(f)}</option>`).join('')}</select> <select data-change="annee" data-id="${x.id}">${[...new Set([...ANNEES(),x.annee])].filter(Boolean).map(a=>`<option ${a===x.annee?'selected':''}>${esc(a)}</option>`).join('')}</select> ${modeSel(`data-change="mode" data-id="${x.id}"`,x.mode||'','— Mode —')}<br><label style="font-weight:400;font-size:.8rem" class="muted">Né(e) le <input type="date" data-change="naiss" data-id="${x.id}" value="${esc(x.naissance||'')}" style="width:auto"></label> <select data-change="sexe" data-id="${x.id}" style="width:auto"><option value="">— Sexe —</option><option ${x.sexe==='Femme'?'selected':''}>Femme</option><option ${x.sexe==='Homme'?'selected':''}>Homme</option></select>`:svcSel(`data-change="service" data-id="${x.id}"`,x.service||'')}</td>
-  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${realA&&DELEG_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Donne à cette personne presque tous les droits de la Direction (sauf paramètres de l'école, clôture d'année, droits des autres et comptes de la Direction)"><input type="checkbox" data-change="deleg" data-id="${x.id}" ${x.deleg?'checked':''} style="width:auto"> Droits étendus</label>`:''}${realA&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à créer et modifier l'emploi du temps"><input type="checkbox" data-change="peutPlan" data-id="${x.id}" ${x.peutPlan?'checked':''} style="width:auto"> Planning</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à changer le cachet et la signature de l'école"><input type="checkbox" data-change="peutSign" data-id="${x.id}" ${x.peutSign?'checked':''} style="width:auto"> Signature</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Modules</button>`:''}${isAdm&&photoOk(x)?`<button class="btn sm sec" data-act="photoDelFor" data-id="${x.id}" title="Retirer la photo de profil de cette personne">Retirer la photo</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
+  <td class="actions">${x.role==='apprenant'&&x.statut==='actif'&&mg.includes('apprenant')?`<button class="btn sm sec" data-act="attest" data-id="${x.id}">Attestation</button>`:''}${x.role==='apprenant'&&canDos(me())?`<button class="btn sm sec" data-act="dossier" data-id="${x.id}">Dossier (${dosOf(x.id).length})</button>`:''}${realA&&DELEG_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Donne à cette personne presque tous les droits de la Direction (sauf paramètres de l'école, clôture d'année, droits des autres et comptes de la Direction)"><input type="checkbox" data-change="deleg" data-id="${x.id}" ${x.deleg?'checked':''} style="width:auto"> Droits étendus</label>`:''}${realA&&CONV_ROLES.includes(x.role)?`<label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à générer les conventions de stage et d'alternance"><input type="checkbox" data-change="peutConv" data-id="${x.id}" ${x.peutConv?'checked':''} style="width:auto"> Conventions</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à créer et modifier l'emploi du temps"><input type="checkbox" data-change="peutPlan" data-id="${x.id}" ${x.peutPlan?'checked':''} style="width:auto"> Planning</label><label class="btn sm sec" style="cursor:pointer;gap:.3rem" title="Autorise cette personne à changer le cachet et la signature de l'école"><input type="checkbox" data-change="peutSign" data-id="${x.id}" ${x.peutSign?'checked':''} style="width:auto"> Signature</label>`:''}${isAdm&&x.role==='formateur'?`<button class="btn sm sec" data-act="assignMods" data-id="${x.id}">Matières</button>`:''}${isAdm&&photoOk(x)?`<button class="btn sm sec" data-act="photoDelFor" data-id="${x.id}" title="Retirer la photo de profil de cette personne">Retirer la photo</button>`:''}${x.id!==meId&&canManage(me(),x.role)?`<button class="btn sm sec" data-act="resetPwd" data-id="${x.id}">Mot de passe</button>`:''}${x.id!==meId?(x.statut!=='actif'?`<button class="btn sm ok" data-act="setStatut" data-id="${x.id}" data-v="actif">Activer</button>`:`<button class="btn sm sec" data-act="setStatut" data-id="${x.id}" data-v="refuse">Désactiver</button>`):''}</td></tr>`).join('')}</table></div></div>`;
 }
 function pgModules(){
   const fs=db.users.filter(u=>u.role==='formateur'&&u.statut==='actif');
-  return `<h1>Modules</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
-  <div class="card"><h2>Nouveau module</h2><form data-form="addModule"><div class="row"><div><label>Nom du module</label><input name="nom" required></div><div><label>Coefficient</label><input name="coef" inputmode="decimal" value="1" required></div>
+  return `<h1>Matières</h1>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}
+  <div class="card"><h2>Nouvelle matière</h2><form data-form="addModule"><div class="row"><div><label>Nom de la matière</label><input name="nom" required></div><div><label>Coefficient</label><input name="coef" inputmode="decimal" value="1" required></div>
   <div><label>Type d'évaluation</label><select name="evalType"><option value="note">Note sur 20</option><option value="competence">Compétences (notion maîtrisée / partiellement / non maîtrisée)</option></select></div>
-  <div><label>Année</label><select name="annee"><option value="">Toutes</option>${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div><label>Formateur</label><select name="fid"><option value="">— Aucun —</option>${fs.map(f=>`<option value="${f.id}">${esc(f.nom)}</option>`).join('')}</select></div></div><label>Formations concernées <span class="muted" style="font-weight:400">(aucune cochée = toutes les formations)</span></label><div>${S().formations.map(f=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="formations" value="${esc(f)}" style="width:auto">${esc(f)}</label>`).join('')}</div><p><button class="btn">Créer le module</button></p></form></div>
-  <div class="card"><h2>Liste des modules</h2><div class="tw"><table class="vt"><tr><th>Module</th><th>Coef.</th><th>Évaluation</th><th>Année</th><th>Formation</th><th>Formateur</th><th></th></tr>
+  <div><label>Année</label><select name="annee"><option value="">Toutes</option>${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div><label>Formateur</label><select name="fid"><option value="">— Aucun —</option>${fs.map(f=>`<option value="${f.id}">${esc(f.nom)}</option>`).join('')}</select></div></div><label>Formations concernées <span class="muted" style="font-weight:400">(aucune cochée = toutes les formations)</span></label><div>${S().formations.map(f=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="formations" value="${esc(f)}" style="width:auto">${esc(f)}</label>`).join('')}</div><p><button class="btn">Créer la matière</button></p></form></div>
+  <div class="card"><h2>Liste des matières</h2><div class="tw"><table class="vt"><tr><th>Matière</th><th>Coef.</th><th>Évaluation</th><th>Année</th><th>Formation</th><th>Formateur</th><th></th></tr>
   ${db.modules.map(m=>`<tr><td>${esc(m.nom)}</td><td><input data-change="coef" data-id="${m.id}" value="${fmtN(m.coef)}" style="width:80px"></td><td><select data-change="mtype" data-id="${m.id}"><option value="note">Note /20</option><option value="competence" ${isComp(m)?'selected':''}>Compétences</option></select></td><td><select data-change="mannee" data-id="${m.id}"><option value="">Toutes</option>${ANNEES().map(a=>`<option ${a===m.annee?'selected':''}>${esc(a)}</option>`).join('')}</select></td>
   <td>${mForms(m).length?mForms(m).map(f=>esc(f)).join(', '):'<span class="muted">Toutes</span>'}<br><button class="btn sm sec" data-act="modForms" data-id="${m.id}">Modifier</button></td>
   <td><select data-change="mfor" data-id="${m.id}"><option value="">— Aucun —</option>${fs.map(f=>`<option value="${f.id}" ${f.id===m.formateurId?'selected':''}>${esc(f.nom)}</option>`).join('')}</select></td>
-  <td><button class="btn sm ko" data-act="delModule" data-id="${m.id}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucun module.</td></tr>'}</table></div></div>`;
+  <td><button class="btn sm ko" data-act="delModule" data-id="${m.id}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Aucune matière.</td></tr>'}</table></div></div>`;
 }
 function pgAdmNotes(){
   let es=evsAll().filter(e=>(!ui.mod||e.moduleId===ui.mod)&&(!ui.app||e.apprenantId===ui.app));const nd=es.filter(e=>e.pub===false).length;
   const learners=db.users.filter(u=>u.role==='apprenant');
-  return `<h1>Notes</h1><div class="card"><div class="row"><div><label>Module</label><select data-change="fm"><option value="">Tous</option>${db.modules.map(m=>`<option value="${m.id}" ${m.id===ui.mod?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div>
+  return `<h1>Notes</h1><div class="card"><div class="row"><div><label>Matière</label><select data-change="fm"><option value="">Tous</option>${db.modules.map(m=>`<option value="${m.id}" ${m.id===ui.mod?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div>
   <div><label>Apprenant</label><select data-change="fa"><option value="">Tous</option>${learners.map(a=>`<option value="${a.id}" ${a.id===ui.app?'selected':''}>${esc(a.nom)}</option>`).join('')}</select></div>
   <div style="align-self:end" class="actions"><button class="btn" data-act="addEval">+ Ajouter une note</button>${nd?`<button class="btn ok" data-act="pubShown">Publier les ${nd} note(s) en brouillon</button>`:''}<button class="btn sec" data-act="exportNotes">Exporter (Excel)</button></div></div></div>
   <div class="card">${evalTable(es,true)}</div>${ui.mod?apprCard(ui.mod):''}${apprGenCard()}${importCard('notes')}`;
@@ -3928,7 +3928,7 @@ function pgSettings(){
   ${s.formations.map((f,i)=>`<label>${esc(f)}</label><input name="t${i}" value="${esc(titreOf(f))}" placeholder="Intitulé officiel (facultatif)">`).join('')}<p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Liens vers le site de l'école</h2><p class="muted">Affichés sur la page d'accueil d'${APP}.</p><form data-form="liens"><label>Adresse du site de l'école</label><input name="site" type="url" value="${esc(s.siteUrl||SITE_DEF)}" placeholder="https://…"><label>Adresse du livret d'accueil (facultatif : page ou PDF en ligne)</label><input name="livret" type="url" value="${esc(s.livretUrl||'')}" placeholder="https://…"><p><button class="btn">Enregistrer</button></p></form></div>
   <div class="card"><h2>Confidentialité (RGPD)</h2><p class="muted">Texte de la page « Confidentialité et données personnelles », accessible à tous depuis le pied de page et l'inscription.</p><form data-form="rgpd"><label>Adresse de contact pour les données personnelles</label><input name="dpo" type="email" value="${esc(s.dpo||s.email||'')}"><label>Durée de conservation (phrase complétant « Les données sont conservées pendant… »)</label><textarea name="conservation" rows="3">${esc(s.conservation||'')}</textarea><p><a href="#confidentialite">Voir la page</a></p><p><button class="btn">Enregistrer</button></p></form></div>
-  <div class="card"><h2>Sauvegarde complète</h2><p class="muted">Télécharge un fichier unique contenant toutes les données de l'école (comptes sans mots de passe, modules, notes, appréciations, archives, documents et cours avec leurs fichiers, réglages, historique). À conserver en lieu sûr : il contient des données personnelles.</p><button class="btn" data-act="backup">Télécharger la sauvegarde</button></div>
+  <div class="card"><h2>Sauvegarde complète</h2><p class="muted">Télécharge un fichier unique contenant toutes les données de l'école (comptes sans mots de passe, matières, notes, appréciations, archives, documents et cours avec leurs fichiers, réglages, historique). À conserver en lieu sûr : il contient des données personnelles.</p><button class="btn" data-act="backup">Télécharger la sauvegarde</button></div>
   ${realAdmin(me())?`<div class="card"><h2>Préparer pour l'école</h2><p class="muted">À faire <b>une seule fois</b>, juste avant la mise en service : supprime les données de test (étudiants, notes, présences, documents émis…) et conserve les réglages de l'école et les comptes de la Direction. Une sauvegarde complète est téléchargée avant.</p><button class="btn ko" data-act="launchOpen">Préparer la mise en service…</button></div>`:''}
   ${DEMO?`  <div class="card"><h2>Données</h2><p class="muted">Les données sont conservées dans ce navigateur. Vous pouvez tout réinitialiser avec les données de démonstration.</p><button class="btn ko sm" data-act="reset">Réinitialiser les données</button></div>`:''}`;
 }
@@ -3939,7 +3939,7 @@ function evalForm(e,lockMods){
   const k0=isComp(e?byId(db.modules,e.moduleId):mods[0]);
   return `<h2>${e?'Modifier la note':'Ajouter une note'}</h2><div id="merr"></div><form data-form="saveEval" data-id="${e?e.id:''}">
   <div class="row"><div><label>Apprenant</label><select name="apprenantId">${learners.map(a=>`<option value="${a.id}" ${e&&a.id===e.apprenantId?'selected':''}>${esc(a.nom)}</option>`).join('')}</select></div>
-  <div><label>Module</label><select name="moduleId" data-change="evMod">${mods.map(m=>`<option value="${m.id}" ${e&&m.id===e.moduleId?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div></div>
+  <div><label>Matière</label><select name="moduleId" data-change="evMod">${mods.map(m=>`<option value="${m.id}" ${e&&m.id===e.moduleId?'selected':''}>${esc(m.nom)}</option>`).join('')}</select></div></div>
   <label>Évaluation</label><input name="nom" value="${esc(e?.nom||'')}" required>
   <div class="row evN" ${k0?'style="display:none"':''}><div><label>Note</label><input name="note" inputmode="decimal" value="${e&&!e.niveau?fmtN(e.note):''}" ${k0?'':'required'}></div><div><label>Note maximale</label><input name="max" inputmode="decimal" value="${e&&!e.niveau?fmtN(e.max):'20'}" ${k0?'':'required'}></div></div>
   <div class="row evC" ${k0?'':'style="display:none"'}><div><label>Niveau</label>${nivSel(e&&e.niveau||'')}</div></div>
@@ -4134,7 +4134,7 @@ const A={
   impMapGo(){const b=impMapBuild();if(!b)return;if(!b.ok)return toast('Indiquez au moins les colonnes E-mail, et Prénom + Nom (ou Nom et prénom).');
     impPreview('stu',parseStuImport(b.rows,{auto:b.auto}))},
   impStuTpl(){exportRows('modele-import-etudiants',[['Prénom','Nom','E-mail','Formation','Année','Mode','Date de naissance','Sexe'],['Camille','Durand','camille.durand@exemple.fr',S().formations[0]||'',ANNEES()[0]||'',MODES()[0]||'','15/03/2004','Femme']])},
-  impNotesTpl(){exportRows('modele-import-notes',[['E-mail','Module','Évaluation','Note','Barème','Date'],['camille.durand@exemple.fr',(db.modules[0]||{}).nom||'Module','Contrôle 1','14,5','20','15/11/2026']])},
+  impNotesTpl(){exportRows('modele-import-notes',[['E-mail','Matière','Évaluation','Note','Barème','Date'],['camille.durand@exemple.fr',(db.modules[0]||{}).nom||'Matière','Contrôle 1','14,5','20','15/11/2026']])},
   async impStuGo(){if(!canManage(me(),'apprenant')||!ui.imp||ui.imp.kind!=='stu')return;const creds=[],fails=[];
     {const nv={};ui.imp.rows.forEach(r=>(r.nouv||[]).forEach(([k,v])=>{(nv[k]=nv[k]||new Set()).add(v)}));if(Object.keys(nv).length&&realAdmin(me())){const st=S();if(nv.formations)st.formations=[...st.formations,...nv.formations].filter((x,i,a)=>a.indexOf(x)===i);if(nv.annees)st.annees=[...ANNEES(),...nv.annees].filter((x,i,a)=>a.indexOf(x)===i);if(nv.modes)st.modes=[...MODES(),...nv.modes].filter((x,i,a)=>a.indexOf(x)===i);}}
     for(const r of ui.imp.rows){const pw=randPw();if(SB){try{await rpc('admin_create_user',{p_email:r.email,p_password:pw,p_role:'apprenant',p_data:{prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,fonction:'',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,sexe:r.sexe||'',tel:r.tel||'',adr:r.adr||'',demande:'apprenant'}});creds.push([r.prenom+' '+r.nom,r.email,pw])}catch(e){fails.push(r.email+' ('+e.msg+')')}continue}db.users.push({id:uid(),prenom:r.prenom,nomfam:r.nom,nom:r.prenom+' '+r.nom,email:r.email,pwd:await hash(pw),role:'apprenant',demande:'apprenant',fonction:'',statut:'actif',groupe:r.groupe,annee:r.annee,mode:r.mode,naissance:r.naissance,sexe:r.sexe||'',tel:r.tel||'',adr:r.adr||'',valide:false});creds.push([r.prenom+' '+r.nom,r.email,pw])}
@@ -4180,7 +4180,7 @@ const A={
     openModal(`<h2>Préparer pour l'école</h2><div class="err" style="display:block"><b>Opération définitive.</b> Les données ci-dessous seront supprimées et ne pourront pas être récupérées (sauf avec la sauvegarde téléchargée juste avant).</div>
     <ul><li><b>${st}</b> étudiant(s) et leurs comptes</li><li><b>${n(db.evals)}</b> note(s) et les appréciations</li><li><b>${n(db.docsEmis)}</b> document(s) officiel(s) émis (la numérotation repart de zéro)</li><li><b>${n(db.appels)}</b> appel(s) de présence, justificatifs compris</li><li>${n(db.docs.filter(d=>String(d.aud).startsWith('u:')))} dossier(s), ${n(db.cours)} cours, ${n(db.seances)} séance(s), ${n(db.codes)} code(s) d'inscription, l'historique et les messages</li></ul>
     <p class="muted">Conservés : les réglages de l'école (nom, logo, signature…) et les comptes de la Direction.</p>
-    <form data-form="launchGo"><label><input type="checkbox" name="keepMods" checked> Garder les <b>modules</b> (matières) : ${n(db.modules)}</label>
+    <form data-form="launchGo"><label><input type="checkbox" name="keepMods" checked> Garder les <b>matières</b> (matières) : ${n(db.modules)}</label>
     <label><input type="checkbox" name="delStaff"> Supprimer aussi les <b>comptes du personnel</b> de test (${pers}), hors Direction</label>
     <label><input type="checkbox" name="lock"> <b>Verrouiller</b> cet outil définitivement après usage (recommandé le jour de la mise en service)</label>
     <label style="margin-top:.6rem">Pour confirmer, tapez <b>PREPARER</b></label><input name="confirm" autocomplete="off" autocapitalize="characters" required>
@@ -4209,12 +4209,12 @@ const A={
     u.statut=t.dataset.v;logAct(t.dataset.v==='actif'?'Compte activé':'Compte désactivé/refusé',u.nom+' ('+ROLES[u.role]+')');ui.err='';save();render()},
   genpw(){const e=$('#newpwd');e.value=randPw();e.dispatchEvent(new Event('input'))},
   modForms(t){if(me().role!=='admin')return;const m=byId(db.modules,t.dataset.id);
-    openModal(`<h2>Formations du module « ${esc(m.nom)} »</h2><p class="muted">Aucune case cochée : le module concerne toutes les formations.</p><form data-form="modFormsSave" data-id="${m.id}">${S().formations.map(f=>`<label style="font-weight:400"><input type="checkbox" name="formations" value="${esc(f)}" style="width:auto" ${mForms(m).includes(f)?'checked':''}> ${esc(f)}</label>`).join('')}
+    openModal(`<h2>Formations de la matière « ${esc(m.nom)} »</h2><p class="muted">Aucune case cochée : la matière concerne toutes les formations.</p><form data-form="modFormsSave" data-id="${m.id}">${S().formations.map(f=>`<label style="font-weight:400"><input type="checkbox" name="formations" value="${esc(f)}" style="width:auto" ${mForms(m).includes(f)?'checked':''}> ${esc(f)}</label>`).join('')}
     <p class="actions" style="margin-top:1rem"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
   assignMods(t){const f=byId(db.users,t.dataset.id);
-    openModal(`<h2>Modules de ${esc(f.nom)}</h2><form data-form="assign" data-id="${f.id}">${db.modules.map(m=>`<label style="font-weight:400"><input type="checkbox" name="mods" value="${m.id}" style="width:auto" ${m.formateurId===f.id?'checked':''}> ${esc(m.nom)}</label>`).join('')||'<p class="muted">Aucun module.</p>'}
+    openModal(`<h2>Matières de ${esc(f.nom)}</h2><form data-form="assign" data-id="${f.id}">${db.modules.map(m=>`<label style="font-weight:400"><input type="checkbox" name="mods" value="${m.id}" style="width:auto" ${m.formateurId===f.id?'checked':''}> ${esc(m.nom)}</label>`).join('')||'<p class="muted">Aucune matière.</p>'}
     <p class="actions" style="margin-top:1rem"><button class="btn">Enregistrer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p></form>`)},
-  async delModule(t){if(!await ask('Supprimer ce module et toutes ses notes ?'))return;const id=t.dataset.id;
+  async delModule(t){if(!await ask('Supprimer cette matière et toutes ses notes ?'))return;const id=t.dataset.id;
     db.evals.filter(e=>e.moduleId===id).forEach(e=>invalidate(e.apprenantId));
     db.modules=db.modules.filter(m=>m.id!==id);db.evals=db.evals.filter(e=>e.moduleId!==id);save();render()},
   addEval(){openModal(evalForm(null))},
@@ -4270,7 +4270,7 @@ const A={
     if(w){if(m.role==='apprenant'&&w!==m.id)return;if(m.role!=='apprenant'&&m.role!=='admin')return;l=l.filter(e=>e.apprenantId===w)}
     else if(md){if(m.role==='formateur'&&!myMods(m).some(x=>x.id===md))return;if(m.role!=='formateur'&&m.role!=='admin')return;l=l.filter(e=>e.moduleId===md)}
     else{if(m.role!=='admin')return;l=l.filter(e=>(!ui.mod||e.moduleId===ui.mod)&&(!ui.app||e.apprenantId===ui.app))}
-    exportRows('notes-'+curAy(),[['Année scolaire','Étudiant','Formation','Année','Module','Évaluation','Note','Note maximale','Note /20','Date','Niveau (compétences)'],...l.map(e=>{const u=byId(db.users,e.apprenantId)||{};return [curAy(),u.nom||'',u.groupe||'',u.annee||'',byId(db.modules,e.moduleId)?.nom||'',e.nom,num2(e.note),num2(e.max),num2(e.note20),e.date||'',NIV[e.niveau]||'']})]);
+    exportRows('notes-'+curAy(),[['Année scolaire','Étudiant','Formation','Année','Matière','Évaluation','Note','Note maximale','Note /20','Date','Niveau (compétences)'],...l.map(e=>{const u=byId(db.users,e.apprenantId)||{};return [curAy(),u.nom||'',u.groupe||'',u.annee||'',byId(db.modules,e.moduleId)?.nom||'',e.nom,num2(e.note),num2(e.max),num2(e.note20),e.date||'',NIV[e.niveau]||'']})]);
   },
   exportUsers(){const m=me(),l=db.users.filter(x=>canManage(m,x.role));
     exportRows('utilisateurs',[['Nom','Prénom','E-mail','Rôle','Fonction','Service','Formation','Année','Mode de formation','Date de naissance','Statut'],...l.map(x=>[pn(x).nom,pn(x).prenom,x.email,ROLES[x.role],x.fonction||'',x.service||'',x.groupe||'',x.annee||'',x.mode||'',fmtDate(x.naissance),stLabel[x.statut]])])},
@@ -4501,10 +4501,10 @@ document.addEventListener('change',e=>{
   else if(c==='sexe'){byId(db.users,t.dataset.id).sexe=t.value;save();toast('Enregistré')}
   else if(c==='naiss'){byId(db.users,t.dataset.id).naissance=t.value;save();toast('Date de naissance enregistrée')}
   else if(c==='mtype'){const m=byId(db.modules,t.dataset.id);if(!m)return;
-    if(evsAll().some(e=>e.moduleId===m.id)){toast('Impossible : ce module a déjà des évaluations. Supprimez-les d\'abord.');render();return}
+    if(evsAll().some(e=>e.moduleId===m.id)){toast('Impossible : cette matière a déjà des évaluations. Supprimez-les d\'abord.');render();return}
     m.evalType=t.value==='competence'?'competence':'note';logAct('Type d\'évaluation modifié',m.nom+' → '+(isComp(m)?'compétences':'notes'));save();toast('Type d\'évaluation mis à jour');render()}
   else if(c==='evMod'){const m=byId(db.modules,t.value),f=t.form,k=isComp(m);const a=f.querySelector('.evN'),b=f.querySelector('.evC');if(a)a.style.display=k?'none':'';if(b)b.style.display=k?'':'none';f.note.required=!k;f.max.required=!k}
-  else if(c==='mannee'){byId(db.modules,t.dataset.id).annee=t.value;db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});save();toast('Année du module mise à jour')}
+  else if(c==='mannee'){byId(db.modules,t.dataset.id).annee=t.value;db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});save();toast('Année de la matière mise à jour')}
   else if(c==='groupe'){const x=byId(db.users,t.dataset.id);x.groupe=t.value;x.valide=false;save();toast('Formation mise à jour (relevé à revalider)')}
   else if(c==='mfor'){byId(db.modules,t.dataset.id).formateurId=t.value||null;save();toast('Formateur attribué')}
   else if(c==='coef'){const v=num(t.value);if(!(v>0)){toast('Coefficient invalide');return render()}
@@ -4751,7 +4751,7 @@ const F={
   assign(f){const id=f.dataset.id,sel=new FormData(f).getAll('mods');
     db.modules.forEach(m=>{if(sel.includes(m.id))m.formateurId=id;else if(m.formateurId===id)m.formateurId=null});save();closeModal();render()},
   addModule(f){const c=num(f.coef.value);if(!(c>0)){ui.err='Le coefficient doit être supérieur à 0.';return render()}
-    db.modules.push({id:uid(),nom:f.nom.value.trim(),coef:c,formateurId:f.fid.value||null,evalType:f.evalType.value==='competence'?'competence':'note',annee:f.annee.value,formations:new FormData(f).getAll('formations')});logAct('Module créé',f.nom.value.trim());save();ui.err='';render()},
+    db.modules.push({id:uid(),nom:f.nom.value.trim(),coef:c,formateurId:f.fid.value||null,evalType:f.evalType.value==='competence'?'competence':'note',annee:f.annee.value,formations:new FormData(f).getAll('formations')});logAct('Matière créée',f.nom.value.trim());save();ui.err='';render()},
   titres(f){const t={};S().formations.forEach((g,i)=>{const v=f['t'+i].value.trim();if(v)t[g]=v});S().titres=t;S().cfa=f.cfa.value.trim();save();ui.msg='Intitulés enregistrés.';render()},
   async addDoc(f){
     if(!['admin','rh'].includes(me().role))return;const file=f.file.files[0];if(!file)return;
@@ -4797,7 +4797,7 @@ const F={
     db.cours.push(c);evNotify(db.users.filter(x=>x.role==='apprenant'&&x.statut==='actif'&&applies(m,x)),'cours',m.id,'Nouveau cours',c.titre,'cours');
     try{if(SB)save();else localStorage.setItem(KEY,JSON.stringify(db))}catch(e){db.cours.pop();ui.err='Espace de stockage du navigateur plein : utilisez un lien ou supprimez un document.';return render()}
     ui.err='';ui.msg='Cours publié.';render()},
-  modFormsSave(f){if(me().role!=='admin')return;const m=byId(db.modules,f.dataset.id);m.formations=new FormData(f).getAll('formations');db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});logAct('Formations du module modifiées',m.nom+' : '+(m.formations.join(', ')||'toutes'));save();closeModal();toast('Formations du module mises à jour');render()},
+  modFormsSave(f){if(me().role!=='admin')return;const m=byId(db.modules,f.dataset.id);m.formations=new FormData(f).getAll('formations');db.users.forEach(u=>{if(u.role==='apprenant')u.valide=false});logAct('Formations de la matière modifiées',m.nom+' : '+(m.formations.join(', ')||'toutes'));save();closeModal();toast('Formations de la matière mises à jour');render()},
   settings(f){Object.assign(S(),{nom:f.nom.value.trim(),signataire:f.signataire.value.trim(),dirigeant:f.dirigeant.value.trim(),qualite:f.qualite.value.trim(),mentions:f.mentions.value.trim(),slogan:f.slogan.value.trim(),description:f.description.value.trim(),adresse:f.adresse.value,tel:f.tel.value,email:f.email.value,
     codeRequis:f.codeRequis.checked,autoCode:f.autoCode.checked,services:f.services.value.split('\n').map(x=>x.trim()).filter(Boolean),modes:f.modes.value.split('\n').map(x=>x.trim()).filter(Boolean),annees:f.annees.value.split('\n').map(x=>x.trim()).filter(Boolean),formations:f.formations.value.split('\n').map(x=>x.trim()).filter(Boolean)});save();ui.msg='Paramètres enregistrés.';render()},
   addEval(f){

@@ -15,7 +15,7 @@ await p.evaluate(id=>{const c=document.querySelector(`[data-change=deleg][data-i
 ok('droit enregistré',await p.evaluate(id=>db.users.find(u=>u.id===id).deleg===true,rhId));
 await login('rh@ecole.fr',true);
 n0=await nav();console.log('   menu RH délégué :',n0);
-ok('délégué : Notes, Validation, Modules, Utilisateurs',/Notes/.test(n0)&&/Validation/.test(n0)&&/Modules/.test(n0)&&/Utilisateurs/.test(n0));
+ok('délégué : Notes, Validation, Modules, Utilisateurs',/Notes/.test(n0)&&/Validation/.test(n0)&&/Matières/.test(n0)&&/Utilisateurs/.test(n0));
 ok('délégué : PAS de Paramètres ni Années scolaires',!/Paramètres|Années scolaires/.test(n0));
 await p.evaluate(()=>go('adm-validation'));await p.waitForTimeout(500);
 ok('délégué : page Validation accessible',(await p.innerText('.page')).includes('Validation des relevés'));

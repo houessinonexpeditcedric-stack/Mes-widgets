@@ -8,7 +8,7 @@ const ask=q=>p.evaluate(q=>aiDemoReply(q),q);
 const cases=[
  ['awa@exemple.fr',"Comment obtenir mon attestation d'inscription ?",/émet votre attestation/],
  ['awa@exemple.fr',"Où est mon relevé de notes ?",/Mes documents/],
- ['awa@exemple.fr',"quelle est ma moyenne",/moyenne de chaque module/],
+ ['awa@exemple.fr',"quelle est ma moyenne",/moyenne de chaque matière/],
  ['awa@exemple.fr',"j'ai besoin d'une convention de stage",/statut « À signer »/],
  ['awa@exemple.fr',"comment installer sur iphone",/Safari/],
  ['awa@exemple.fr',"mon mot de passe est oublié",/Mot de passe oublié/],
