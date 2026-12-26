@@ -2520,6 +2520,32 @@ const randPw=()=>{const L='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ',D='23
 function pwHints(){document.querySelectorAll('input[minlength="10"]:not([data-hint])').forEach(i=>{i.dataset.hint=1;const h=document.createElement('small');h.className='pwh';const a=i.closest('.pw')||i;a.insertAdjacentElement('afterend',h);
   const upd=()=>{if(!i.value){h.style.color='var(--mu)';h.textContent='10 caractères minimum, avec une lettre, un chiffre et un caractère spécial.';return}const p=pwProblems(i.value,i.form);h.style.color=p.length?'var(--o)':'var(--g)';h.textContent=p.length?'À corriger : '+p.join(' ; ')+'.':'✓ Mot de passe conforme.'};
   i.addEventListener('input',upd);upd()})}
+function parseModImport(rows){
+  if(!rows||rows.length<2)return{err:'Le fichier est vide : ajoutez une ligne d\'en-têtes puis une ligne par matière.'};
+  const H=rows[0].map(norm),col=(...ks)=>H.findIndex(h=>ks.includes(h)),
+    cN=col('matiere','matieres','nom','nom de la matiere','module','intitule'),cC=col('coef','coefficient'),cF=col('formation','formations'),cA=col('annee'),cE=col('enseignant','formateur','professeur','intervenant'),cT=col('evaluation','type','type d evaluation');
+  if(cN<0)return{err:'Colonne « Matière » introuvable. Téléchargez le modèle : la première ligne doit contenir les titres des colonnes.'};
+  const profs=db.users.filter(u=>u.role==='formateur'&&u.statut==='actif'),forms=S().formations||[],seen=new Set(),out=[];
+  rows.slice(1).forEach((r,i)=>{const g=k=>k<0?'':String(r[k]||'').trim(),nom=g(cN);if(!nom&&!r.some(x=>String(x||'').trim()))return;
+    const errs=[],o={line:i+2,nom,coef:1,formations:[],annee:'',fid:null,profNom:'',evalType:'note'};
+    if(!nom)errs.push('matière manquante');
+    if(g(cC)){const c=num(g(cC));if(!(c>0))errs.push('coefficient invalide');else o.coef=c}
+    if(g(cF)&&!/^(toutes?|tous)( les formations)?$/.test(norm(g(cF)))){g(cF).split(/[;,\/|]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const f=forms.find(y=>norm(y)===norm(x));if(f)o.formations.push(f);else errs.push('formation inconnue « '+x+' » (à créer dans Paramètres)')})}
+    if(g(cA)&&!/^toutes?$/.test(norm(g(cA)))){const a=ANNEES().find(y=>norm(y)===norm(g(cA)));if(a)o.annee=a;else errs.push('année inconnue « '+g(cA)+' »')}
+    if(g(cE)){const q=norm(g(cE)),pr=profs.find(u=>norm(u.email)===q||norm(u.nom)===q);if(pr){o.fid=pr.id;o.profNom=pr.nom}else errs.push('enseignant introuvable « '+g(cE)+' »')}
+    if(g(cT)){const t=norm(g(cT));if(/competence/.test(t))o.evalType='competence';else if(!/^(note|notes|sur 20|note sur 20)$/.test(t))errs.push('évaluation : écrivez « Note » ou « Compétences »')}
+    const key=norm(nom)+'|'+o.annee+'|'+o.formations.join(',');
+    if(seen.has(key))errs.push('doublon dans le fichier');else if(db.modules.some(m=>norm(m.nom)===norm(nom)&&(m.annee||'')===o.annee))errs.push('cette matière existe déjà');
+    seen.add(key);o.errs=errs;out.push(o)});
+  return out.length?{rows:out}:{err:'Aucune matière trouvée dans le fichier.'};
+}
+function impModPreview(res){
+  if(res.err)return openModal(`<h2>Import impossible</h2><div class="err">${esc(res.err)}</div><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>`);
+  const ok=res.rows.filter(r=>!r.errs.length),ko=res.rows.length-ok.length;ui.imp={kind:'mod',rows:ok};
+  openModal(`<h2>Import des matières</h2><p><b>${ok.length}</b> matière(s) valide(s)${ko?`, <b style="color:var(--ko,#c62828)">${ko}</b> à corriger`:''}.</p>
+  <div class="tw" style="max-height:320px;overflow:auto"><table class="vt"><tr><th>Ligne</th><th>Matière</th><th>Coef.</th><th>Formation</th><th>Année</th><th>Enseignant</th><th>Évaluation</th><th>Contrôle</th></tr>${res.rows.slice(0,300).map(r=>`<tr><td>${r.line}</td><td>${esc(r.nom)}</td><td>${fmtN(r.coef)}</td><td>${esc(r.formations.join(', ')||'Toutes')}</td><td>${esc(r.annee||'Toutes')}</td><td>${esc(r.profNom||'—')}</td><td>${r.evalType==='competence'?'Compétences':'Note /20'}</td><td>${r.errs.length?`<span class="tag refuse">${esc(r.errs.join(' ; '))}</span>`:'<span class="tag valide">OK</span>'}</td></tr>`).join('')}</table></div>
+  <p class="actions" style="margin-top:1rem">${ok.length?`<button class="btn" data-act="impModGo">Créer ${ok.length} matière(s)</button>`:''}<button class="btn sec" data-act="close">Annuler</button></p>${ko?'<p class="muted">Les lignes en erreur ne seront pas importées : corrigez le fichier et recommencez pour les ajouter.</p>':''}`);
+}
 function importCard(kind){
   const stu=kind==='stu';
   return `<div class="card"><h2>${stu?'Importer des étudiants':'Importer des notes'} (fichier Excel / CSV)</h2><p class="muted">${stu?'Informations reprises : Prénom, Nom, E-mail (obligatoires), puis Formation, Année, Mode, Date de naissance, Sexe, Téléphone, Adresse (facultatives).':'Colonnes : E-mail de l\'étudiant, Matière, Évaluation, Note, Barème, Date.'} ${stu?'<br><b>Choisissez directement votre fichier Excel (.xlsx) ou CSV</b> : vous indiquerez ensuite quelle colonne correspond à quelle information (la plateforme propose déjà les bons choix).':'Dans Excel : <i>Fichier → Enregistrer sous → CSV UTF-8</i>, puis choisissez ce fichier.'} Un aperçu avec contrôle de chaque ligne s'affiche avant tout enregistrement.</p>
@@ -3920,6 +3946,8 @@ function pgModules(){
   <div class="card"><h2>Nouvelle matière</h2><form data-form="addModule"><div class="row"><div><label>Nom de la matière</label><input name="nom" required></div><div><label>Coefficient</label><input name="coef" inputmode="decimal" value="1" required></div>
   <div><label>Type d'évaluation</label><select name="evalType"><option value="note">Note sur 20</option><option value="competence">Compétences (notion maîtrisée / partiellement / non maîtrisée)</option></select></div>
   <div><label>Année</label><select name="annee"><option value="">Toutes</option>${ANNEES().map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div><label>Formateur</label><select name="fid"><option value="">— Aucun —</option>${fs.map(f=>`<option value="${f.id}">${esc(f.nom)}</option>`).join('')}</select></div></div><label>Formations concernées <span class="muted" style="font-weight:400">(aucune cochée = toutes les formations)</span></label><div>${S().formations.map(f=>`<label style="font-weight:400;display:inline-flex;gap:.3rem;align-items:center;margin-right:1rem"><input type="checkbox" name="formations" value="${esc(f)}" style="width:auto">${esc(f)}</label>`).join('')}</div><p><button class="btn">Créer la matière</button></p></form></div>
+  <div class="card"><h2>Importer des matières (fichier Excel / CSV)</h2><p class="muted">Gagnez du temps : une ligne par matière. Colonnes : <b>Matière</b> (obligatoire), puis Coefficient, Formation, Année, Enseignant (nom ou e-mail), Évaluation (Note ou Compétences). Un aperçu avec contrôle de chaque ligne s'affiche avant la création.</p>
+  <div class="actions"><input type="file" id="impModFile" accept=".xlsx,.csv,.txt" style="max-width:280px"><button class="btn sm sec" data-act="impModTpl">Télécharger le modèle</button></div></div>
   <div class="card"><h2>Liste des matières</h2><div class="tw"><table class="vt"><tr><th>Matière</th><th>Coef.</th><th>Évaluation</th><th>Année</th><th>Formation</th><th>Formateur</th><th></th></tr>
   ${db.modules.map(m=>`<tr><td>${esc(m.nom)}</td><td><input data-change="coef" data-id="${m.id}" value="${fmtN(m.coef)}" style="width:80px"></td><td><select data-change="mtype" data-id="${m.id}"><option value="note">Note /20</option><option value="competence" ${isComp(m)?'selected':''}>Compétences</option></select></td><td><select data-change="mannee" data-id="${m.id}"><option value="">Toutes</option>${ANNEES().map(a=>`<option ${a===m.annee?'selected':''}>${esc(a)}</option>`).join('')}</select></td>
   <td>${mForms(m).length?mForms(m).map(f=>esc(f)).join(', '):'<span class="muted">Toutes</span>'}<br><button class="btn sm sec" data-act="modForms" data-id="${m.id}">Modifier</button></td>
@@ -4218,6 +4246,10 @@ const A={
   impMapGo(){const b=impMapBuild();if(!b)return;if(!b.ok)return toast('Indiquez au moins les colonnes E-mail, et Prénom + Nom (ou Nom et prénom).');
     impPreview('stu',parseStuImport(b.rows,{auto:b.auto}))},
   impStuTpl(){exportRows('modele-import-etudiants',[['Prénom','Nom','E-mail','Formation','Année','Mode','Date de naissance','Sexe'],['Camille','Durand','camille.durand@exemple.fr',S().formations[0]||'',ANNEES()[0]||'',MODES()[0]||'','15/03/2004','Femme']])},
+  impModTpl(){exportRows('modele-import-matieres',[['Matière','Coefficient','Formation','Année','Enseignant','Évaluation'],['Communication professionnelle','2',S().formations[0]||'',ANNEES()[0]||'','','Note'],['Savoir-être professionnel','1',S().formations[0]||'',ANNEES()[0]||'','','Compétences']])},
+  impModGo(){if(me().role!=='admin'||!ui.imp||ui.imp.kind!=='mod')return;let n=0;
+    ui.imp.rows.forEach(r=>{if(db.modules.some(m=>norm(m.nom)===norm(r.nom)&&(m.annee||'')===r.annee))return;db.modules.push({id:uid(),nom:r.nom,coef:r.coef,formateurId:r.fid,evalType:r.evalType,annee:r.annee,formations:r.formations});n++});
+    ui.imp=null;logAct('Matières importées',n+' matière(s)');save();closeModal();toast(n+' matière(s) créée(s)');render()},
   impNotesTpl(){exportRows('modele-import-notes',[['E-mail','Matière','Évaluation','Note','Barème','Date'],['camille.durand@exemple.fr',(db.modules[0]||{}).nom||'Matière','Contrôle 1','14,5','20','15/11/2026']])},
   async impStuGo(){if(!canManage(me(),'apprenant')||!ui.imp||ui.imp.kind!=='stu')return;const creds=[],fails=[];
     {const nv={};ui.imp.rows.forEach(r=>(r.nouv||[]).forEach(([k,v])=>{(nv[k]=nv[k]||new Set()).add(v)}));if(Object.keys(nv).length&&realAdmin(me())){const st=S();if(nv.formations)st.formations=[...st.formations,...nv.formations].filter((x,i,a)=>a.indexOf(x)===i);if(nv.annees)st.annees=[...ANNEES(),...nv.annees].filter((x,i,a)=>a.indexOf(x)===i);if(nv.modes)st.modes=[...MODES(),...nv.modes].filter((x,i,a)=>a.indexOf(x)===i);}}
@@ -4522,6 +4554,10 @@ document.addEventListener('change',e=>{
     const key=t.id==='sigFile'?'signature':t.id==='logoDocFile'?'logoDoc':'logo',mx=t.id==='sigFile'?400:t.id==='logoDocFile'?1200:300;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
       const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);S()[key]=c.toDataURL('image/png');if(key==='signature')logAct('Cachet et signature modifiés','');save();ui.msg=key==='logo'?'Logo enregistré.':key==='logoDoc'?'Logo des documents enregistré.':'Cachet enregistré.';render()};im.src=r.result};r.readAsDataURL(t.files[0]);return}
+  if(t.id==='impModFile'&&t.files[0]){const f=t.files[0];t.value='';if(me().role!=='admin')return;
+    if(/\.xls$/i.test(f.name))return openModal('<h2>Ancien format Excel</h2><p>Ce fichier est au format .xls (ancien). Ouvrez-le dans Excel puis faites <i>Fichier → Enregistrer sous → Classeur Excel (.xlsx)</i>, et choisissez le nouveau fichier.</p><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>');
+    if(/\.xlsx$/i.test(f.name)){readXlsx(f).then(r=>impModPreview(parseModImport(r))).catch(e=>{console.error(e);impModPreview({err:'Le fichier Excel n\'a pas pu être lu. Essayez de l\'enregistrer à nouveau au format .xlsx ou CSV UTF-8.'})});return}
+    const r0=new FileReader();r0.onload=()=>impModPreview(parseModImport(parseCSV(r0.result)));r0.readAsText(f,'utf-8');return}
   if((t.id==='impStuFile'||t.id==='impNotesFile')&&t.files[0]){const f=t.files[0],kind=t.id==='impStuFile'?'stu':'notes';t.value='';
     if(kind==='stu'){if(!canManage(me(),'apprenant'))return;
       if(/\.xls$/i.test(f.name))return openModal('<h2>Ancien format Excel</h2><p>Ce fichier est au format .xls (ancien). Ouvrez-le dans Excel puis faites <i>Fichier → Enregistrer sous → Classeur Excel (.xlsx)</i>, et choisissez le nouveau fichier.</p><p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>');
