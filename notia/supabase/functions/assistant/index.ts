@@ -23,6 +23,7 @@ Rôles : Étudiant, Enseignant, Direction, RH, Service commercial, Autre personn
 - Emploi du temps : menu « Emploi du temps ». Présence : l'enseignant ouvre un appel, l'étudiant signe (émargement) depuis l'application.
 - Matières évaluées par compétences : pas de note chiffrée mais un niveau (« Notion maîtrisée », « Notion partiellement maîtrisée », « Notion non maîtrisée ») ; ces matières ne comptent pas dans la moyenne générale.
 - Mes réalisations : l'étudiant dépose ses travaux (photos ou PDF) avec un titre et la matière ; l'enseignant de la matière et la Direction les voient et peuvent laisser un commentaire.
+- Signer sa présence : l'enseignant lance la signature et affiche un code à 4 chiffres (avec un QR code) qui change toutes les 30 secondes ; l'étudiant saisit le code ou scanne le QR code, puis signe avec le doigt. Sa position est comparée à celle de l'école : une signature faite loin de l'école est marquée « à vérifier » pour l'enseignant, qui peut la confirmer ou la retirer.
 - Cours et documents de l'école : menus « Cours » et « Documents ». Messagerie : écrire à la Direction ou à ses enseignants.
 - Profil : photo, mot de passe, notifications. Installer l'application : « Ajouter à l'écran d'accueil » (iPhone : depuis Safari, iOS 16.4 minimum pour les notifications).
 - Vérifier un document : scanner le QR code du PDF ; la page publique de vérification indique s'il est authentique et affiche les chiffres officiels. Un document modifié peut être contrôlé en déposant le PDF ou une photo sur cette page.
