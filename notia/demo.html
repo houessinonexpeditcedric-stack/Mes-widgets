@@ -2867,6 +2867,17 @@ async function presClose(a){
 /* Contrôle des signatures : code qui change toutes les 30 s, position du téléphone, appareil */
 const demoCode=(sec,slot)=>{let h=2166136261;const t=sec+':'+slot;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return String((h>>>0)%10000).padStart(4,'0')};
 const presSlot=()=>Math.floor(Date.now()/30000);
+const demoH=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+/* Vérifie le code saisi : seul le code affiché est accepté ; renvoie un laissez-passer de 3 minutes pour dessiner sa signature */
+async function presCodeCheck(a,code){
+  if(SB){try{return String(await rpc('check_presence_code',{p_appel:a.id,p_code:code}))}catch(e){const m=e.msg||e.message||'';if(e.status===404||/Could not find the function|PGRST202/i.test(m))return 'ancien-serveur';throw e}}
+  const u=me(),m=byId(db.modules,a.module_id);
+  if(a.ferme_at||new Date(a.expire_at)<=new Date())throw mkErr('La signature est fermée');
+  if(u.role!=='apprenant'||!m||!applies(m,u))throw mkErr('Action non autorisée');
+  const sl=presSlot(),sec=a.secret;
+  if(!sec||!/^\d{4}$/.test(code)||!(demoCode(sec,sl)===code||(Date.now()%30000<3000&&demoCode(sec,sl-1)===code)))throw mkErr("Code incorrect ou expiré : regardez le code affiché par l'enseignant");
+  const ex=Math.floor(Date.now()/1000)+180;return ex+'.'+demoH(sec+':'+u.id+':'+ex+':'+a.id)
+}
 function presCodeNow(a){if(!a.secret){a.secret=uid()+uid();save()}return demoCode(a.secret,presSlot())}
 const devId=()=>{try{let d=localStorage.getItem('notia_dev');if(!d){d=uid()+uid()+uid();localStorage.setItem('notia_dev',d)}return d}catch(e){return ''}};
 const geoGet=()=>new Promise(r=>{if(!navigator.geolocation)return r(null);navigator.geolocation.getCurrentPosition(p=>r({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),()=>r(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000})});
@@ -2880,7 +2891,7 @@ async function presSign(a,sig){
   const code=((ui.pcodeIn||{})[a.id])||'';
   if(SB){
     let g=null;if(me().role==='apprenant'&&geoOn())g=await geoGet();
-    const nw={p_appel:a.id,p_sig:sig||null,p_code:code||null,p_lat:g?g.lat:null,p_lng:g?g.lng:null,p_acc:g?g.acc:null,p_dev:devId()};
+    const nw={p_appel:a.id,p_sig:sig||null,p_ticket:code||null,p_lat:g?g.lat:null,p_lng:g?g.lng:null,p_acc:g?g.acc:null,p_dev:devId()};
     try{await rpc('sign_presence',nw)}
     catch(e){const m=e.msg||e.message||'';
       if(e.status===404||/Could not find the function|PGRST202/i.test(m)){try{await rpc('sign_presence',{p_appel:a.id,p_sig:sig||null})}catch(e2){if(sig&&(e2.status===404||e2.status===400||/Could not find|function|p_sig/i.test(e2.msg||e2.message||'')))await rpc('sign_presence',{p_appel:a.id});else throw e2}}
@@ -2893,7 +2904,7 @@ async function presSign(a,sig){
   else throw mkErr('Action non autorisée');
   let ctl='na',dist=null;
   if(u.role==='apprenant'){
-    const sl=presSlot(),okc=a.secret&&/^\d{4}$/.test(code)&&[0,1,2].some(k=>demoCode(a.secret,sl-k)===code);
+    const tk=code.split('.'),okc=a.secret&&tk.length===2&&+tk[0]>=Math.floor(Date.now()/1000)&&tk[1]===demoH(a.secret+':'+u.id+':'+tk[0]+':'+a.id);
     if(!okc){if(ui.pcodeIn)delete ui.pcodeIn[a.id];throw mkErr("Code incorrect ou expiré : regardez le code affiché par l'enseignant")}
     if(geoOn()){const g=await geoGet();if(!g)ctl='sans_position';else{dist=geoDist(parseFloat(S().geo_lat),parseFloat(S().geo_lng),g.lat,g.lng);ctl=dist<=(parseFloat(S().geo_rayon)||300)+Math.min(g.acc||0,150)?'ok':'loin'}}}
   if(ui.pcodeIn)delete ui.pcodeIn[a.id];
@@ -2941,7 +2952,9 @@ async function pendSign(){
   const a=(db.appels||[]).find(x=>x.id===m[1]);
   if(!a||!appelOpen(a))return toast('La signature est fermée ou introuvable.');
   if(emOf(a,u.id))return toast('Vous avez déjà signé votre présence.');
-  ui.pcodeIn=ui.pcodeIn||{};ui.pcodeIn[a.id]=m[2];go(routeFor(u,'presence'));setTimeout(()=>sigOpen(a),500);
+  go(routeFor(u,'presence'));
+  try{const tk=await presCodeCheck(a,m[2]);ui.pcodeIn=ui.pcodeIn||{};ui.pcodeIn[a.id]=tk;setTimeout(()=>sigOpen(a),500)}
+  catch(e){setTimeout(()=>codeOpen(a,'Le code du QR code a expiré : saisissez le code affiché par l\'enseignant.'),500)}
 }
 function codeOpen(a,msg){
   openModal(`<h2>🔢 Code de séance</h2><p class="muted">Saisissez le code à 4 chiffres affiché par l'enseignant. Vous pouvez aussi scanner son QR code avec l'appareil photo de votre téléphone.</p>${msg?`<div class="err">${esc(msg)}</div>`:''}<input id="pcin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000" style="font-size:2rem;text-align:center;letter-spacing:.5em;max-width:12rem"><p class="actions"><button class="btn" data-act="pcGo" data-id="${esc(a.id)}">Continuer</button><button type="button" class="btn sec" data-act="close">Annuler</button></p>`);
@@ -4232,9 +4245,10 @@ const A={
   async presClose(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;ui.err=ui.msg='';
     try{await presClose(a);ui.msg='Signature clôturée.'}catch(e){ui.err=e.msg||e.message||'Impossible de clôturer.'}render()},
   presSign(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;ui.err=ui.msg='';
-    if(me().role==='apprenant'&&!((ui.pcodeIn||{})[a.id]))return codeOpen(a);sigOpen(a)},
-  pcGo(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id),c=(($('#pcin')||{}).value||'').replace(/\D/g,'');if(!a)return;
-    if(c.length!==4)return toast('Saisissez les 4 chiffres du code.');ui.pcodeIn=ui.pcodeIn||{};ui.pcodeIn[a.id]=c;closeModal();sigOpen(a)},
+    if(me().role==='apprenant'){if(ui.pcodeIn)delete ui.pcodeIn[a.id];return codeOpen(a)}sigOpen(a)},
+  async pcGo(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id),c=(($('#pcin')||{}).value||'').replace(/\D/g,'');if(!a)return;
+    if(c.length!==4)return toast('Saisissez les 4 chiffres du code.');
+    t.disabled=true;try{const tk=await presCodeCheck(a,c);ui.pcodeIn=ui.pcodeIn||{};ui.pcodeIn[a.id]=tk;closeModal();sigOpen(a)}catch(e){codeOpen(a,e.msg||e.message||'Code incorrect ou expiré.')}},
   presBig(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;openModal(`<h2>Code de séance</h2><p class="muted">Projetez cet écran : les étudiants saisissent le code ou scannent le QR code avec leur téléphone.</p>${pcodePanel(a,true)}<p class="actions"><button class="btn sec" data-act="close">Fermer</button></p>`);$('#mbox').style.maxWidth='760px'},
   async presRev(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(!a)return;const okk=t.dataset.ok==='1';
     if(!okk&&!await ask('Retirer cette signature ? L\'étudiant sera compté absent (vous pourrez le marquer présent ensuite).'))return;

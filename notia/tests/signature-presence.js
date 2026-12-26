@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');const path=require('path');
 const U='file://'+path.resolve(__dirname,'../demo.html');let F=0;const ok=(n,c)=>{console.log((c?'OK   ':'FAIL ')+n);if(!c)F++};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-const enterCode=async()=>{if(await p.locator('#pcin').count()){const id=await p.getAttribute('[data-act=pcGo]','data-id');const c=await p.evaluate(i=>presCodeNow(db.appels.find(a=>a.id===i)),id);await p.fill('#pcin',c);await p.click('[data-act=pcGo]');await p.waitForTimeout(300)}};
+const enterCode=async()=>{if(await p.locator('#pcin').count()){const id=await p.getAttribute('[data-act=pcGo]','data-id');const c=await p.evaluate(i=>presCodeNow(db.appels.find(a=>a.id===i)),id);await p.fill('#pcin',c);await p.click('[data-act=pcGo]');await p.waitForTimeout(500)}};
 const login=async em=>{await p.evaluate(()=>{localStorage.removeItem('notia_demo_session')});await p.goto(U+'#connexion');await p.waitForTimeout(400);await p.click(`[data-e="${em}"]`);await p.waitForTimeout(600)};
 await p.goto(U);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(800);
 /* lancer un appel sur une séance du jour pour Awa */

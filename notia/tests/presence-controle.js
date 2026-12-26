@@ -43,15 +43,32 @@ await p.evaluate(()=>go('app-presence'));await p.waitForTimeout(400);
 await p.click('[data-act=presSign]');await p.waitForTimeout(300);
 ok('étudiant : demande du code',await p.locator('#pcin').count()===1);
 const good=await rightCode(),bad=String((+good+1)%10000).padStart(4,'0');
-await p.fill('#pcin',bad);await p.click('[data-act=pcGo]');await p.waitForTimeout(300);await draw();
-let t=await p.innerText('.page');
-ok('mauvais code refusé',/Code incorrect/.test(t)&&!/Présence signée à/.test(t));
+await p.fill('#pcin',bad);await p.click('[data-act=pcGo]');await p.waitForTimeout(400);
+let t=await p.innerText('#modal');
+ok('mauvais code refusé dès la saisie',/Code incorrect/.test(t)&&await p.locator('#sigcv').count()===0&&await p.locator('#pcin').count()===1);
+const chk=await p.evaluate(async()=>{const a=db.appels.find(a=>appelOpen(a));const old=presCodeNow(a),real=Date.now;
+  Date.now=()=>real()+(30000-(real()%30000))+15000;let r1='ok';try{await presCodeCheck(a,old)}catch(e){r1=e.msg||''}
+  const cur=presCodeNow(a);let r2='ok';try{await presCodeCheck(a,cur)}catch(e){r2=e.msg||''}Date.now=real;return{r1,r2,same:old===cur}});
+ok('ancien code périmé : refusé',/Code incorrect/.test(chk.r1)&&!chk.same);
+ok('nouveau code : accepté',chk.r2==='ok');
+await p.click('[data-act=close]');await p.waitForTimeout(300);
 await p.click('[data-act=presSign]');await p.waitForTimeout(300);
-await p.fill('#pcin',good);await p.click('[data-act=pcGo]');await p.waitForTimeout(300);await p.click('[data-act=presSignSaved]');await p.waitForTimeout(600);
+await p.fill('#pcin',await rightCode());await p.click('[data-act=pcGo]');await p.waitForTimeout(400);await draw();
 t=await p.innerText('.page');
 ok('bon code accepté',/Présence signée à/.test(t));
 const e1=await p.evaluate(()=>{const e=db.emarg.find(x=>x.user_id===me().id);return{ctl:e.ctl,dist:e.dist,dev:!!e.dev}});
 ok('position enregistrée : loin de l\'école',e1.ctl==='loin'&&e1.dist>100000&&e1.dev);
+
+/* Annuler puis re-signer : le code est redemandé */
+await p.evaluate(()=>{ui.pcodeIn={}});
+await login('awa@exemple.fr');await p.evaluate(()=>go('app-presence'));await p.waitForTimeout(300);
+await p.evaluate(()=>{const e=db.emarg.find(x=>x.user_id===me().id);db.emarg=db.emarg.filter(x=>x!==e);window.__e=e;render()});await p.waitForTimeout(400);
+await p.click('[data-act=presSign]');await p.waitForTimeout(250);await p.fill('#pcin',await rightCode());await p.click('[data-act=pcGo]');await p.waitForTimeout(450);
+await p.click('[data-act=close]');await p.waitForTimeout(250);
+await p.click('[data-act=presSign]');await p.waitForTimeout(300);
+ok('après « Annuler », le code est redemandé',await p.locator('#pcin').count()===1);
+await p.click('[data-act=close]');
+await p.evaluate(()=>{db.emarg.push(window.__e);save()});
 
 /* Enseignante : liste à vérifier */
 await login('formateur@ecole.fr');
@@ -67,7 +84,7 @@ await ctx.setGeolocation({latitude:43.6048,longitude:1.4443});
 await loginAs(info.second);
 await p.evaluate(()=>go('app-presence'));await p.waitForTimeout(400);
 await p.click('[data-act=presSign]');await p.waitForTimeout(300);
-await p.fill('#pcin',await rightCode());await p.click('[data-act=pcGo]');await p.waitForTimeout(300);await draw();
+await p.fill('#pcin',await rightCode());await p.click('[data-act=pcGo]');await p.waitForTimeout(450);await draw();
 const e2=await p.evaluate(()=>db.emarg.find(x=>x.user_id===me().id));
 ok('près de l\'école : position correcte',e2&&e2.ctl==='ok');
 await login('formateur@ecole.fr');

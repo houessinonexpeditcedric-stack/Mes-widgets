@@ -3,6 +3,7 @@
 -- À exécuter UNE FOIS dans Supabase > SQL Editor (après presence.sql, presence-signature.sql et presence-retard.sql). Sans danger si relancé.
 --  1) L'enseignant (ou la Direction) affiche un code à 4 chiffres, qui change toutes les 30 secondes (et son QR code).
 --     L'étudiant doit le saisir (ou scanner le QR code) pour signer : il faut donc voir l'écran de la classe.
+--     Seul le code affiché est accepté (un code périmé est refusé) ; une fois le code validé, l'étudiant a 3 minutes pour dessiner sa signature.
 --  2) Au moment de signer, la position du téléphone est comparée à celle de l'école (Paramètres > « Position de l'école »).
 --     Un téléphone éloigné, ou sans position, n'est pas refusé : la signature est marquée « à vérifier ».
 --  3) Un même téléphone qui signe pour deux étudiants est repéré. L'enseignant confirme ou retire les signatures douteuses.
@@ -44,11 +45,32 @@ begin
 end $$;
 
 drop function if exists public.sign_presence(text, text);
-create or replace function public.sign_presence(p_appel text, p_sig text default null, p_code text default null,
+drop function if exists public.sign_presence(text, text, text, double precision, double precision, double precision, text);
+
+-- L'étudiant saisit (ou scanne) le code : seul le code AFFICHÉ est accepté (3 secondes de marge pour la connexion).
+-- Le serveur lui remet un laissez-passer valable 3 minutes : le temps de dessiner sa signature, sans que l'ancien code serve de nouveau.
+create or replace function public.check_presence_code(p_appel text, p_code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare a record; sec text; ep numeric := extract(epoch from now()); slot bigint := floor(extract(epoch from now()) / 30)::bigint; ex bigint := extract(epoch from now())::bigint + 180;
+begin
+  select * into a from public.appels where id = p_appel;
+  if not found then raise exception 'Demande introuvable'; end if;
+  if a.ferme_at is not null or a.expire_at <= now() then raise exception 'La signature est fermée'; end if;
+  if public.my_role() is distinct from 'apprenant' then raise exception 'Action non autorisée'; end if;
+  if not public.module_applies(a.module_id) then raise exception 'Ce cours ne vous concerne pas'; end if;
+  select secret into sec from public.appel_secrets where appel_id = p_appel;
+  if sec is null or p_code is null or p_code !~ '^[0-9]{4}$'
+     or not (p_code = public.presence_code(sec, slot) or ((ep::bigint % 30) < 3 and p_code = public.presence_code(sec, slot - 1))) then
+    raise exception 'Code incorrect ou expiré : regardez le code affiché par l''enseignant';
+  end if;
+  return ex::text || '.' || md5(sec || ':' || auth.uid()::text || ':' || ex::text || ':' || p_appel);
+end $$;
+
+create or replace function public.sign_presence(p_appel text, p_sig text default null, p_ticket text default null,
   p_lat double precision default null, p_lng double precision default null, p_acc double precision default null, p_dev text default null) returns void
 language plpgsql security definer set search_path = public as $$
 declare a record; me_role text := public.my_role(); nm text; s text := null; late int := 0; mins int;
-        sec text; slot bigint := floor(extract(epoch from now()) / 30)::bigint;
+        sec text; tex text;
         lat0 double precision; lng0 double precision; ray double precision := 300; d int := null; c text := 'na'; dv text := null;
 begin
   select * into a from public.appels where id = p_appel;
@@ -56,10 +78,11 @@ begin
   if a.ferme_at is not null or a.expire_at <= now() then raise exception 'La signature est fermée'; end if;
   if me_role = 'apprenant' then
     if not public.module_applies(a.module_id) then raise exception 'Ce cours ne vous concerne pas'; end if;
-    -- 1) code du moment (les 2 codes précédents restent acceptés : le temps de dessiner sa signature, 60 à 90 secondes au total)
+    -- 1) laissez-passer obtenu en saisissant le bon code (valable 3 minutes)
     select secret into sec from public.appel_secrets where appel_id = p_appel;
-    if sec is null or p_code is null or p_code !~ '^[0-9]{4}$'
-       or p_code not in (public.presence_code(sec, slot), public.presence_code(sec, slot - 1), public.presence_code(sec, slot - 2)) then
+    tex := split_part(coalesce(p_ticket, ''), '.', 1);
+    if sec is null or tex !~ '^[0-9]{1,12}$' or tex::bigint < extract(epoch from now())::bigint
+       or split_part(p_ticket, '.', 2) <> md5(sec || ':' || auth.uid()::text || ':' || tex || ':' || p_appel) then
       raise exception 'Code incorrect ou expiré : regardez le code affiché par l''enseignant';
     end if;
     -- 2) position du téléphone
@@ -103,9 +126,9 @@ begin
   end if;
 end $$;
 
-revoke all on function public.presence_code(text, bigint), public.get_presence_code(text),
+revoke all on function public.presence_code(text, bigint), public.get_presence_code(text), public.check_presence_code(text, text),
   public.sign_presence(text, text, text, double precision, double precision, double precision, text),
   public.review_presence(text, uuid, boolean) from public, anon;
-grant execute on function public.get_presence_code(text),
+grant execute on function public.get_presence_code(text), public.check_presence_code(text, text),
   public.sign_presence(text, text, text, double precision, double precision, double precision, text),
   public.review_presence(text, uuid, boolean) to authenticated;
