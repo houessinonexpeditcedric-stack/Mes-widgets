@@ -17,15 +17,17 @@ const rest = (p: string, init?: RequestInit) => fetch(BASE + "/rest/v1/" + p, { 
 const GUIDE = `GUIDE D'UTILISATION DE L'APPLICATION (Campus de l'école)
 Rôles : Étudiant, Enseignant, Direction, RH, Service commercial, Autre personnel. Une personne du personnel peut recevoir des « droits étendus » de la Direction.
 ÉTUDIANT
-- Notes : menu « Notes » ; seules les notes publiées par les enseignants sont visibles, avec la moyenne par module et générale.
+- Notes : menu « Notes » ; seules les notes publiées par les enseignants sont visibles, avec la moyenne par matière et générale.
 - Relevé de notes officiel : disponible dans « Mes documents officiels » après validation par la Direction ; PDF avec numéro et QR code.
 - Attestation d'inscription / de scolarité : émise par l'administration (Direction, RH ou commercial) ; elle apparaît ensuite dans « Mes documents officiels ». En cas de besoin, écrire via la Messagerie.
 - Emploi du temps : menu « Emploi du temps ». Présence : l'enseignant ouvre un appel, l'étudiant signe (émargement) depuis l'application.
+- Matières évaluées par compétences : pas de note chiffrée mais un niveau (« Notion maîtrisée », « Notion partiellement maîtrisée », « Notion non maîtrisée ») ; ces matières ne comptent pas dans la moyenne générale.
+- Mes réalisations : l'étudiant dépose ses travaux (photos ou PDF) avec un titre et la matière ; l'enseignant de la matière et la Direction les voient et peuvent laisser un commentaire.
 - Cours et documents de l'école : menus « Cours » et « Documents ». Messagerie : écrire à la Direction ou à ses enseignants.
 - Profil : photo, mot de passe, notifications. Installer l'application : « Ajouter à l'écran d'accueil » (iPhone : depuis Safari, iOS 16.4 minimum pour les notifications).
 - Vérifier un document : scanner le QR code du PDF ; la page publique de vérification indique s'il est authentique et affiche les chiffres officiels. Un document modifié peut être contrôlé en déposant le PDF ou une photo sur cette page.
-ENSEIGNANT : saisie des notes de ses modules (publier les notes pour que les étudiants les voient), appréciations par module et appréciation générale, appel/émargement, cours, messagerie.
-DIRECTION : utilisateurs et droits, modules, notes, validation des relevés, années scolaires (clôture), paramètres de l'école, cachet et signature, documents officiels émis, page « Tous les dossiers » (filtres par classe, année, mode, sexe, documents manquants), conventions de stage et d'alternance, historique.
+ENSEIGNANT : réalisations des étudiants de ses matières (voir et commenter), saisie des notes de ses matières (publier les notes pour que les étudiants les voient), appréciations par matière et appréciation générale, appel/émargement, cours, messagerie.
+DIRECTION : utilisateurs et droits, matières, notes, validation des relevés, années scolaires (clôture), paramètres de l'école, cachet et signature, documents officiels émis, page « Tous les dossiers » (filtres par classe, année, mode, sexe, documents manquants), conventions de stage et d'alternance, historique.
 RH / COMMERCIAL / AUTRE : attestations d'inscription, annuaire, documents, dossiers étudiants (commercial), conventions si le droit leur est accordé.
 CONVENTIONS : depuis le dossier d'un étudiant ou la page « Tous les dossiers » > « Générer » ; on peut reprendre une entreprise déjà utilisée ; un aperçu est possible avant de générer.
 Les documents ont le nom de l'école en filigrane. Les modèles vierges et exemples remplis sont dans « Modèles et exemples de documents ».`;
