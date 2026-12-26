@@ -1,0 +1,209 @@
+[
+ {
+  "n": "01",
+  "title": "Affiche d'événement",
+  "cat": "Affiches et flyers",
+  "desc": "Concert, soirée, conférence, culte : une affiche qui se voit de loin.",
+  "price": "10 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "02",
+  "title": "Flyer promotionnel",
+  "cat": "Affiches et flyers",
+  "desc": "Promo, ouverture de boutique, soldes : un flyer clair qui fait vendre.",
+  "price": "10 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "03",
+  "title": "Affiche de formation",
+  "cat": "Affiches et flyers",
+  "desc": "Cours ou atelier, avec programme, dates et contacts.",
+  "price": "10 $",
+  "delay": "24 h",
+  "client": true
+ },
+ {
+  "n": "04",
+  "title": "Flyer mode et couture",
+  "cat": "Affiches et flyers",
+  "desc": "Vos créations, vos tenues et votre atelier mis en valeur.",
+  "price": "10 $",
+  "delay": "24 h",
+  "client": true
+ },
+ {
+  "n": "05",
+  "title": "Invitation et faire-part",
+  "cat": "Affiches et flyers",
+  "desc": "Mariage, anniversaire, baptême : à partager ou à imprimer.",
+  "price": "10 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "06",
+  "title": "Post Instagram ou Facebook",
+  "cat": "Réseaux sociaux",
+  "desc": "Un visuel carré ou portrait aux couleurs de votre marque.",
+  "price": "5 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "07",
+  "title": "Pack 3 visuels réseaux sociaux",
+  "cat": "Réseaux sociaux",
+  "desc": "Une série cohérente pour une semaine de publications.",
+  "price": "25 $",
+  "delay": "48 h",
+  "client": false
+ },
+ {
+  "n": "08",
+  "title": "Statut et story WhatsApp",
+  "cat": "Réseaux sociaux",
+  "desc": "Format vertical pour vos statuts et vos stories.",
+  "price": "5 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "09",
+  "title": "Bannière de page",
+  "cat": "Réseaux sociaux",
+  "desc": "Couverture Facebook, LinkedIn ou YouTube à vos couleurs.",
+  "price": "5 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "10",
+  "title": "Logo simple",
+  "cat": "Identité visuelle",
+  "desc": "Deux propositions, puis le logo final en haute définition.",
+  "price": "35 $",
+  "delay": "3 jours",
+  "client": false
+ },
+ {
+  "n": "11",
+  "title": "Carte de visite recto-verso",
+  "cat": "Identité visuelle",
+  "desc": "Prête à imprimer, avec QR code vers votre site ou vos réseaux.",
+  "price": "13 $",
+  "delay": "48 h",
+  "client": false
+ },
+ {
+  "n": "12",
+  "title": "Kit identité : logo et carte",
+  "cat": "Identité visuelle",
+  "desc": "Logo et carte de visite assortis pour lancer votre activité.",
+  "price": "48 $",
+  "delay": "4 jours",
+  "client": false
+ },
+ {
+  "n": "13",
+  "title": "Menu de restaurant",
+  "cat": "Print et mise en page",
+  "desc": "Lisible et appétissant, en version imprimée ou numérique.",
+  "price": "15 $",
+  "delay": "48 h",
+  "client": false
+ },
+ {
+  "n": "14",
+  "title": "Dépliant 3 volets",
+  "cat": "Print et mise en page",
+  "desc": "Présentation complète de votre activité, prête à imprimer.",
+  "price": "30 $",
+  "delay": "3 jours",
+  "client": false
+ },
+ {
+  "n": "15",
+  "title": "Liste de prix de boutique",
+  "cat": "Print et mise en page",
+  "desc": "Vos produits et vos prix, présentés proprement.",
+  "price": "15 $",
+  "delay": "48 h",
+  "client": false
+ },
+ {
+  "n": "16",
+  "title": "Détourage de produit",
+  "cat": "Retouche et IA",
+  "desc": "Fond blanc ou transparent pour la vente en ligne. Prix par photo.",
+  "price": "3 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "17",
+  "title": "Retouche de portrait",
+  "cat": "Retouche et IA",
+  "desc": "Lumière, couleurs, peau, recadrage. Prix par photo.",
+  "price": "3 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "18",
+  "title": "Retouche photo avant / après",
+  "cat": "Retouche et IA",
+  "desc": "Peau, lumière, fond : un portrait net et naturel, sans effet artificiel.",
+  "price": "10 $",
+  "delay": "48 h",
+  "client": true
+ },
+ {
+  "n": "19",
+  "title": "Montage photo publicitaire",
+  "cat": "Retouche et IA",
+  "desc": "Votre produit mis en scène dans un décor attractif.",
+  "price": "10 $",
+  "delay": "48 h",
+  "client": false
+ },
+ {
+  "n": "20",
+  "title": "Mise en page de CV",
+  "cat": "Secrétariat",
+  "desc": "Un CV moderne et lisible, en Word et en PDF. Version pro avec motifs en option.",
+  "price": "11 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "21",
+  "title": "Mise en forme de document",
+  "cat": "Secrétariat",
+  "desc": "Rapport, courrier, tableau Excel : propre et professionnel.",
+  "price": "11 $",
+  "delay": "24 h",
+  "client": false
+ },
+ {
+  "n": "22",
+  "title": "Saisie de données",
+  "cat": "Secrétariat",
+  "desc": "Saisie rapide et vérifiée dans Excel. Prix par 100 lignes.",
+  "price": "10 $",
+  "delay": "48 h",
+  "client": false
+ },
+ {
+  "n": "23",
+  "title": "Assistance virtuelle",
+  "cat": "Secrétariat",
+  "desc": "Gestion d'e-mails, d'agenda et de documents. Prix par heure.",
+  "price": "12 $",
+  "delay": "Selon besoin",
+  "client": false
+ }
+]

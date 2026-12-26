@@ -1,0 +1,107 @@
+Dossier Supabase (jamais publié sur Cloudflare). Le site est dans le dossier helorya-site.
+MISE EN LIGNE AUTOMATIQUE : voir la section « Cloudflare relié à GitHub » plus bas.
+
+HELORYA SERVICES — SITE WEB
+===========================
+
+CE QUE CONTIENT LE DOSSIER
+- index.html, catalogue.html, tarifs.html, comment-ca-marche.html, a-propos.html, outils.html, contact.html
+- mentions-legales.html, confidentialite.html (modèles à faire relire avant la mise en ligne)
+- admin.html : l'espace de Gaëlle
+- js/config.js : TOUS les réglages (Supabase, e-mail admin)
+- helorya-supabase/supabase-setup.sql : à lancer une fois dans Supabase
+- catalogue/ : les images des réalisations
+- sitemap.xml, robots.txt, assets/ (logo, favicon, image de partage)
+
+ÉTAPE 1 — CONFIGURER SUPABASE (gratuit)
+1. Créez un compte sur supabase.com puis un projet (choisissez une région Europe).
+2. Menu « SQL Editor » > New query. Ouvrez helorya-supabase/supabase-setup.sql, vérifiez que l'e-mail de Gaëlle est le bon
+   (ligne « select coalesce(auth.jwt() ->> 'email' ... »), collez tout, cliquez « Run ».
+3. Menu « Authentication » > « Providers » > Email : laissez « Confirm email » activé.
+4. Menu « Authentication » > « URL Configuration » : mettez https://heloryaservices.com comme « Site URL »
+   et ajoutez-la aussi dans « Redirect URLs ».
+5. Menu « Project Settings » > « API » : copiez « Project URL » et la clé « anon public ».
+   NE COPIEZ JAMAIS la clé « service_role » dans le site.
+6. Ouvrez js/config.js et remplacez SUPABASE_URL et SUPABASE_ANON_KEY. Vérifiez l'e-mail admin.
+7. Créez le compte de Gaëlle : ouvrez le site, « Mon compte » > « Créer un compte » avec l'e-mail administrateur,
+   confirmez l'e-mail. Ensuite, admin.html s'ouvre avec ce compte.
+
+ÉTAPE 2 — METTRE EN LIGNE SUR CLOUDFLARE PAGES
+1. Créez un compte sur cloudflare.com. Menu « Workers & Pages » > « Create » > « Pages » > « Upload assets ».
+2. Nommez le projet, glissez-y le contenu du dossier (pas le dossier lui-même), puis « Deploy ».
+3. Dans le projet : « Custom domains » > ajoutez heloryaservices.com.
+4. Pour helorya.com : ajoutez-le dans Cloudflare puis créez une « Redirect Rule » (301) vers https://heloryaservices.com.
+5. À chaque modification, renvoyez les fichiers (« Create deployment »).
+
+ÉTAPE 3 — AJOUTER LES IMAGES
+- Catalogue : déposez 01.jpg à 23.jpg dans catalogue/ (voir catalogue/LISEZMOI.txt). Format conseillé : 1200 x 900 px, moins de 300 Ko.
+- Photo de Gaëlle : assets/gaelle.jpg
+- Avis clients : dans index.html, section « Ils m'ont fait confiance », remplacez le texte par un bloc
+  <blockquote class="review"><p>« avis »</p><cite>Prénom, activité</cite></blockquote> (avec l'accord du client).
+
+À COMPLÉTER
+- RCCM et IFU dans mentions-legales.html ; durée de conservation dans confidentialite.html.
+- Lien Freelancer (contact.html, « freelancer-link »).
+- QUOTE_URL dans js/config.js : adresse de la page de devis HELORYA, utilisée par le bouton « Faire le devis ».
+- L'e-mail de contact est jasminelawson489@gmail.com : vérifiez que c'est bien le bon.
+
+SÉCURITÉ
+- Chaque client ne voit que ses réservations et ses fichiers (règles RLS dans le script SQL).
+- Les fichiers sont privés ; le téléchargement se fait par lien signé valable 1 heure.
+- TEST À FAIRE APRÈS LA MISE EN LIGNE : créez 2 faux comptes clients (A et B), faites une réservation avec A,
+  puis connectez-vous avec B : la liste de B doit rester vide et les fichiers de A inaccessibles.
+
+TOUT SE PASSE SUR LE SITE (pas de WhatsApp)
+- Pour réserver, le client doit avoir un compte. Les échanges (devis, questions, « Lu et approuvé »)
+  se font sous chaque réservation, dans « Mon compte » ; Gaëlle répond depuis admin.html.
+- Le site n'envoie pas de notification : le client doit ouvrir son compte pour voir une réponse ou sa création.
+  (Une notification par e-mail est possible plus tard avec une fonction Supabase.)
+- Si le script SQL avait déjà été lancé : relancez-le en entier, il est fait pour pouvoir être relancé.
+
+NOTIFICATIONS PAR E-MAIL (à faire une fois)
+Qui reçoit quoi : Gaëlle est prévenue d'une nouvelle réservation, d'un message client ou d'un message du formulaire
+de contact. Le client reçoit : réservation reçue, devis prêt, projet en cours, création prête, annulation,
+et chaque nouveau message de Gaëlle.
+1. Créez un compte sur resend.com (gratuit : 100 e-mails par jour). Menu « Domains » : ajoutez heloryaservices.com et
+   copiez les enregistrements DNS demandés dans Cloudflare (DNS). Sans domaine vérifié, Resend n'envoie qu'à
+   l'adresse de votre propre compte : les clients ne recevraient rien.
+2. Resend > « API Keys » > créez une clé (permission « Sending access ») et gardez-la.
+3. Supabase > « Edge Functions » > « Deploy a new function » > « Via Editor » : nom exact « notify ». Collez le
+   contenu de helorya-supabase/functions/notify/index.ts, puis « Deploy ». Dans les réglages de la fonction, DÉSACTIVEZ « Verify JWT ».
+4. Supabase > « Edge Functions » > « Secrets » : ajoutez
+   RESEND_API_KEY = la clé Resend
+   NOTIFY_SECRET = un long mot de passe de votre choix
+   ADMIN_EMAIL = l'e-mail de Gaëlle
+   FROM_EMAIL = HELORYA SERVICES <notifications@heloryaservices.com>   (adresse du domaine vérifié)
+   SITE_URL = https://heloryaservices.com
+5. Ouvrez supabase-notifications.sql, remplacez CHANGEZ-MOI par le même mot de passe que NOTIFY_SECRET, puis
+   lancez-le dans SQL Editor.
+6. Test : faites une réservation avec un faux compte ; Gaëlle et le faux compte doivent recevoir un e-mail.
+   En cas de souci : Supabase > Edge Functions > notify > « Logs ».
+Ne mettez ces fichiers .sql / .ts que dans Supabase : ils ne servent pas à publier le site (ne les déposez pas sur Cloudflare).
+
+CODES DE RÉDUCTION
+- Le code BIENVENUE10 (−10 %, tous les services) est créé par le script SQL. Modifiez-le ou ajoutez-en dans admin.html,
+  « Codes de réduction » : nom, pourcentage, service concerné (laisser « Tous les services » pour tout), date de fin.
+- Le client saisit le code à la réservation (bouton « Appliquer » : il voit tout de suite si le code est valable). Le serveur
+  enregistre le pourcentage ; Gaëlle le voit sur la réservation et le retrouve en lien « Faire le devis ».
+- Parrainage : un nouveau client qui saisit le code d'un autre client a −10 % sur sa première réservation.
+  (Pour changer ce 10 %, modifiez « 'percent',10 » dans la fonction resolve_code du script SQL.)
+- La réduction n'est pas déduite automatiquement du prix du devis : elle s'affiche, c'est Gaëlle qui l'applique.
+
+LIMITES CONNUES
+- Les modèles de réduction se gèrent dans admin.html mais ne sont pas calculés automatiquement :
+  Gaëlle applique la réduction dans le devis.
+- Les fichiers d'une réservation s'ajoutent seulement dans l'heure qui suit son envoi.
+
+CLOUDFLARE RELIÉ À GITHUB (recommandé : plus besoin de redéposer des fichiers)
+1. Cloudflare > Workers & Pages > Create > Pages > « Connect to Git » > choisissez le dépôt « Mes-widgets ».
+2. Réglages de build : « Framework preset » = None ; « Build command » = (vide) ; « Build output directory » = helorya-site.
+3. « Production branch » = la branche où je travaille (claude/practical-goodall-b4n9i8), ou « main » après fusion.
+4. Chaque modification poussée sur cette branche crée une nouvelle version du site, en ligne en 1 minute.
+   Cloudflare garde l'historique : onglet « Deployments » > « Rollback » pour revenir à une version précédente.
+
+AVIS DES CLIENTS
+- Sur l'accueil, le bouton « Laisser un avis » ouvre un formulaire (nom, note de 1 à 5, commentaire). Il faut un compte, et un seul avis par compte.
+- Un avis n'est PAS visible tout de suite : Gaëlle le valide dans admin.html, section « Avis des clients » (Publier, Masquer ou Supprimer).
+- Après avoir mis à jour le script SQL (supabase-setup.sql), relancez aussi supabase-notifications.sql et republiez la fonction « notify » pour recevoir un e-mail à chaque nouvel avis.
