@@ -268,12 +268,48 @@
       var mk = $("#mk", mb); if (mk) mk.addEventListener("click", function () { accountView(); });
     });
   }
+  /* ---------- devis sans compte : la demande arrive dans « Messages reçus » (admin) ---------- */
+  function quoteForm(service, price) {
+    return '<form class="quote-form" novalidate><label>Nom et prénom<input name="name" required maxlength="80" autocomplete="name"></label>' +
+      '<label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"></label>' +
+      '<label>Téléphone (facultatif)<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>' +
+      '<label>Type de projet<input name="service" maxlength="120" value="' + H.esc(service || "") + '" placeholder="Un modèle du catalogue, ou laissez vide pour un projet sur mesure"></label>' +
+      (price ? '<p class="muted">Prix de départ : ' + H.esc(price) + "</p>" : "") +
+      '<label>Décrivez votre projet<textarea name="description" rows="5" required minlength="10" maxlength="3000" placeholder="Pas besoin de choisir dans le catalogue : expliquez simplement ce que vous voulez (quoi, pour qui, textes à mettre, couleurs, exemples qui vous plaisent…)."></textarea></label>' +
+      '<label>Pour quand ?<input name="wanted" type="date" min="' + new Date().toISOString().slice(0, 10) + '"></label>' +
+      '<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">' +
+      '<button class="btn" type="submit">Envoyer ma demande</button><p class="form-msg" role="status"></p>' +
+      (H.user ? "" : '<p class="muted">Avec un compte, vous pouvez joindre des fichiers et suivre votre commande.</p><button class="dl" type="button" data-signin>J\'ai un compte : me connecter</button>') + "</form>";
+  }
+  function bindQuote(box, price, then) {
+    var f = $(".quote-form", box), m = $(".form-msg", f), btn = $("button[type=submit]", f);
+    var si = $("[data-signin]", f); if (si) si.addEventListener("click", function () { authView("login", then); });
+    f.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!f.checkValidity()) { f.reportValidity(); return; }
+      if (f.website.value) return;
+      btn.disabled = true; msg(m, "Envoi en cours…", true);
+      var v = function (n) { return f.elements[n].value.trim(); };
+      var body = ["DEMANDE DE DEVIS (sans compte)", "Projet : " + (v("service") || "Projet sur mesure"), price ? "Prix de départ : " + price : "", v("phone") ? "Téléphone : " + v("phone") : "", v("wanted") ? "Pour le : " + v("wanted") : "", "Langue du client : " + (document.documentElement.lang || "fr").toUpperCase(), "", v("description")].filter(function (x, i) { return x || i === 6; }).join("\n");
+      var r = await H.sb.from("messages").insert({ name: f.elements.name.value.trim(), email: v("email"), body: body });
+      if (r.error) { btn.disabled = false; return msg(m, "Envoi impossible. Réessayez dans un instant."); }
+      f.innerHTML = '<h3>Demande envoyée !</h3><p>HELORYA vous répond sous 24 h par e-mail avec votre devis.</p>';
+    });
+  }
+  function quoteView(service, price) {
+    if (!H.sb) return openModal(needSb());
+    openModal('<h3>Demander un devis</h3><p class="muted">Recevez votre devis gratuit sous 24 h, sans créer de compte.</p>' + quoteForm(service, price));
+    bindQuote(mb, price, function () { bookView(service, price); });
+  }
+  var qbox = $("#devis-form");
+  if (qbox && H.sb) { qbox.innerHTML = quoteForm("", ""); bindQuote(qbox, "", function () { bookView(); }); }
+
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-book]"); if (!b) return;
     e.preventDefault();
     var svc = b.getAttribute("data-service"), pr = b.getAttribute("data-price");
     if (!H.sb) return openModal(needSb());
-    if (!H.user) return authView("signup", function () { bookView(svc, pr); });
+    if (!H.user) return quoteView(svc, pr);
     bookView(svc, pr);
   });
 

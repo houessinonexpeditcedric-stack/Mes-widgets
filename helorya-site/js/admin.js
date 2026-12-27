@@ -48,7 +48,7 @@
       '<div id="list"></div>' +
       '<div class="panel"><h3>Codes de réduction</h3><div id="codes"></div><form id="cf" class="toolbar" style="grid-template-columns:1fr"><input name="code" placeholder="Nom du code" required><input name="percent" type="number" min="1" max="100" placeholder="Pourcentage" required><input name="applies" placeholder="S\'applique à (ex. Tous les services)"><label>Date de fin<input name="ends" type="date"></label><button class="btn" type="submit">Ajouter le code</button></form></div>' +
       '<div class="panel"><h3>Avis des clients</h3><div id="revs"></div></div>' +
-      '<div class="panel"><h3>Messages reçus</h3>' + (msgs.length ? msgs.map(function (m) { return '<div class="res"><strong>' + esc(m.name) + "</strong> " + esc(m.email || "") + "<p>" + esc(m.body) + "</p></div>"; }).join("") : '<p class="muted">Aucun message.</p>') + "</div>";
+      '<div class="panel"><h3>Messages reçus</h3>' + (msgs.length ? msgs.map(function (m) { return '<div class="res"><strong>' + esc(m.name) + "</strong> " + esc(m.email || "") + '<p style="white-space:pre-wrap">' + esc(m.body) + "</p></div>"; }).join("") : '<p class="muted">Aucun message.</p>') + "</div>";
     q("#search").addEventListener("input", list); q("#fstatus").addEventListener("change", list);
     qa(".counter[data-st]").forEach(function (c) { var go = function () { q("#fstatus").value = c.getAttribute("data-st"); list(); q("#search").scrollIntoView({ behavior: "smooth", block: "start" }); }; c.addEventListener("click", go); c.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); }); });
     q("#cf").addEventListener("submit", addCode); renderCodes(); renderRevs(); list();

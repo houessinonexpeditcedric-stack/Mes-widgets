@@ -103,3 +103,13 @@
 .nuit .section.cta,.nuit .cta{background:var(--fond)}
 .nuit .modal-box{background:#0b1122;border:1px solid var(--bord)}
 .nuit .modal-box input,.nuit .modal-box select,.nuit .modal-box textarea{background:#050813;border-color:var(--bord);color:#fff}
+
+/* demande de devis sans compte */
+.devis-box{max-width:620px;margin:30px auto 0}
+.devis-box .quote-form{display:grid;gap:14px;text-align:left;background:var(--carte);border:1px solid var(--bord);border-radius:22px;padding:24px}
+.devis-box label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.devis-box input,.devis-box textarea{width:100%;background:var(--fond);border:1px solid var(--bord);border-radius:12px;color:#fff;font:inherit;padding:11px 12px;min-height:46px}
+.devis-box .btn[type=submit]{background:var(--gold);border-color:var(--gold)}
+.devis-box .quote-form p,.devis-box .quote-form h3{margin:0;text-align:center}
+.quote-form .dl{background:none;border:0;color:var(--gold);cursor:pointer;font:600 14px Inter,sans-serif;text-decoration:underline;min-height:44px}
+.quote-form .muted{color:var(--grey);margin:0}
