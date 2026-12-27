@@ -1,6 +1,6 @@
 /* HELORYA SERVICES — style sombre et sobre des pages publiques, aux couleurs du logo HS
    (bleu nuit #101A4A, blanc, gris #AEB4BF, or #E9B44C). */
-.nuit{--fond:#0b1233;--carte:#141e52;--bord:#2a356b;--line:var(--bord);background:var(--fond);font-family:Inter,system-ui,sans-serif}
+.nuit{--fond:#050813;--carte:#0e1529;--bord:#222c47;--line:var(--bord);background:var(--fond);font-family:Inter,system-ui,sans-serif}
 .nuit h1,.nuit h2,.nuit h3{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.025em}
 .nuit h1{font-size:clamp(34px,6.4vw,70px);line-height:1.06}
 .nuit h2{font-size:clamp(27px,4vw,42px)}
@@ -9,7 +9,7 @@
 .nuit .section{padding:64px 0}
 
 /* en-tête : le même menu qu'avant */
-.nuit .site-header{background:rgba(11,18,51,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--bord)}
+.nuit .site-header{background:rgba(5,8,19,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--bord)}
 .nuit .site-header .container{width:min(1320px,95%)}
 .nuit .brand-text strong{font-weight:800;letter-spacing:.02em;color:#fff}
 .nuit .brand-text small{color:var(--grey)}
@@ -22,7 +22,7 @@
 @media(min-width:960px) and (max-width:1139px){.nuit .brand-text{display:none}.nuit .nav-links{gap:9px}.nuit .nav-links a{font-size:11.5px}}
 
 /* choix de la langue */
-.lang-switch{display:flex;gap:2px;padding:3px;border:1px solid #2a356b;border-radius:40px;background:#141e52}
+.lang-switch{display:flex;gap:2px;padding:3px;border:1px solid #222c47;border-radius:40px;background:#0e1529}
 .lang-switch button{min-width:31px;height:36px;padding:0 6px;border:1px solid transparent;border-radius:30px;background:none;color:#AEB4BF;font:700 11px Inter,sans-serif;cursor:pointer}
 .lang-switch button[aria-pressed="true"]{border-color:#E9B44C;color:#E9B44C}
 @media(min-width:700px){.lang-switch button{min-width:38px;font-size:12px}}
@@ -38,7 +38,7 @@
 .nuit .cta .btn:not(.btn-outline),.nuit .plan.featured .btn{background:var(--gold);border-color:var(--gold)}
 
 /* haut de page centré */
-.nuit .hero-nuit,.nuit main>.section:first-child{background:radial-gradient(ellipse 80% 70% at 50% 0,#1d2a6e,var(--fond) 72%)}
+.nuit .hero-nuit,.nuit main>.section:first-child{background:radial-gradient(ellipse 80% 70% at 50% 0,#111d3f,var(--fond) 72%)}
 .hero-nuit{text-align:center;padding:96px 0 88px}
 .hero-nuit h1{margin:26px auto 22px;max-width:13em}
 .hero-nuit .lead{margin:0 auto;font-size:18px;color:var(--grey)}
@@ -61,7 +61,7 @@
 
 /* à propos (accueil) et portfolio */
 .about-e{display:grid;gap:40px;align-items:center;padding:56px 0}
-.about-panel{background:var(--navy);border-top:1px solid var(--bord);border-bottom:1px solid var(--bord)}
+.about-panel{background:#090e1e;border-top:1px solid var(--bord);border-bottom:1px solid var(--bord)}
 .about-panel .portrait{margin:0 auto}
 .about-panel .portrait2{width:min(340px,78%);aspect-ratio:1}
 .about-panel .portrait2 img{width:100%;height:100%;display:block;object-fit:cover;object-position:42% 14%;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 71%);mask-image:radial-gradient(circle,#000 58%,transparent 71%)}
@@ -79,16 +79,16 @@
 .nuit .acc-page .btn-outline:hover{color:var(--navy)}
 .nuit .acc-tabs button{background:var(--carte);border-color:var(--bord);color:#fff}
 .nuit .acc-tabs button.active{background:var(--gold);border-color:var(--gold);color:var(--navy)}
-.nuit .rhelp,.nuit .rcard details,.nuit .ubox,.nuit .bub.adm,.nuit .ufile,.nuit .paybox,.nuit .pay-alert,.nuit .pstep span,.nuit .pitem img{background:#1c2763;border-color:var(--bord);color:#fff}
+.nuit .rhelp,.nuit .rcard details,.nuit .ubox,.nuit .bub.adm,.nuit .ufile,.nuit .paybox,.nuit .pay-alert,.nuit .pstep span,.nuit .pitem img{background:#151f38;border-color:var(--bord);color:#fff}
 .nuit .paybox p{color:#e3e6f2}
-.nuit .pstep li::before{background:#2a356b}
+.nuit .pstep li::before{background:#222c47}
 .nuit .pstep li.done span,.nuit .pstep li.now span{background:var(--gold);color:var(--navy)}
-.nuit .reply textarea,.nuit .reflink input,.nuit .pcard input,.nuit .pcard input:disabled{background:#0b1233;border-color:var(--bord);color:#fff}
+.nuit .reply textarea,.nuit .reflink input,.nuit .pcard input,.nuit .pcard input:disabled{background:#050813;border-color:var(--bord);color:#fff}
 .nuit .rcard .status.recue{background:#dfe3f2;color:var(--navy)}
 .nuit .acc-page .pw-rules li.ok{color:#6fd08c}
 
 /* pied de page */
-.nuit footer{background:#080d27;border-top:1px solid var(--bord);padding:52px 0 30px;margin:0}
+.nuit footer{background:#090e1c;border-top:1px solid var(--bord);padding:52px 0 30px;margin:0}
 .nuit footer p,.nuit footer .footer-links a{color:#c3c8d8}
 .nuit footer .footer-links a:hover{color:var(--gold)}
 .nuit .cta{text-align:center;border-top:1px solid var(--bord);padding:90px 0}
@@ -98,3 +98,8 @@
 .nuit .acc-bar{flex-wrap:wrap}
 .nuit .callout p,.nuit .callout h2,.nuit .callout h3,.nuit .callout strong{color:var(--navy)}
 .nuit .tool strong,.nuit .callout strong,.nuit .callout h3{font-family:Inter,system-ui,sans-serif}
+
+/* fond très sombre : sections, fenêtres */
+.nuit .section.cta,.nuit .cta{background:var(--fond)}
+.nuit .modal-box{background:#0b1122;border:1px solid var(--bord)}
+.nuit .modal-box input,.nuit .modal-box select,.nuit .modal-box textarea{background:#050813;border-color:var(--bord);color:#fff}
