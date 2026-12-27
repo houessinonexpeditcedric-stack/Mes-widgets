@@ -1,0 +1,100 @@
+/* HELORYA SERVICES — style sombre et sobre des pages publiques, aux couleurs du logo HS
+   (bleu nuit #101A4A, blanc, gris #AEB4BF, or #E9B44C). */
+.nuit{--fond:#0b1233;--carte:#141e52;--bord:#2a356b;--line:var(--bord);background:var(--fond);font-family:Inter,system-ui,sans-serif}
+.nuit h1,.nuit h2,.nuit h3{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.025em}
+.nuit h1{font-size:clamp(34px,6.4vw,70px);line-height:1.06}
+.nuit h2{font-size:clamp(27px,4vw,42px)}
+.nuit p{color:#c3c8d8}
+.nuit .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.nuit .section{padding:64px 0}
+
+/* en-tête : le même menu qu'avant */
+.nuit .site-header{background:rgba(11,18,51,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--bord)}
+.nuit .site-header .container{width:min(1320px,95%)}
+.nuit .brand-text strong{font-weight:800;letter-spacing:.02em;color:#fff}
+.nuit .brand-text small{color:var(--grey)}
+.nuit .nav-links{background:var(--fond)}
+.nuit .nav-links a{font-weight:500;color:#e6e9f4}
+.nuit .nav-links a:hover,.nuit .nav-links a[aria-current]{color:var(--gold)}
+.nuit .site-header .btn-outline{color:#fff;border-color:var(--grey);background:transparent}
+@media(min-width:960px){.nuit .nav-links{background:none;gap:18px}.nuit .nav-links a{font-size:14px}}
+@media(min-width:960px) and (max-width:1239px){.nuit .nav-links{gap:11px}.nuit .nav-links a{font-size:12.5px}}
+@media(min-width:960px) and (max-width:1139px){.nuit .brand-text{display:none}.nuit .nav-links{gap:9px}.nuit .nav-links a{font-size:11.5px}}
+
+/* choix de la langue */
+.lang-switch{display:flex;gap:2px;padding:3px;border:1px solid #2a356b;border-radius:40px;background:#141e52}
+.lang-switch button{min-width:31px;height:36px;padding:0 6px;border:1px solid transparent;border-radius:30px;background:none;color:#AEB4BF;font:700 11px Inter,sans-serif;cursor:pointer}
+.lang-switch button[aria-pressed="true"]{border-color:#E9B44C;color:#E9B44C}
+@media(min-width:700px){.lang-switch button{min-width:38px;font-size:12px}}
+@media(max-width:400px){.nuit .nav{gap:6px}.nuit .nav-right{gap:5px}.nuit .brand{gap:6px}.nuit .brand img{width:38px;height:38px}.nuit .brand-text strong{font-size:13px}.nuit .brand-text small{letter-spacing:.2em}}
+@media(max-width:359px){.nuit .brand-text{display:none}}
+
+/* boutons */
+.nuit .btn{border-radius:999px}
+.nuit .btn:not(.btn-outline){background:#e9edfb;border-color:#e9edfb;color:var(--navy)}
+.nuit .btn:not(.btn-outline):hover{background:#fff;border-color:#fff}
+.nuit .btn-outline{background:transparent;color:#fff;border-color:var(--grey)}
+.nuit .btn-outline:hover{background:#fff;color:var(--navy);border-color:#fff}
+.nuit .cta .btn:not(.btn-outline),.nuit .plan.featured .btn{background:var(--gold);border-color:var(--gold)}
+
+/* haut de page centré */
+.nuit .hero-nuit,.nuit main>.section:first-child{background:radial-gradient(ellipse 80% 70% at 50% 0,#1d2a6e,var(--fond) 72%)}
+.hero-nuit{text-align:center;padding:96px 0 88px}
+.hero-nuit h1{margin:26px auto 22px;max-width:13em}
+.hero-nuit .lead{margin:0 auto;font-size:18px;color:var(--grey)}
+.nuit .hero-nuit .price{font-size:clamp(21px,3vw,28px);font-weight:700;color:#fff;margin:34px 0 8px}
+.nuit .hero-nuit .inc{color:var(--grey);margin:0 0 30px}
+.hero-nuit .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+
+/* cartes */
+.nuit .item,.nuit .plan,.nuit .tool,.nuit .steps li,.nuit details,.nuit .review,.nuit .form,.nuit .stat,.nuit .why-item,.nuit .pitem,.nuit .shot,.nuit .pf-card,.nuit .pf-formation,.nuit .table-wrap,.nuit .bempty,.nuit .bnote,.nuit .refcard,.nuit .rcard,.nuit .pcard,.nuit .fcard,.nuit .acc-empty,.nuit .acc-guest,.nuit .acc-stats .stat{background:var(--carte);border:1px solid var(--bord);border-radius:20px;color:#fff;box-shadow:none}
+.nuit .why-item{padding:24px}
+.nuit .item,.nuit .pitem,.nuit .shot{overflow:hidden}
+.nuit .item .thumb{border-radius:0}
+.nuit .plan.featured{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.nuit .badge{background:var(--navy);color:var(--gold);border:1px solid var(--gold)}
+.nuit .num,.nuit .tool strong,.nuit th,.nuit .pf-n,.nuit .meta strong,.nuit .amount,.nuit .tl h3 em{color:var(--gold)}
+.nuit .shot figcaption,.nuit .tl,.nuit .pf-card{color:#fff}
+.nuit .shot figcaption small,.nuit .pf-card p,.nuit .tl p,.nuit .tl-d,.nuit .conv{color:var(--grey)}
+.nuit .tl,.nuit td,.nuit th{border-color:var(--bord)}
+.nuit .review cite{color:var(--gold)}
+
+/* à propos (accueil) et portfolio */
+.about-e{display:grid;gap:40px;align-items:center;padding:56px 0}
+.about-panel{background:var(--navy);border-top:1px solid var(--bord);border-bottom:1px solid var(--bord)}
+.about-panel .portrait{margin:0 auto}
+.about-panel .portrait2{width:min(340px,78%);aspect-ratio:1}
+.about-panel .portrait2 img{width:100%;height:100%;display:block;object-fit:cover;object-position:42% 14%;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 71%);mask-image:radial-gradient(circle,#000 58%,transparent 71%)}
+.about-panel .ia{font-size:15.5px;background:rgba(255,255,255,.08);border-left:4px solid var(--gold);border-radius:0 16px 16px 0;padding:14px 18px;margin:22px 0}
+@media(min-width:960px){.about-e{grid-template-columns:.8fr 1.2fr;gap:70px}.about-panel .portrait2{width:min(430px,100%)}}
+.nuit .hero-grid .solid{color:#fff}.nuit .hero-grid .outline{color:var(--gold)}
+.nuit .arch{border-color:var(--grey)}
+
+/* espace client */
+.nuit .acc-page{background:var(--fond);color:#fff}
+.nuit .acc-hero h1,.nuit .acc-bar h2,.nuit .rcard h3,.nuit .pcard h3,.nuit .refcard h3,.nuit .acc-empty h3,.nuit .acc-guest h2,.nuit .refcode,.nuit .acc-page .link,.nuit .rcard summary,.nuit .rcard details p,.nuit .pbody,.nuit .pbody h3,.nuit .pfoot span,.nuit .acc-stats strong,.nuit .acc-stats .stat strong,.nuit .uadd,.nuit .ubox input[type=file],.nuit .acc-page .pw-eye,.nuit .pw-wrap .pw-eye,.nuit .pstep li.now em{color:#fff}
+.nuit .acc-page .muted,.nuit .acc-stats small,.nuit .acc-stats span,.nuit .pbody p,.nuit .acc-loading,.nuit .acc-page .pw-rules li,.nuit .bempty p,.nuit .bnote p{color:var(--grey)}
+.nuit .acc-hero .eyebrow,.nuit .rdisc,.nuit .pbody small{color:var(--gold)}
+.nuit .acc-page .btn-outline{color:#fff;border-color:var(--grey)}
+.nuit .acc-page .btn-outline:hover{color:var(--navy)}
+.nuit .acc-tabs button{background:var(--carte);border-color:var(--bord);color:#fff}
+.nuit .acc-tabs button.active{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.nuit .rhelp,.nuit .rcard details,.nuit .ubox,.nuit .bub.adm,.nuit .ufile,.nuit .paybox,.nuit .pay-alert,.nuit .pstep span,.nuit .pitem img{background:#1c2763;border-color:var(--bord);color:#fff}
+.nuit .paybox p{color:#e3e6f2}
+.nuit .pstep li::before{background:#2a356b}
+.nuit .pstep li.done span,.nuit .pstep li.now span{background:var(--gold);color:var(--navy)}
+.nuit .reply textarea,.nuit .reflink input,.nuit .pcard input,.nuit .pcard input:disabled{background:#0b1233;border-color:var(--bord);color:#fff}
+.nuit .rcard .status.recue{background:#dfe3f2;color:var(--navy)}
+.nuit .acc-page .pw-rules li.ok{color:#6fd08c}
+
+/* pied de page */
+.nuit footer{background:#080d27;border-top:1px solid var(--bord);padding:52px 0 30px;margin:0}
+.nuit footer p,.nuit footer .footer-links a{color:#c3c8d8}
+.nuit footer .footer-links a:hover{color:var(--gold)}
+.nuit .cta{text-align:center;border-top:1px solid var(--bord);padding:90px 0}
+
+.nuit .meta strong,.nuit .amount,.nuit .stat strong{font-family:Inter,system-ui,sans-serif}
+.nuit .acc-main,.nuit .acc-layout{min-width:0}
+.nuit .acc-bar{flex-wrap:wrap}
+.nuit .callout p,.nuit .callout h2,.nuit .callout h3,.nuit .callout strong{color:var(--navy)}
+.nuit .tool strong,.nuit .callout strong,.nuit .callout h3{font-family:Inter,system-ui,sans-serif}

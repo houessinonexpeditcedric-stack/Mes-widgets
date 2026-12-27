@@ -400,7 +400,5 @@ h1{letter-spacing:-.02em;line-height:1.1}
 
 .review-reply{margin-top:12px;padding:10px 12px;border-left:3px solid #E9B44C;background:rgba(233,180,76,.12);border-radius:6px;font-size:.92em}.review-reply p{margin:4px 0 0}
 
-/* bouton de langue FR / EN */
-.lang-btn{min-width:44px;height:44px;border-radius:50%;border:1px solid currentColor;background:transparent;color:#fff;font:700 13px/1 inherit;font-family:inherit;cursor:pointer}
-.th .site-header .lang-btn{color:var(--navy)}
+/* écrans étroits : en-tête avec le choix de la langue */
 @media(max-width:400px){.nav{gap:8px}.nav-right{gap:6px}}
