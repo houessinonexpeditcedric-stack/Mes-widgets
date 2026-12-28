@@ -115,3 +115,5 @@
 .quote-form .muted{color:var(--grey);margin:0}
 
 .nuit .tools-title{font-size:20px;margin:34px 0 14px}
+.nuit .learning{display:inline-block;margin-top:10px;padding:2px 10px;border:1px solid var(--grey);border-radius:999px;color:var(--grey);font:600 12px Inter,sans-serif}
+.nuit .tool{display:flex;flex-direction:column;align-items:flex-start}
