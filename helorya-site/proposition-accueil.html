@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Proposition d'accueil — HELORYA SERVICES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Caveat:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#101A4A;--paper:#F5F0E6;--paper2:#EDE6D6;--gold:#E9B44C;--muted:#5b6078}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:17px;line-height:1.65}
+img{max-width:100%;display:block}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.hand{font-family:Caveat,cursive;font-weight:600;color:#8a5f0c;line-height:1.1}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em;line-height:1.1;margin:0}
+em{font-style:italic}
+mark{background:linear-gradient(transparent 62%,rgba(233,180,76,.65) 62%);color:inherit;padding:0 2px}
+/* en-tête */
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{width:42px;height:42px}
+.brand b{font-family:Fraunces,serif;font-size:20px;letter-spacing:.06em}
+.brand small{display:block;font-size:10px;letter-spacing:.3em;color:#8a5f0c;margin-top:-2px}
+nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap;font-size:15px}
+nav a{text-decoration:none;border-bottom:1.5px solid transparent;padding:2px 0}
+nav a:hover{border-color:var(--gold)}
+nav .cta{background:var(--ink);color:#fff;padding:9px 18px;border-radius:999px;border:0;font-weight:600}
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center;padding:34px 0 70px}
+.hero .hand{font-size:26px;margin-bottom:10px;transform:rotate(-2deg);display:inline-block}
+.hero h1{font-size:clamp(36px,5.2vw,62px)}
+.hero p{max-width:30em;margin:22px 0 28px;font-size:18px}
+.btns{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;padding:14px 26px;border-radius:6px;font-weight:600}
+.btn.alt{background:none;color:var(--ink);border-bottom:2px solid var(--gold);border-radius:0;padding:12px 2px}
+.collage{position:relative;height:520px}
+.print{position:absolute;background:#fff;padding:8px;box-shadow:0 10px 26px rgba(16,26,74,.22);border-radius:2px}
+.print img{width:100%;height:auto}
+.print::before{content:"";position:absolute;top:-12px;left:50%;width:70px;height:22px;margin-left:-35px;background:rgba(233,180,76,.55);transform:rotate(-3deg)}
+.p1{width:48%;left:0;top:14px;transform:rotate(-3.5deg)}
+.p2{width:40%;right:0;top:0;transform:rotate(3deg)}
+.p3{width:30%;right:0;bottom:18px;transform:rotate(-2deg)}
+.photo img{width:100%;height:auto;aspect-ratio:4/4.6;object-fit:cover;object-position:50% 20%}
+.photo{position:absolute;left:38%;bottom:-10px;width:28%;background:#fff;padding:8px 8px 34px;box-shadow:0 10px 26px rgba(16,26,74,.25);transform:rotate(2.5deg);z-index:3}
+.photo span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:23px}
+.note{position:absolute;font-size:22px;z-index:4}
+.n1{left:2%;bottom:6px;transform:rotate(-6deg)}
+/* sections */
+section{padding:70px 0}
+.band{background:var(--paper2)}
+.kick{font-size:23px;margin-bottom:6px}
+h2{font-size:clamp(28px,3.6vw,42px);margin-bottom:22px;max-width:18em}
+/* réalisations */
+.works{columns:3;column-gap:22px}
+.works figure{margin:0 0 22px;break-inside:avoid;position:relative}
+.works img{width:100%;border-radius:3px;box-shadow:0 6px 18px rgba(16,26,74,.16)}
+.works figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+.more{margin-top:10px}
+/* méthode */
+.steps{list-style:none;padding:0;margin:0;max-width:720px}
+.steps li{display:grid;grid-template-columns:70px 1fr;gap:6px 18px;padding:22px 0;border-top:1px solid rgba(16,26,74,.18)}
+.steps li:last-child{border-bottom:1px solid rgba(16,26,74,.18)}
+.steps .num{font-family:Fraunces,serif;font-size:44px;line-height:1;color:var(--gold);font-weight:600;grid-row:span 2}
+.steps h3{font-size:22px}
+.steps p{margin:0;color:#2c3566}
+/* à propos */
+.about{display:grid;grid-template-columns:.8fr 1.2fr;gap:50px;align-items:center}
+.about .photo2{background:#fff;padding:10px;box-shadow:0 10px 26px rgba(16,26,74,.2);transform:rotate(-2deg);max-width:340px}
+.about p{margin:0 0 16px}
+.sign{font-size:34px;margin:6px 0 12px}
+.tools{font-size:15px;color:var(--muted);border-left:3px solid var(--gold);padding:2px 0 2px 14px;margin-top:22px}
+/* avis */
+blockquote{margin:0;max-width:680px;font-family:Fraunces,serif;font-size:clamp(21px,2.6vw,28px);line-height:1.4;font-style:italic;font-weight:500}
+cite{display:block;font:600 16px Inter,sans-serif;font-style:normal;margin-top:14px}
+.reply{margin-top:20px;max-width:560px;border-left:3px solid var(--gold);padding:6px 0 6px 16px;font-size:16px;color:#2c3566}
+/* tarifs */
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 40px;max-width:900px}
+.prices div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px dotted rgba(16,26,74,.35);padding:11px 0}
+.prices b{font-weight:600;white-space:nowrap}
+/* fin */
+.end{text-align:center;padding:90px 0}
+.end h2{margin-left:auto;margin-right:auto}
+footer{border-top:1px solid rgba(16,26,74,.2);padding:26px 0 40px;font-size:14px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px}
+@media(max-width:820px){
+ .hero,.about{grid-template-columns:1fr}
+ .hero{padding-bottom:40px}
+ .collage{height:430px;margin-top:10px}
+ .works{columns:2}
+ nav{gap:14px;font-size:14px}
+ .about .photo2{margin:0 auto}
+}
+@media(max-width:480px){.works{columns:1}.collage{height:380px}.hero p{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <a class="brand" href="#"><img src="assets/logo-mark.png" alt=""><span><b>HELORYA</b><small>SERVICES</small></span></a>
+ <nav><a href="catalogue.html">Catalogue</a><a href="tarifs.html">Tarifs</a><a href="portfolio.html">Portfolio</a><a href="a-propos.html">À propos</a><a href="contact.html" class="cta">Me contacter</a></nav>
+</header>
+
+<div class="hero">
+ <div>
+  <span class="hand">Bonjour, moi c'est Gaëlle 👋</span>
+  <h1>Vos affiches, vos logos, vos menus&nbsp;: <mark>faits pour vous</mark>, à Cotonou.</h1>
+  <p>Je suis graphiste et secrétaire virtuelle. Vous me racontez votre projet, je vous propose une création claire, soignée, et je la retouche jusqu'à ce qu'elle vous plaise. Pour un commerce, une église, une école ou une jeune entreprise.</p>
+  <div class="btns"><a class="btn" href="catalogue.html">Choisir un modèle</a><a class="btn alt" href="contact.html">Ou me parler de votre idée</a></div>
+ </div>
+ <div class="collage" aria-hidden="false">
+  <div class="print p1"><img src="catalogue/creations/creation-06.jpg" alt="Menu de restaurant créé par Gaëlle"></div>
+  <div class="print p2"><img src="catalogue/creations/creation-03.jpg" alt="Affiche d'ouverture d'un centre de formation"></div>
+  <div class="print p3"><img src="catalogue/creations/creation-04.jpg" alt="Visuel de restaurant"></div>
+  <div class="photo"><img src="assets/gaelle.jpg" alt="Gaëlle Lawson, graphiste"><span class="hand">Gaëlle</span></div>
+  <span class="note hand n1">des vrais<br>projets →</span>
+ </div>
+</div>
+</div>
+
+<section class="band"><div class="wrap">
+ <div class="kick hand">Mes créations</div>
+ <h2>Quelques exemples de mon travail</h2>
+ <div class="works">
+  <figure><img src="catalogue/creations/creation-01.jpg" alt="Affiche de formation en pâtisserie" loading="lazy"><figcaption>Affiche de formation</figcaption></figure>
+  <figure><img src="catalogue/creations/creation-05.jpg" alt="Dépliant de restaurant" loading="lazy"><figcaption>Dépliant de restaurant</figcaption></figure>
+  <figure><img src="catalogue/creations/creation-02.jpg" alt="Retouche photo avant et après" loading="lazy"><figcaption>Retouche photo, avant / après</figcaption></figure>
+  <figure><img src="catalogue/creations/creation-07.jpg" alt="Carte de visite HELORYA SERVICES" loading="lazy"><figcaption>Carte de visite</figcaption></figure>
+  <figure><img src="catalogue/creations/creation-09.jpg" alt="Visuel pour réseaux sociaux" loading="lazy"><figcaption>Post pour les réseaux sociaux</figcaption></figure>
+  <figure><img src="catalogue/creations/creation-11.jpg" alt="Affiche immobilière" loading="lazy"><figcaption>Affiche immobilière</figcaption></figure>
+ </div>
+ <p class="more"><a class="btn alt" href="portfolio.html">Voir toutes mes réalisations →</a></p>
+</div></section>
+
+<section><div class="wrap">
+ <div class="kick hand">Comment ça se passe</div>
+ <h2>Simple, et vous savez toujours où ça en est</h2>
+ <ol class="steps">
+  <li><span class="num">1</span><h3>Vous me dites ce qu'il vous faut</h3><p>Depuis le site, en quelques lignes : le type de visuel, la date, vos couleurs si vous en avez.</p></li>
+  <li><span class="num">2</span><h3>Je vous réponds avec un devis</h3><p>Un prix clair, un délai, et vous validez avant que je commence. Pas de surprise.</p></li>
+  <li><span class="num">3</span><h3>Je crée, vous me dites ce qui change</h3><p>Les retouches sont comprises. Vous suivez tout dans votre espace client.</p></li>
+  <li><span class="num">4</span><h3>Vous recevez vos fichiers</h3><p>Prêts à imprimer ou à poster. Un visuel simple peut être livré en 24 h.</p></li>
+ </ol>
+</div></section>
+
+<section class="band"><div class="wrap about">
+ <div class="photo2"><img src="assets/gaelle.jpg" alt="Gaëlle Lawson" loading="lazy"></div>
+ <div>
+  <div class="kick hand">Un mot sur moi</div>
+  <h2>Une vraie personne derrière chaque commande</h2>
+  <p>Je m'appelle Gaëlle Lawson, je suis à Cotonou. J'ai d'abord travaillé comme secrétaire, puis je me suis formée à la PAO. Aujourd'hui, je crée des visuels et j'aide les petites structures à s'organiser à distance.</p>
+  <p>Quand vous m'écrivez, c'est moi qui vous réponds, et c'est moi qui valide chaque création avant de vous l'envoyer.</p>
+  <div class="hand sign">Gaëlle</div>
+  <p class="tools">Pour aller vite et garder des prix accessibles, j'utilise les outils d'aujourd'hui, y compris l'intelligence artificielle. Mais le choix, la mise en page et la qualité finale, c'est moi.</p>
+ </div>
+</div></section>
+
+<section><div class="wrap">
+ <div class="kick hand">Ce qu'en dit un client</div>
+ <blockquote>« J'ai été très surpris de la rapidité et du professionnalisme de Gaëlle. J'ai reçu mes commandes à temps et je n'hésiterai pas à revenir en cas de besoin.&nbsp;»<cite>Yvan</cite></blockquote>
+ <div class="reply"><b>Ma réponse :</b> Merci pour votre retour. Nous vous remercions d'avoir fait confiance à HELORYA SERVICES.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <div class="kick hand">Les prix, sans détour</div>
+ <h2>À partir de…</h2>
+ <div class="prices">
+  <div><span>Post pour les réseaux</span><b>5 $</b></div>
+  <div><span>Flyer ou affiche</span><b>10 $</b></div>
+  <div><span>Retouche photo</span><b>10 $</b></div>
+  <div><span>Menu de restaurant</span><b>15 $</b></div>
+  <div><span>Logo simple</span><b>35 $</b></div>
+  <div><span>Carte de visite</span><b>13 $</b></div>
+ </div>
+ <p class="more"><a class="btn alt" href="tarifs.html">Voir tous les tarifs →</a></p>
+</div></section>
+
+<section class="end"><div class="wrap">
+ <h2>Un projet en tête&nbsp;? <mark>Parlons-en.</mark></h2>
+ <div class="btns" style="justify-content:center"><a class="btn" href="catalogue.html">Choisir un modèle</a><a class="btn alt" href="contact.html">Écrire à Gaëlle</a></div>
+</div></section>
+
+<footer><div class="wrap"><span>© HELORYA SERVICES · Cotonou, Bénin</span><span><a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></span></div></footer>
+</body>
+</html>

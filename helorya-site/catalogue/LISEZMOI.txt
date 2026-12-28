@@ -1,0 +1,4 @@
+Déposez ici les images du catalogue, nommées avec le numéro de la fiche : 01.jpg, 02.jpg ... 23.jpg (aussi .webp ou .png).
+Elles apparaissent toutes seules. Sans image, la fiche affiche « Exemple à venir ».
+Pour la photo de Gaëlle : assets/gaelle.jpg
+Pour le badge « Commande client » : dans le fichier de génération, mettre client=True, ou ajouter <span class="badge">Commande client</span> dans la fiche.
