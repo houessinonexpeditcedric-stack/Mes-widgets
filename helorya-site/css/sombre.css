@@ -113,3 +113,5 @@
 .devis-box .quote-form p,.devis-box .quote-form h3{margin:0;text-align:center}
 .quote-form .dl{background:none;border:0;color:var(--gold);cursor:pointer;font:600 14px Inter,sans-serif;text-decoration:underline;min-height:44px}
 .quote-form .muted{color:var(--grey);margin:0}
+
+.nuit .tools-title{font-size:20px;margin:34px 0 14px}
