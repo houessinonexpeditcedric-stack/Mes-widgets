@@ -1359,8 +1359,12 @@ function pgVie(u){
   return `<h1>Ma vie étudiante</h1><p class="muted">${esc(u.groupe||'')} ${esc(u.annee||'')}${g==null?'':' · Moyenne à ce jour : <b>'+fmtN(g)+' / 20</b>'} · Relevé : ${u.valide?'validé par l\'établissement':'en attente de validation'}</p>
   <div class="actions noprint" style="margin:.6rem 0">${tabs.map(x=>`<button class="btn ${x[0]===t?'':'sec'}" data-act="vieTab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>`+sub;
 }
+/* Ordre des évaluations : matière, élève, date, puis numéro dans le nom (1er contrôle, 2e contrôle, Contrôle 3…) */
+const evNum=e=>{const m=/(\d+)/.exec(e.nom||'');return m?+m[1]:1e9};
+const evOrder=(a,b)=>{const ma=(byId(db.modules,a.moduleId)||{}).nom||'',mb=(byId(db.modules,b.moduleId)||{}).nom||'';
+  return ma.localeCompare(mb,'fr')||((byId(db.users,a.apprenantId)||{}).nom||'').localeCompare((byId(db.users,b.apprenantId)||{}).nom||'','fr')||String(a.date||'').localeCompare(String(b.date||''))||evNum(a)-evNum(b)||String(a.nom||'').localeCompare(String(b.nom||''),'fr',{numeric:true})};
 function pgMyNotes(u){
-  const es=evs().filter(e=>e.apprenantId===u.id);
+  const es=evs().filter(e=>e.apprenantId===u.id).sort(evOrder);
   return `<h1>Mes notes</h1><p class="muted">Année scolaire ${esc(curAy())} — seules les notes publiées par vos enseignants sont affichées.</p><div class="card"><div class="tw"><table><tr><th>Matière</th><th>Évaluation</th><th>Date</th><th class="n">Note d'origine</th><th class="n">Sur 20</th></tr>
   ${es.map(e=>`<tr><td>${esc(byId(db.modules,e.moduleId)?.nom)}</td><td>${esc(e.nom)}</td><td>${esc(e.date||'')}</td><td class="n">${e.niveau?'—':fmtN(e.note)+'/'+fmtN(e.max)}</td><td class="n">${evChip(e)}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Aucune note pour le moment.</td></tr>'}</table></div></div>`;
 }
@@ -3957,7 +3961,7 @@ const myMods=u=>db.modules.filter(m=>m.formateurId===u.id);
 const nivSel=v=>`<select name="niveau">${Object.keys(NIV).map(k=>`<option value="${k}" ${v===k?'selected':''}>${NIV[k]}</option>`).join('')}</select>`;
 function evalTable(es,editable,showApp=true,showMod=true){
   return `<div class="tw"><table><tr>${showApp?'<th>Apprenant</th>':''}${showMod?'<th>Matière</th>':''}<th>Évaluation</th><th class="n">Note</th><th class="n">Sur 20</th>${editable?'<th>Statut</th><th></th>':''}</tr>
-  ${es.map(e=>`<tr>${showApp?`<td>${esc(byId(db.users,e.apprenantId)?.nom)}</td>`:''}${showMod?`<td>${esc(byId(db.modules,e.moduleId)?.nom)}</td>`:''}<td>${esc(e.nom)}</td><td class="n">${e.niveau?'—':fmtN(e.note)+'/'+fmtN(e.max)}</td><td class="n">${evChip(e)}</td>
+  ${es.slice().sort(evOrder).map(e=>`<tr>${showApp?`<td>${esc(byId(db.users,e.apprenantId)?.nom)}</td>`:''}${showMod?`<td>${esc(byId(db.modules,e.moduleId)?.nom)}</td>`:''}<td>${esc(e.nom)}</td><td class="n">${e.niveau?'—':fmtN(e.note)+'/'+fmtN(e.max)}</td><td class="n">${evChip(e)}</td>
   ${editable?`<td>${e.pub===false?'<span class="tag en_attente">Brouillon</span>':'<span class="tag valide">Publiée</span>'}</td><td class="actions"><button class="btn sm ${e.pub===false?'ok':'sec'}" data-act="pubEval" data-id="${e.id}">${e.pub===false?'Publier':'Retirer'}</button><button class="btn sm sec" data-act="editEval" data-id="${e.id}">Modifier</button><button class="btn sm ko" data-act="delEval" data-id="${e.id}">Suppr.</button></td>`:''}</tr>`).join('')||`<tr><td colspan=8 class="muted">Aucune évaluation.</td></tr>`}</table></div>`;
 }
 function pgSaisie(u){
