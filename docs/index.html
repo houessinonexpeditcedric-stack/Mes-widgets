@@ -209,6 +209,7 @@ body.demo:after{content:'Version de démonstration — données fictives';positi
 #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:.6em 1.1em;border-radius:8px;z-index:60;display:none}
 /* relevé */
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.9rem}.rcard{margin:0!important;padding:.7rem!important;display:flex;flex-direction:column;gap:.35rem}.rcard .rth{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--pl);display:grid;place-items:center;font-size:2.4rem;cursor:pointer;border:0}.rcard h3{margin:.2rem 0 0;font-size:1rem}.rcard .rcm{background:var(--pl);border-radius:8px;padding:.4rem .6rem;font-size:.85rem}
+body.onmsg .aibtn{bottom:92px}
 .aibtn{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:.4rem;border:1px solid var(--bd);border-radius:999px;background:#fff;color:var(--pr,#176e6a);font-weight:700;padding:.3rem;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;font-size:.95rem}
 .aibot{display:block;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.aibot img{width:100%;height:100%;display:block;object-fit:cover}
 .aibtn .aibot{width:54px;height:54px}
@@ -1092,6 +1093,7 @@ async function render(){
   if(!db)return; // la base n'est pas encore chargée : le premier affichage se fera à la fin du chargement
   const route=(location.hash.replace(/^#/,'')||'');
   const u=me();aiSync(u&&route.startsWith(PREFIX[u.role])?u:null);
+  document.body.classList.toggle('onmsg',/-messages$/.test(route));
   const app=$('#app');
   if(route.startsWith('verifier/')){const id=route.slice(9).replace(/[^0-9a-zA-Z-]/g,'').slice(0,64);if(!ui.vf||ui.vf.id!==id){ui.vf={id,st:'load'};ui.vc=null;verifyLoad(id)}app.innerHTML=pgVerify();document.title='Vérification d\'un document — '+APP;window.scrollTo(0,0);return}
   const ANCH=['formations','espace','contact'];
@@ -2093,11 +2095,29 @@ function aiDemoReply0(q){
   if(best.id==='contact'){const s=S();t="Voici les coordonnées de l'école :\n"+[s.nom,s.adresse&&('Adresse : '+s.adresse),s.tel&&('Téléphone : '+s.tel),s.email&&('Courriel : '+s.email)].filter(Boolean).join('\n')+((s.formations||[]).length?"\n\nFormations proposées :\n• "+s.formations.join('\n• '):'')+"\n\nPour une demande précise, utilisez la Messagerie. [[messages]]"}
   return{t,sug:best.s||[],id:best.id};
 }
+/* Le bouton de l'assistant se déplace au doigt (ou à la souris) ; sa place est mémorisée ; double appui = remise à sa place */
+const AIB_KEY='notia_aib';
+function aibPlace(e){let v=null;try{v=JSON.parse(localStorage.getItem(AIB_KEY)||'null')}catch(x){}
+  if(!v){e.style.left=e.style.top=e.style.right=e.style.bottom='';return}
+  const w=e.offsetWidth||66,h=e.offsetHeight||66,x=Math.min(Math.max(4,v.x*innerWidth),innerWidth-w-4),y=Math.min(Math.max(4,v.y*innerHeight),innerHeight-h-4);
+  e.style.left=x+'px';e.style.top=y+'px';e.style.right='auto';e.style.bottom='auto'}
+function aibDrag(e){
+  aibPlace(e);e.style.touchAction='none';let st=null,moved=false;
+  e.addEventListener('pointerdown',ev=>{if(ev.button>0)return;const r=e.getBoundingClientRect();st={dx:ev.clientX-r.left,dy:ev.clientY-r.top,x0:ev.clientX,y0:ev.clientY};moved=false;try{e.setPointerCapture(ev.pointerId)}catch(x){}});
+  e.addEventListener('pointermove',ev=>{if(!st)return;if(!moved&&Math.hypot(ev.clientX-st.x0,ev.clientY-st.y0)<8)return;moved=true;
+    const w=e.offsetWidth,h=e.offsetHeight,x=Math.min(Math.max(4,ev.clientX-st.dx),innerWidth-w-4),y=Math.min(Math.max(4,ev.clientY-st.dy),innerHeight-h-4);
+    e.style.left=x+'px';e.style.top=y+'px';e.style.right='auto';e.style.bottom='auto'});
+  const end=()=>{if(!st)return;st=null;if(moved){const r=e.getBoundingClientRect();try{localStorage.setItem(AIB_KEY,JSON.stringify({x:r.left/innerWidth,y:r.top/innerHeight}))}catch(x){}e.dataset.moved='1';setTimeout(()=>{delete e.dataset.moved},400)}};
+  e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);
+  e.addEventListener('click',ev=>{if(e.dataset.moved){ev.stopImmediatePropagation();ev.preventDefault()}},true);
+  e.addEventListener('dblclick',()=>{try{localStorage.removeItem(AIB_KEY)}catch(x){}aibPlace(e);toast("Bouton de l'assistant remis à sa place")});
+  addEventListener('resize',()=>aibPlace(e));
+}
 function aiSync(u){
   const b=document.getElementById('aib');
   if(!u){if(b)b.remove();const p=document.getElementById('aip');if(p)p.remove();ui.ai=null;return}
   if(!ui.ai||ui.ai.uid!==u.id){const p=document.getElementById('aip');if(p)p.remove();ui.ai={uid:u.id,open:false,msgs:[],busy:false}}
-  if(!b){const e=document.createElement('button');e.id='aib';e.className='aibtn noprint';e.dataset.act='aiToggle';e.setAttribute('aria-label',"Poser une question à l'assistant");e.innerHTML=`${AI_BOT}`;document.body.appendChild(e)}
+  if(!b){const e=document.createElement('button');e.id='aib';e.className='aibtn noprint';e.dataset.act='aiToggle';e.setAttribute('aria-label',"Poser une question à l'assistant");e.innerHTML=`${AI_BOT}`;document.body.appendChild(e);aibDrag(e)}
 }
 function aiPaint(){
   const m=document.getElementById('aimsgs');if(!m||!ui.ai)return;
