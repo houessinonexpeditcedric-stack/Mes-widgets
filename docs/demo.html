@@ -592,7 +592,8 @@ html[data-liq][data-look] :is(#modal .box,.aipan,.bpanel,.empick,.srbox){backgro
 html[data-liq][data-look] #modal{background:rgba(10,50,48,.42)!important}
 html[data-liq][data-look] :is(#toast,#nslow){background:#12625e!important;color:#fff!important;border:1px solid rgba(255,255,255,.8)!important;border-radius:999px}
 html[data-liq][data-look] :is(.bellbar .bell,.bellbar .srbtn,.aibtn){background:rgba(255,255,255,.72)!important;border:1px solid #fff!important;box-shadow:0 6px 18px rgba(15,87,83,.2),inset 0 2px 2px #fff,inset 0 -2px 3px rgba(23,110,106,.2)!important}
-/* boutons */
+/* boutons (sans mouvement au survol : sur le bord, le bouton tremblait) */
+html[data-liq][data-look] :is(.btn,.card,.rescard,.reslk,.stats>div):hover{transform:none!important}
 html[data-liq][data-look] .btn:not(.rel *):not(.hp-top *):not(.hp-hero *):not(.hp-band *){border-radius:999px;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 4px 12px rgba(15,87,83,.18),inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 -1.5px 2px rgba(0,40,38,.18)!important}
 html[data-liq][data-look] .btn.sec:not(.rel *):not(.hp-top *):not(.hp-hero *):not(.hp-band *){background:rgba(255,255,255,.5)!important;color:#0f5753!important;border:1px solid #fff!important;box-shadow:0 0 0 1px rgba(23,110,106,.2),inset 0 1.5px 1px #fff,inset 0 -1.5px 2px rgba(23,110,106,.18)!important}
 html[data-liq][data-look] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea):not(.rel *){background-color:rgba(255,255,255,.82)!important;border-color:rgba(23,110,106,.35)!important}
