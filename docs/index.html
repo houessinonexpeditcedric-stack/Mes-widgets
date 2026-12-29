@@ -562,29 +562,6 @@ html[data-look=sobre] body{background:var(--bg)!important}
 .ldg-w::after{content:"";position:absolute;left:36px;right:36px;bottom:-26px;height:8px;border-radius:50%;background:#000;filter:blur(4px);animation:ldgShadow 1.4s ease-in-out infinite}
 .ldg-t{font-weight:600;letter-spacing:.02em;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.8);border-radius:999px;padding:.45rem 1.2rem;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(23,110,106,.14)}.ldg-t span{animation:ldgDot 1.2s infinite}.ldg-t span:nth-child(2){animation-delay:.2s}.ldg-t span:nth-child(3){animation-delay:.4s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
-/* Verre liquide : accueil et connexion */
-.lqs{position:relative;overflow:hidden;color:#fff;background:linear-gradient(90deg,rgba(5,43,41,.62),rgba(5,43,41,.12)),var(--lqi) 70% 50%/cover no-repeat,#176e6a!important}
-.lqs:before,.lqs:after{display:none!important}
-.lqcv{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}.lqs.on .lqcv{display:block}
-.lqs>:not(.lqcv):not(.lqb){position:relative;z-index:1}
-html .lqs .lqg{color:#fff;background:rgba(6,58,55,.55)!important;border:1px solid rgba(255,255,255,.45)!important;box-shadow:none!important;transform:none!important;animation:none!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;text-shadow:0 1px 4px rgba(0,30,28,.55)}
-html .lqs.on .lqg{background:transparent!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.lqs .lqg:before,.lqs .lqg:after{display:none!important}
-.lqb{position:absolute;z-index:2;border-radius:50%;width:190px;height:190px;cursor:grab;touch-action:none;display:none}
-@media(min-width:1000px){.lqs.on .lqb{display:block}.hp-hero .lqb{left:calc(50% - 40px);top:30px;width:104px;height:104px}.lqa .lqb{left:5%;top:34%;width:min(22vw,290px);height:min(22vw,290px)}}
-.lqs .h-ghost{border-radius:999px!important}.lqs .h-ghost:hover{background:rgba(255,255,255,.14)!important}
-.lqs .hp-win{border-radius:26px}.lqs .hp-bar{background:transparent;border-color:rgba(255,255,255,.22)}.lqs .hp-bar i{background:rgba(255,255,255,.55)}
-.lqs .hp-win small,.lqs .hp-bar span,.lqs .hp-chip small{color:#e2f1ef}.lqs .hp-hi b,.lqs .hp-chip b,.lqs .hp-win .hp-kpi b{color:#fff}
-.lqs .hp-kpi{border-color:rgba(255,255,255,.3)}.lqs .hp-row{border-color:rgba(255,255,255,.2)}.lqs .hp-row b{color:#a5efc2!important}.lqs .hp-row .bar{background:rgba(255,255,255,.25)}.lqs .hp-row .bar i{background:#7ee2a8!important}
-.lqs .hp-av{text-shadow:none}
-.lqs .hp-vis{min-height:0;display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center}.lqs .hp-win{flex:1 1 100%}.lqs .hp-chip{position:relative;inset:auto;border-radius:999px;padding:.6rem 1.2rem .6rem .7rem}.lqs .hp-chip .ico{border-radius:50%}
-.auth.lqa{max-width:none;margin:0;padding:2.5rem 1rem 3.5rem;min-height:calc(100vh - 64px)}
-.lqa>.card{max-width:420px;margin:0 auto;border-radius:28px;padding:1.6rem 1.5rem;--mu:#dcefec;--g:#9cecbb;--o:#ffd08f;--p:#fff}
-.lqa h1,.lqa h2,.lqa h3,.lqa label{color:#fff}.lqa>.card a:not(.btn){color:#ffd79c}.lqa .muted{color:#dcefec}
-.lqa hr{border-color:rgba(255,255,255,.3)}
-.lqa input:not([type=checkbox]),.lqa select,.lqa textarea{background-color:rgba(255,255,255,.94)!important;color:#1b2433;text-shadow:none}
-.lqa .btn,.lqa .err,.lqa .okm,.lqa .pw button{text-shadow:none}.lqa .pw button{color:#176e6a}
-.lqa .btn.sec{color:#0f5551}.lqa>.card .btn:not(.sec){background:#fe9d2a;color:#1b2433;border-color:#fe9d2a}
 </style>
 </head>
 <body>
@@ -1075,8 +1052,9 @@ function logo(cl='logo'){return S().logo?`<img class="${cl}" src="${S().logo}" a
 
 /* Apparence : « sobre » (par défaut : fonds pleins, sans animation), « verre » ou « auto » (sobre si le téléphone réduit les animations). Réglage propre à chaque appareil. */
 const LOOKS={verre:'Verre',sobre:'Sobre',auto:'Automatique'};
-const lookPref=()=>{try{const v=localStorage.getItem('notia_look2');return LOOKS[v]?v:'sobre'}catch(e){return 'sobre'}};
-function applyLook(){const v=lookPref(),red=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);document.documentElement.dataset.look=v==='sobre'||(v==='auto'&&red)?'sobre':'verre'}
+// La démonstration a son propre réglage et une apparence en plus : « Verre liquide » (par défaut)
+const LOOKK=DEMO?'notia_look_demo':'notia_look2',lookPref=()=>{const d=DEMO?'liquide':'sobre';try{const v=localStorage.getItem(LOOKK);return LOOKS[v]?v:d}catch(e){return d}};
+function applyLook(){const v=lookPref(),red=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);document.documentElement.dataset.look=v==='sobre'||v==='liquide'||(v==='auto'&&red)?'sobre':'verre';if(DEMO&&LOOKS.liquide){const h=document.documentElement;if(v==='liquide')h.dataset.liq='1';else delete h.dataset.liq;lqApply()}}
 applyLook();try{matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',applyLook)}catch(e){}
 const NOANIM=()=>navigator.webdriver||document.documentElement.dataset.look==='sobre'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 function animIn(){
@@ -1123,7 +1101,7 @@ async function render(){
   if(['','connexion','inscription','mdp-oublie','nouveau-mdp','confidentialite','indicateurs',...ANCH].includes(route)){
     if(u&&['connexion','inscription','mdp-oublie'].includes(route)){return go(home(u.role))}
     if(route==='nouveau-mdp'&&!ui.recovery)return go('connexion');
-    app.innerHTML=route==='confidentialite'?pgPrivacy(u):route==='indicateurs'?pgIndicateurs(u):route==='mdp-oublie'?pgForgot():route==='nouveau-mdp'?pgNewPwd():route==='connexion'||(route==='inscription'&&isFirst())?pgLogin():route==='inscription'?pgSignup():pgHome(u);lqMount();
+    app.innerHTML=route==='confidentialite'?pgPrivacy(u):route==='indicateurs'?pgIndicateurs(u):route==='mdp-oublie'?pgForgot():route==='nouveau-mdp'?pgNewPwd():route==='connexion'||(route==='inscription'&&isFirst())?pgLogin():route==='inscription'?pgSignup():pgHome(u);
     if(ANCH.includes(route))setTimeout(()=>document.getElementById(route)?.scrollIntoView({behavior:'smooth',block:'start'}),30);
     else window.scrollTo(0,0);
     return;
@@ -1159,70 +1137,6 @@ async function render(){
 }
 window.addEventListener('hashchange',()=>{ui.open=false;ui.fiche='';if(ui.keep)ui.keep=false;else ui.msg=ui.err='';render()});
 
-/* ========== Verre liquide (accueil et connexion) ==========
-   Le décor est dessiné par la carte graphique (WebGL 2) : les éléments en verre le plient sur leurs bords, comme une lentille.
-   Rien n'est recalculé tant que rien ne bouge. Sans WebGL 2 : décor simple et panneaux translucides, tout reste lisible. */
-const LQ_IMG='';
-const LQ_FS=`#version 300 es
-precision highp float;
-uniform sampler2D T;uniform vec2 R,I;uniform float D,K;uniform int N;uniform vec4 B[8];uniform vec4 P[8];out vec4 o;
-vec3 bg(vec2 p,float l){float k=max(R.x/I.x,R.y/I.y);vec3 c=textureLod(T,((p-R*vec2(.7,.5))/k+I*vec2(.7,.5))/I,l).rgb;
- return mix(c,vec3(.02,.17,.16),K*(1.-smoothstep(.25,.8,p.x/max(R.x,1.))*step(900.*D,R.x)));}
-float sd(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);vec3 c=bg(p,0.);
- for(int i=0;i<8;i++){if(i>=N)break;vec2 h=B[i].zw*.5,q=p-B[i].xy-h;float r=P[i].x,z=P[i].y,d=sd(q,h,r);if(d>70.*D)continue;
-  c*=1.-.28*exp(-max(sd(q-vec2(0.,8.*D),h,r),0.)/(14.*D))*step(0.,d);
-  if(d<1.){vec2 e=vec2(.75,0.),n=vec2(sd(q+e.xy,h,r)-sd(q-e.xy,h,r),sd(q+e.yx,h,r)-sd(q-e.yx,h,r));n/=max(length(n),1e-4);
-   float u=1.-clamp(-d/z,0.,1.),g=pow(max(1.-u*u*u*u,0.),.25),sl=min(u*u*u/max(g*g*g,.02),6.);vec3 M=normalize(vec3(n*sl,1.)),col;
-   for(int k=0;k<3;k++){vec3 f=refract(vec3(0.,0.,-1.),M,1./(1.46+.045*float(k)));col[k]=bg(p+f.xy/max(-f.z,.2)*z*(g+.55),P[i].z)[k];}
-   col=mix(col,vec3(.02,.16,.15),P[i].w);float li=dot(n,normalize(vec2(-.6,-.8)));
-   col+=pow(1.-M.z,3.)*.22*(.35+.65*abs(li))+smoothstep(2.4*D,.3*D,abs(d+1.1*D))*(.22+.7*li*li);
-   c=mix(c,col,smoothstep(.8,-.8,d));}}
- o=vec4(c,1.);}`;
-let _lq=null;
-function lqInit(){
-  if(_lq)return _lq;const cv=document.createElement('canvas');cv.className='lqcv';cv.setAttribute('aria-hidden','true');_lq={cv,ok:false};
-  try{
-    const gl=cv.getContext('webgl2',{antialias:false,alpha:false});if(!gl)return _lq;
-    const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},pr=gl.createProgram();
-    gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,LQ_FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error('link');gl.useProgram(pr);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    const U={};['R','I','D','K','N','B','P'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));Object.assign(_lq,{gl,U});
-    cv.addEventListener('webglcontextlost',()=>{_lq.ok=false;_lq.dead=true;document.querySelectorAll('.lqs').forEach(x=>x.classList.remove('on'));cv.remove()});
-    const im=new Image();im.onload=()=>{if(_lq.dead)return;gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(w=>gl.texParameteri(gl.TEXTURE_2D,w,gl.MIRRORED_REPEAT));_lq.im=im;_lq.ok=true;lqDraw()};im.src=LQ_IMG;
-  }catch(e){console.warn('Verre liquide indisponible',e);_lq.dead=true}
-  return _lq;
-}
-function lqDraw(){
-  const L=_lq,box=L&&L.box;if(!L||!L.ok||L.dead||!box||!box.isConnected)return;
-  const r0=box.getBoundingClientRect(),w=r0.width,h=r0.height;if(!w||!h)return;
-  const D=Math.min(devicePixelRatio||1,2,Math.sqrt(3.6e6/(w*h))),W=Math.round(w*D),H=Math.round(h*D),{gl,U,cv}=L;
-  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}gl.viewport(0,0,W,H);
-  const B=new Float32Array(32),P=new Float32Array(32);let n=0;
-  box.querySelectorAll('.lqg').forEach(e=>{const r=e.getBoundingClientRect();if(n>7||!r.width)return;const m=Math.min(r.width,r.height),k=e.dataset.lq,rad=Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius)||0,m/2);
-    B.set([(r.left-r0.left)*D,(r.top-r0.top)*D,r.width*D,r.height*D],n*4);
-    P.set(k==='bulle'?[m/2*D,m*.3*D,0,0]:k==='panneau'?[rad*D,30*D,2.6,.42]:[(rad||m/2)*D,m*.42*D,.6,e.classList.contains('hp-chip')?.5:.12],n*4);n++});
-  gl.uniform2f(U.R,W,H);gl.uniform2f(U.I,L.im.width,L.im.height);gl.uniform1f(U.D,D);gl.uniform1f(U.K,box.classList.contains('lqa')?.12:w<900?.72:.62);gl.uniform1i(U.N,n);gl.uniform4fv(U.B,B);gl.uniform4fv(U.P,P);gl.drawArrays(gl.TRIANGLES,0,3);
-  box.classList.add('on');
-}
-let _lqRaf=0;const lqAsk=()=>{if(!_lqRaf)_lqRaf=requestAnimationFrame(()=>{_lqRaf=0;lqDraw()})};
-const _lqRO=typeof ResizeObserver==='function'?new ResizeObserver(lqAsk):null;
-window.addEventListener('resize',lqAsk);
-/* Installe le décor sur le bandeau d'accueil ou sur les pages de connexion (appelé après chaque affichage d'une page publique) */
-function lqMount(){
-  if(!DEMO)return; // pour l'instant : uniquement dans la démonstration
-  if(_lqRO)_lqRO.disconnect();const hero=document.querySelector('.hp-hero'),auth=hero?null:document.querySelector('.auth:not([style])'),box=hero||auth;
-  if(!box){if(_lq)_lq.box=null;return}
-  box.classList.add('lqs');if(auth)auth.classList.add('lqa');box.style.setProperty('--lqi','url("'+LQ_IMG+'")');
-  const set=(q,k)=>box.querySelectorAll(q).forEach(e=>{e.classList.add('lqg');e.dataset.lq=k});
-  if(hero){set('.hp-win','panneau');set('.hp-pill,.h-ghost,.hp-chip','pilule')}else set(':scope > .card','panneau');
-  const b=document.createElement('div');b.className='lqb';b.setAttribute('aria-hidden','true');b.classList.add('lqg');b.dataset.lq='bulle';box.prepend(b);
-  let s=null;b.addEventListener('pointerdown',e=>{const r=b.getBoundingClientRect();s=[e.clientX-r.left,e.clientY-r.top];try{b.setPointerCapture(e.pointerId)}catch(x){}});
-  b.addEventListener('pointermove',e=>{if(!s)return;const r=box.getBoundingClientRect(),m=(v,x)=>Math.max(0,Math.min(v,x));b.style.left=m(e.clientX-s[0]-r.left,r.width-b.offsetWidth)+'px';b.style.top=m(e.clientY-s[1]-r.top,r.height-b.offsetHeight)+'px';lqAsk()});
-  ['pointerup','pointercancel'].forEach(k=>b.addEventListener(k,()=>{s=null}));
-  const L=lqInit();if(L.dead||!L.gl)return;L.box=box;box.prepend(L.cv);if(_lqRO){_lqRO.observe(box);box.querySelectorAll('.lqg').forEach(e=>_lqRO.observe(e))}
-  lqDraw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(lqAsk);
-}
 
 /* ========== Pages publiques ========== */
 const ICO={
@@ -2712,7 +2626,7 @@ function pgProfile(u){
   <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="pwd" type="password" minlength="10" autocomplete="new-password">
   <p><button class="btn">Enregistrer</button></p></form></div>
   ${mfaCard()}
-  <div class="card" style="max-width:480px;margin-top:1rem"><h2>Apparence</h2><p class="muted">Choisissez le style qui vous fatigue le moins les yeux. Ce réglage reste sur cet appareil.</p><div class="actions">${Object.entries(LOOKS).map(([k,v])=>`<button class="btn ${lookPref()===k?'':'sec'}" data-act="look" data-v="${k}">${v}${lookPref()===k?' ✓':''}</button>`).join(' ')}</div><p class="muted" style="margin:.6rem 0 0"><b>Verre</b> : transparences et reflets. <b>Sobre</b> : fonds pleins, sans animation. <b>Automatique</b> : sobre si votre téléphone réduit les animations.</p></div>
+  <div class="card" style="max-width:480px;margin-top:1rem"><h2>Apparence</h2><p class="muted">Choisissez le style qui vous fatigue le moins les yeux. Ce réglage reste sur cet appareil.</p><div class="actions">${Object.entries(LOOKS).map(([k,v])=>`<button class="btn ${lookPref()===k?'':'sec'}" data-act="look" data-v="${k}">${v}${lookPref()===k?' ✓':''}</button>`).join(' ')}</div><p class="muted" style="margin:.6rem 0 0"><b>Verre</b> : transparences et reflets. <b>Sobre</b> : fonds pleins, sans animation. <b>Automatique</b> : sobre si votre téléphone réduit les animations.${DEMO?' <b>Verre liquide</b> : décor et cadres en verre foncé.':''}</p></div>
   ${['apprenant','formateur'].includes(u.role)?`<div class="card" style="max-width:480px;margin-top:1rem"><h2>Ma signature</h2><p class="muted">Elle sert à signer votre présence en un geste. Elle reste sur cet appareil.</p>${sigSaved()?`<div class="sigsaved"><img src="${esc(sigSaved())}" alt="Ma signature"></div><p class="actions"><button class="btn sm" data-act="sigProfile">Modifier ma signature</button><button class="btn sm sec" data-act="sigDel">Supprimer</button></p>`:`<p class="actions"><button class="btn sm" data-act="sigProfile">Dessiner ma signature</button></p>`}</div>`:''}
   <div class="card" style="max-width:480px;margin-top:1rem"><h2>Mes données</h2><p class="muted">Téléchargez une copie des informations vous concernant (profil, notes, appréciations, archives). <a href="#confidentialite">Politique de confidentialité</a></p><button class="btn sec" data-act="myData">Télécharger mes données</button></div>`;
 }
@@ -4373,7 +4287,7 @@ const A={
   async presSignSaved(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id),sig=sigSaved();if(!a||!sig)return;ui.err=ui.msg='';closeModal();
     try{await presSign(a,sig);ui.msg='Présence signée. Merci !'}catch(e){ui.err=e.msg||e.message||'Signature impossible.';try{await pullPres()}catch(x){}}render()},
   sigChange(t){const a=(db.appels||[]).find(x=>x.id===t.dataset.id);if(a)sigOpen(a,{change:true})},
-  look(t){try{localStorage.setItem('notia_look2',t.dataset.v)}catch(e){}applyLook();ui.msg='Apparence « '+LOOKS[lookPref()]+' » activée.';render()},
+  look(t){try{localStorage.setItem(LOOKK,t.dataset.v)}catch(e){}applyLook();ui.msg='Apparence « '+LOOKS[lookPref()]+' » activée.';render()},
   mfaQrSwap(){const a=$('#qrSm'),b=$('#qrSt'),w=$('#qrSw');if(!a||!b)return;const sm=a.style.display==='none';a.style.display=sm?'':'none';b.style.display=sm?'none':'';w.textContent=sm?"J'ai déjà l'application : afficher le code à scanner dedans":"Je n'ai pas encore l'application"},
   mfaCancel(){ui.mfa=null;closeModal()},
   async mfaOn(forced){

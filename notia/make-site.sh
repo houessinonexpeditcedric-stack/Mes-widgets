@@ -7,7 +7,7 @@ cd "$(dirname "$0")" || exit 1
 URL="${1:-$SB_URL}"; KEY="${2:-$SB_KEY}"
 [ -n "$URL" ] && [ -n "$KEY" ] || { echo "Usage: $0 <url-supabase> <cle-publishable>"; exit 1; }
 mkdir -p ../docs
-sed -e "s#^const SB_URL='',SB_KEY='';#const SB_URL='$URL',SB_KEY='$KEY';#" -e "s#^const LQ_IMG='.*';#const LQ_IMG='';#" index.html > ../docs/index.html
+sed -e "s#^const SB_URL='',SB_KEY='';#const SB_URL='$URL',SB_KEY='$KEY';#" -e '/^\/\* LIQ> \*\/$/,/^\/\* <LIQ \*\/$/d' index.html > ../docs/index.html
 cp logo.png ../docs/ 2>/dev/null
 # Page d'accueil du QR code de la double authentification (ouvre l'application ou renvoie vers son installation)
 cp 2fa.html ../docs/2fa.html 2>/dev/null
