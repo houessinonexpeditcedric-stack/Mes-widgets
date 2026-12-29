@@ -1210,6 +1210,7 @@ const _lqRO=typeof ResizeObserver==='function'?new ResizeObserver(lqAsk):null;
 window.addEventListener('resize',lqAsk);
 /* Installe le décor sur le bandeau d'accueil ou sur les pages de connexion (appelé après chaque affichage d'une page publique) */
 function lqMount(){
+  if(!DEMO)return; // pour l'instant : uniquement dans la démonstration
   if(_lqRO)_lqRO.disconnect();const hero=document.querySelector('.hp-hero'),auth=hero?null:document.querySelector('.auth:not([style])'),box=hero||auth;
   if(!box){if(_lq)_lq.box=null;return}
   box.classList.add('lqs');if(auth)auth.classList.add('lqa');box.style.setProperty('--lqi','url("'+LQ_IMG+'")');
